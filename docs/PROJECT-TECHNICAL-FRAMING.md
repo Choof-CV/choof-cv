@@ -1198,4 +1198,4 @@ Utilisateurs actifs et ratio candidats/recruteurs ; vidéos par candidat, ré-en
 | R27 | Conformité | Données personnelles de testeurs pendant les POC | Moyen | Faible | Membres de l'équipe consentants, suppression documentée | — |
 | R28 | Planning | Décision d'authentification tardive | Moyen | Moyenne | Lots socle et POC indépendants de O-026 | O-026 |
 | R29 | Coût | Double stockage des originaux | Moyen | Moyenne | Comparatif O-025, variante hybride | O-025 |
-| R30 | Technique | Friction React Native / pnpm dans le monorepo | Moyen | Moyenne | Configuration validée au LOT 01 ; alternative npm/yarn workspaces | D-001 |
+| R30 | Technique | Friction React Native / pnpm dans le monorepo | Moyen | Moyenne | Compatibilité documentée au LOT 01, vérifiée au LOT 05 ; alternative npm/yarn workspaces | D-001 |
