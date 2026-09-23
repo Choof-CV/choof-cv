@@ -1,0 +1,36 @@
+{
+  "name": "choof-cv",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CHOOF CV — monorepo (socle technique, LOT 01)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@11.27.1",
+  "engines": {
+    "node": ">=24.12.0 <25",
+    "pnpm": "11.27.1"
+  },
+  "scripts": {
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm secrets:scan && pnpm licenses:check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "turbo run lint lint:root",
+    "lint:root": "eslint --max-warnings=0 .",
+    "typecheck": "turbo run typecheck typecheck:root",
+    "typecheck:root": "tsc -p tsconfig.json",
+    "test": "node --test \"scripts/**/*.test.mjs\"",
+    "secrets:scan": "gitleaks git --redact --no-banner --verbose .",
+    "secrets:scan:staged": "gitleaks git --pre-commit --staged --redact --no-banner --verbose .",
+    "licenses:check": "node scripts/licenses.mjs check",
+    "licenses:inventory": "node scripts/licenses.mjs inventory"
+  },
+  "devDependencies": {
+    "@choofcv/config": "workspace:*",
+    "@types/node": "24.13.6",
+    "eslint": "10.11.0",
+    "globals": "17.12.0",
+    "prettier": "3.9.8",
+    "turbo": "2.11.2",
+    "typescript": "6.0.3"
+  }
+}

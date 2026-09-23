@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "remoteCache": {
+    "enabled": false
+  },
+  "tasks": {
+    "lint": {},
+    "typecheck": {},
+    "//#lint:root": {},
+    "//#typecheck:root": {}
+  }
+}

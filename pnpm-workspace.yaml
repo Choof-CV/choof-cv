@@ -1,0 +1,14 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Reproductibilité : versions exactes et moteur Node imposé.
+saveExact: true
+engineStrict: true
+
+# Sécurité de la chaîne d'approvisionnement : une version publiée depuis moins de 24 h
+# n'est pas installée. Aucune exception n'est autorisée sans validation.
+minimumReleaseAge: 1440
+
+# Compatibilité React Native / Expo : voir docs/REACT-NATIVE-PNPM.md.
+# Aucun réglage spécifique n'est appliqué au LOT 01 ; vérification réelle au LOT 05.

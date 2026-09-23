@@ -1,0 +1,27 @@
+{
+  "name": "@choofcv/config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Configuration partagée : TypeScript strict, ESLint, Prettier",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./eslint": "./eslint.config.base.js",
+    "./prettier": "./prettier.config.base.js"
+  },
+  "scripts": {
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "globals": "17.12.0",
+    "typescript-eslint": "8.70.1"
+  },
+  "devDependencies": {
+    "eslint": "10.11.0",
+    "prettier": "3.9.8",
+    "typescript": "6.0.3"
+  }
+}
