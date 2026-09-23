@@ -100,7 +100,7 @@ function renderInventory(verdicts, policy) {
     "# Inventaire des licences",
     "",
     "> Fichier généré par `pnpm licenses:inventory` — ne pas modifier à la main.",
-    `> Politique : \`${POLICY_FILE}\` (CDC §12.3, décisions D-035 et D-036).`,
+    `> Politique : \`${POLICY_FILE}\` (CDC §12.3, décisions D-035, D-036 et D-040).`,
     "",
     `Licences autorisées : ${policy.allowed.join(", ")}.`,
     `Licences autorisées pour l'outillage de développement uniquement : ${policy.allowedForDevTooling.join(", ")}.`,

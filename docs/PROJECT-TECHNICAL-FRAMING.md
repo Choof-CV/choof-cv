@@ -351,8 +351,8 @@ Proposition : architecture conteneurisée et agnostique (D-025). **Choix de l'h�
 | E2E mobile / web | Maestro / Playwright (D-028) | Detox / Cypress | LICENCE À VÉRIFIER |
 | Erreurs / crashs | Sentry (D-026) — service payant ; la version auto-hébergeable est sous une licence source-available selon l'éditeur | Bugsnag, Crashlytics | LICENCE À VÉRIFIER |
 | Métriques / logs | OpenTelemetry + stack compatible | Datadog (`TARIF À RELEVER`) | LICENCE À VÉRIFIER |
-| Stockage objet local | MinIO (licence AGPL selon l'éditeur, conditions de distribution récemment modifiées selon l'éditeur) ou alternative compatible S3 | Autres serveurs S3 locaux | LICENCE À VÉRIFIER |
-| E-mail local | Mailpit | MailHog | LICENCE À VÉRIFIER |
+| Stockage objet local (développement uniquement ; la production relève de D-009) | SeaweedFS (D-041) | VersityGW | SeaweedFS : Apache-2.0 ; VersityGW : Apache-2.0 (vérifiées le 23/09/2026) |
+| E-mail local | Mailpit (D-042) | smtp4dev | Mailpit : MIT ; smtp4dev : BSD-3-Clause (vérifiées le 23/09/2026) |
 
 ---
 

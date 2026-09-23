@@ -1,9 +1,9 @@
 # Inventaire des licences
 
 > Fichier généré par `pnpm licenses:inventory` — ne pas modifier à la main.
-> Politique : `license-policy.json` (CDC §12.3, décisions D-035 et D-036).
+> Politique : `license-policy.json` (CDC §12.3, décisions D-035, D-036 et D-040).
 
-Licences autorisées : MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC.
+Licences autorisées : MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, PostgreSQL.
 Licences autorisées pour l'outillage de développement uniquement : BlueOak-1.0.0.
 
 ## Dépendances npm (toutes, y compris développement)

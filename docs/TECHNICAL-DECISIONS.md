@@ -9,7 +9,7 @@
 | Source utilisée | `Cahier_des_charges_Choof_CV (1).docx` (hors dépôt, non modifié) |
 | Références | [PROJECT-TECHNICAL-FRAMING.md](PROJECT-TECHNICAL-FRAMING.md) (analyses et comparatifs) · [MVP-SCOPE.md](MVP-SCOPE.md) (arbitrages A1–A14) |
 
-> **Décisions acceptées à ce jour : D-001, D-024, D-033, D-035, D-036, D-037** (validations écrites du 23/09/2026, lancement et exécution du LOT 01). Toutes les autres entrées sont des propositions ou des questions ouvertes en attente de validation écrite de Choof CV (CDC §12.3, §17.1).
+> **Décisions acceptées à ce jour : D-001, D-006, D-024, D-033, D-035, D-036, D-037, D-038, D-039, D-040, D-041, D-042, D-043, D-044** (validations écrites du 23/09/2026 : lancement et exécution du LOT 01, pré-cadrage du LOT 02). Toutes les autres entrées sont des propositions ou des questions ouvertes en attente de validation écrite de Choof CV (CDC §12.3, §17.1).
 
 ## Règles d'autorité et statuts
 
@@ -24,7 +24,7 @@
 | `PROPOSÉE — À VALIDER` | Recommandation du cadrage, sans information manquante connue ; exige une validation écrite avant le lot concerné. **N'est pas une décision prise.** |
 | `PROPOSITION — DÉCISION OUVERTE` | Une proposition existe, mais la décision dépend d'une mesure (POC), d'un avis ou d'un arbitrage non encore disponible. |
 | `OUVERTE` | Options identifiées, aucune proposition retenue. |
-| `ACCEPTÉE` | Validée par écrit (date + source de la validation). À ce jour : D-001, D-024, D-033, D-035, D-036, D-037. |
+| `ACCEPTÉE` | Validée par écrit (date + source de la validation). À ce jour : D-001, D-006, D-024, D-033, D-035 à D-044. |
 | `RETIRÉE (v0.2)` | Entrée v0.1 supprimée ; le sujet est porté par l'identifiant indiqué. |
 
 **Colonnes « Exigence CDC »** : ce que le CDC impose (avec §). Une proposition n'est jamais une exigence du CDC.
@@ -40,7 +40,7 @@
 | D-003 | Service de build Expo optionnel ; builds possibles via la CI Choof CV | Aucune dépendance payante sans validation (§12.3) | PROPOSÉE — À VALIDER | — |
 | D-004 | API NestJS en monolithe modulaire ; worker dans la même base de code | API documentée, règles métier, droits (§12.1) | PROPOSÉE — À VALIDER | Avant LOT 03 |
 | D-005 | REST + OpenAPI 3 ; client généré ; WebSocket pour messagerie et présence | API documentée (§12.1) | PROPOSÉE — À VALIDER | Avant LOT 03 |
-| D-006 | PostgreSQL managé avec PITR | Schéma documenté, sauvegarde et restauration (§12.1) | PROPOSÉE — À VALIDER | Avant LOT 03 |
+| D-006 | PostgreSQL managé avec PITR. PostgreSQL local (conteneur) dès le LOT 02 ; licence : D-040 ; hébergeur de production : O-001 ; version majeure fixée au LOT 02 | Schéma documenté, sauvegarde et restauration (§12.1) | **ACCEPTÉE — 23/09/2026** | LOT 02 (local), LOT 03+ |
 | D-007 | Migrations SQL versionnées dans le dépôt | Migrations versionnées (§12.1, §16) | PROPOSÉE — À VALIDER | Avant LOT 08 |
 | D-008 | Magasin clé-valeur au **protocole Redis standard** pour files, rate limiting, présence, pub/sub — **produit et licence : O-027** | Non exigé ; support de §6.3, §9.4, §11 | PROPOSITION — DÉCISION OUVERTE | O-027 |
 | D-009 | Stockage objet compatible S3 privé + URLs présignées (documents, images, pièces jointes) | Stockage privé, liens limités dans le temps (§11) | PROPOSÉE — À VALIDER | Avant LOT 14 |
@@ -72,6 +72,13 @@
 | D-035 | Inventaire automatisé des licences en CI et liste d'autorisations : **MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC autorisées d'avance** ; toute autre licence (GPL, AGPL, SSPL, BSL, source-available, etc.) ou tout service payant exige une validation écrite | Aucune licence restrictive sans validation écrite (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 01 |
 | D-036 | Licence **BlueOak-1.0.0 autorisée uniquement pour les dépendances d'outillage de développement** (cas d'origine : `minimatch`, dépendance d'ESLint). Interdite dans les dépendances de production des applications : `scripts/licenses.mjs` la refuse si le paquet figure dans les dépendances de production de `apps/*`. Consignée dans `license-policy.json` (`allowedForDevTooling`) | Aucune licence restrictive sans validation écrite (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 01 |
 | D-037 | **Détection de secrets par gitleaks 8.30.1**, en remplacement de secretlint (écarté : 10 dépendances sous licences hors liste — WTFPL, Python-2.0, Artistic-2.0, CC-BY-3.0, CC0-1.0, BlueOak-1.0.0). **Licence** : MIT, vérifiée via l'API GitHub du dépôt `gitleaks/gitleaks` le 23/09/2026. **Vérification d'intégrité** : binaire téléchargé uniquement depuis la release officielle v8.30.1, empreinte SHA-256 contrôlée avant exécution (Linux x64 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`, épinglée dans la CI ; Windows x64 `d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e`). **Usage** : CI = analyse de l'historique Git complet ; postes = installation manuelle avec contrôle de l'empreinte (`gitleaks_8.30.1_checksums.txt`), `pnpm secrets:scan:staged` avant commit | Sécurité (§11) ; licences (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 01 |
+| D-038 | **Conteneurs locaux : Docker Engine + plugin Docker Compose, installés dans une distribution WSL2** (D-039). **Licence** : Apache-2.0 (dépôts `moby/moby`, `docker/cli`, `docker/compose`, vérifiée via l'API GitHub le 23/09/2026). **Écartés** : Docker Desktop (licence propriétaire — accord d'abonnement Docker ; gratuit seulement sous conditions de taille d'entreprise ; écarté pour éviter toute dépendance à cette licence) ; Podman sur ce poste (sa documentation officielle exige Windows 11 ; le poste est sous Windows 10). Même moteur que les runners Ubuntu de la CI. Aucune installation avant l'implémentation du LOT 02 | Préproduction et environnements reproductibles (§12.2) ; licences (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 02 ; LOT 03 (tests d'intégration) |
+| D-039 | **Distribution WSL2 : Ubuntu LTS.** Version exacte fixée à l'installation au LOT 02 : Ubuntu 26.04 LTS et 24.04 LTS sont proposées par `wsl --list --online` et prises en charge par Docker Engine selon `docs.docker.com/engine/install/ubuntu` (constaté le 23/09/2026). **Licence / conditions** : pas de licence unique ; selon la politique de propriété intellectuelle de Canonical (`ubuntu.com/legal/intellectual-property-policy`), Ubuntu est une œuvre agrégée dont chaque paquet reste sous sa propre licence ; la modification pour un usage interne commercial est permise ; seule la redistribution de versions non modifiées est permise ; l'usage des marques requiert une autorisation écrite. Usage prévu : outil du poste de développement, **non redistribué** par Choof CV. Licences des paquets individuels : **À VÉRIFIER** si un paquet devait être intégré ou redistribué. Non installée à ce jour | Licences (§12.3) | **ACCEPTÉE — 23/09/2026** (version à fixer au LOT 02) | LOT 02 |
+| D-040 | **Ajout de la « PostgreSQL License » (identifiant SPDX `PostgreSQL`) à la liste générale des licences autorisées de D-035.** Sources officielles : `postgresql.org/about/licence` (« PostgreSQL is released under the PostgreSQL License ») ; liste SPDX (`spdx.org/licenses/PostgreSQL.json` : nom « PostgreSQL License », approuvée par l'OSI). La licence permet l'utilisation, la copie, la modification et la distribution à toute fin et sans frais, à condition de conserver l'avis de copyright et les paragraphes de la licence (texte intégral : source officielle). Consignée dans `license-policy.json` | Aucune licence restrictive sans validation écrite (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 02 ; tous lots |
+| D-041 | **Stockage objet local compatible S3 : SeaweedFS** (Apache-2.0, version stable 4.47 au 23/09/2026). **Alternative documentée : VersityGW** (Apache-2.0, v1.8.0). Usage : **développement local uniquement** ; ne préjuge pas du stockage de production (D-009, toujours à valider). **Tests prévus au LOT 02** : URLs présignées (upload et lecture) et CORS ; en cas d'échec, bascule vers l'alternative. **Écartés** : MinIO (dépôt archivé, annoncé « no longer maintained » ; AGPL-3.0), LocalStack (dépôt archivé ; offre gratuite limitée à l'usage non commercial), RustFS (préversion). Non installé à ce jour | Stockage privé et liens temporaires (§11) ; licences (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 02 ; LOT 14 |
+| D-042 | **E-mail local : Mailpit** (MIT, v1.31.2 au 23/09/2026) : serveur SMTP local, interface web de consultation et API HTTP pour les tests. **Alternative documentée : smtp4dev** (BSD-3-Clause, version stable 3.15.0). **Écartés** : MailHog (dernière version en 2020), MailDev (version 3.0.0 publiée le 23/09/2026, en deçà du délai minimal de 24 h ; version précédente de 2024). Aucun envoi réel ; non installé à ce jour | Notifications et messages transactionnels (§9.2, §12.1) ; licences (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 02 ; LOT 09 ; LOT 25 |
+| D-043 | **Politique des images de conteneurs** : registres autorisés définis par O-030 ; **versions épinglées** (tag exact, jamais `latest`) ; **empreinte `@sha256:`** pour les images critiques (au minimum PostgreSQL ; proposée aussi pour S3 et e-mail) ; licence de chaque image (logiciel + couches de base) relevée au LOT 02 et inventoriée — **À VÉRIFIER** image par image. Aucune image tirée à ce jour | Réversibilité et reproductibilité (§12.2, §12.3) ; licences (§12.3) | **ACCEPTÉE — 23/09/2026** (registres : D-044) | LOT 02 |
+| D-044 | **Registres d'images (résout O-030).** (1) **Registre principal : Docker Hub (`docker.io`)**, seul registre publiant les 5 images retenues : `library/postgres` (programme Docker Official Images), `chrislusf/seaweedfs`, `versity/versitygw`, `axllent/mailpit`, `rnwood/smtp4dev` (constaté par métadonnées publiques le 23/09/2026 ; publication par l'éditeur de chaque projet **À VÉRIFIER** dans la documentation officielle du projet au LOT 02). (2) **Provenance autorisée** : images officielles (`library/`) ou dépôt publié par l'éditeur du logiciel ; aucune image de tiers non identifié. (3) **Registre de secours : GHCR (`ghcr.io`)**, uniquement pour les images que l'éditeur y publie (Mailpit, SeaweedFS, VersityGW ; ni PostgreSQL ni smtp4dev n'y sont publiés). (4) Références complètes avec registre explicite, par ex. `docker.io/library/postgres:<version>@sha256:<empreinte>` ; jamais `latest` (D-043). (5) **Sans compte ni connexion** par défaut. **Limites** : Docker Hub, par tranche de 6 h, 100 téléchargements par adresse IPv4 (ou sous-réseau IPv6 /64) en anonyme, 200 avec un compte Personal gratuit, illimité avec un abonnement payant (usage raisonnable) ; un téléchargement = un manifeste. GHCR : images publiques accessibles anonymement, GitHub Packages gratuit pour les paquets publics ; limite de débit non documentée — **À VÉRIFIER**. (6) **Conditions** : selon les conditions d'utilisation de Docker, tout téléchargement depuis Docker Hub, même anonyme, relève du niveau « Free Hub Access » et vaut acceptation de ces conditions → **acceptation à valider par écrit par Choof CV avant le premier téléchargement** (LOT 02). (7) **GitHub Actions** : les téléchargements anonymes depuis les runners hébergés sont comptés par adresse IP ; exemption éventuelle de ces runners — **À VÉRIFIER**. Solutions de secours en CI, chacune soumise à validation : GHCR pour les images qui y sont publiées ; compte Docker Hub de l'organisation Choof CV (créé par le propriétaire, identifiant en secret CI) ; miroir `public.ecr.aws/docker/library/postgres` (présence constatée par métadonnées, conditions AWS **À VÉRIFIER**, non autorisé à ce jour). (8) **Coût** : aucun (accès anonyme ; aucun abonnement Docker retenu). (9) **Conséquences sur D-043** : seuls `docker.io` et `ghcr.io` sont autorisés ; toute autre source exige une validation écrite ; licence de chaque image vérifiée avant utilisation. Sources : `docs.docker.com/docker-hub/usage/pulls/`, `docs.docker.com/docker-hub/image-library/trusted-content/`, `docker.com/legal/docker-terms-service/`, `docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry`, `docs.github.com/en/billing/concepts/product-billing/github-packages` | Réversibilité et reproductibilité (§12.2, §12.3) ; aucun service payant sans validation (§12.3) | **ACCEPTÉE — 23/09/2026** (aucun téléchargement ni connexion autorisés à ce stade ; acceptation des conditions de Docker Hub à valider par écrit avant le premier téléchargement) | LOT 02 ; LOT 03 (CI) |
 
 ---
 
@@ -108,6 +115,8 @@
 | O-027 | **Magasin clé-valeur** : Redis / Valkey / service managé compatible | Protocole standard uniquement | **LICENCE À VÉRIFIER** pour chaque option ; compatibilité de la file de jobs ; `TARIF À RELEVER` — comparatif : cadrage C.3.1 | Choof CV (licence) | OUVERTE | LOT 09 (premier besoin : rate limiting) |
 | O-028 | **Durée minimale vidéo** (source autoritaire) — paramètre admin, valeur de départ | Valeur de départ à fixer avec Choof CV (CDC : recommandation 30–90 s, pas de minimum imposé) | Arbitrage produit | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 16 |
 | O-029 | **Hébergeur provisoire du staging minimal** (données fictives uniquement) | Hébergement conteneurisé simple, compte au nom de Choof CV | `TARIF À RELEVER`, compte (O-016) | Choof CV | OUVERTE | LOT 04 |
+| O-030 | **Registres d'images de conteneurs autorisés** (D-043) | **D-044** : Docker Hub (`docker.io`) registre principal ; GHCR (`ghcr.io`) en secours pour les seules images qui y sont publiées ; aucun autre registre sans validation écrite | Restent **À VÉRIFIER** (voir D-044) : acceptation écrite des conditions d'utilisation de Docker Hub avant le premier téléchargement ; publication par l'éditeur de chaque image ; limite de débit de GHCR ; exemption éventuelle des runners GitHub | Choof CV | **RÉSOLUE par D-044 (23/09/2026)** | — |
+| O-031 | **Statut de support du poste Windows 10** (22H2, build 19045) : mises à jour de sécurité étendues **À VÉRIFIER** | Vérifier avant de dépendre d'un outil lié au support de Windows. Docker ne prend en charge Docker Desktop que sur les versions de Windows encore dans le calendrier de support Microsoft ; Docker Desktop reste écarté de toute façon (D-038) | Statut ESU du poste ; plan d'évolution (Windows 11 ou autre poste) | Choof CV | OUVERTE | Aucun lot bloqué (D-038 n'utilise pas Docker Desktop) ; sécurité du poste |
 
 ---
 
@@ -133,8 +142,15 @@
 | Visibilité des coordonnées | **A12** | MVP-SCOPE |
 | Hébergement production | O-001 | Ce document |
 | Hébergement staging minimal | O-029 | Ce document |
-| Politique de licences | D-035 (liste générale) · D-036 (BlueOak, outillage) | Ce document |
+| Politique de licences | D-035 (liste générale) · D-036 (BlueOak, outillage) · D-040 (PostgreSQL License) | Ce document |
 | Détection de secrets | D-037 | Ce document |
+| Base de données (PostgreSQL) | D-006 | Ce document |
+| Conteneurs locaux | D-038 | Ce document |
+| Distribution WSL2 | D-039 | Ce document |
+| Stockage objet local (S3) | D-041 (production : D-009) | Ce document |
+| E-mail local | D-042 (fournisseur réel : O-006) | Ce document |
+| Images de conteneurs | D-043 · registres : D-044 (O-030 résolue) | Ce document |
+| Poste de développement Windows 10 | O-031 | Ce document |
 
 ---
 
@@ -151,6 +167,20 @@
 
 Les autres décisions sont nécessaires **au lot indiqué** et ne bloquent pas le LOT 01.
 
+## 4 bis. Décisions de pré-cadrage du LOT 02 (23/09/2026)
+
+| Sujet | Décision | Reste ouvert |
+|---|---|---|
+| Conteneurs locaux | D-038 — Docker Engine + Compose dans WSL2 | — |
+| Distribution WSL2 | D-039 — Ubuntu LTS | Version exacte (26.04 ou 24.04 LTS) à l'installation |
+| PostgreSQL | D-006 acceptée ; D-040 — PostgreSQL License autorisée | Version majeure au LOT 02 |
+| Stockage S3 local | D-041 — SeaweedFS (alternative VersityGW) | Tests URLs présignées + CORS au LOT 02 ; D-009 (production) |
+| E-mail local | D-042 — Mailpit (alternative smtp4dev) | — |
+| Images | D-043 — versions épinglées, empreintes pour les images critiques | Registres : D-044 acceptée (Docker Hub principal, GHCR en secours) ; acceptation des conditions de Docker Hub à valider avant le premier téléchargement |
+| Poste Windows 10 | — | O-031 (statut de support) |
+
+Aucune installation, aucune image tirée et aucune implémentation du LOT 02 à ce jour.
+
 ---
 
 ## 5. Historique
@@ -162,3 +192,6 @@ Les autres décisions sont nécessaires **au lot indiqué** et ne bloquent pas l
 | 2026-09-23 | 0.2 (validations) | D-001, D-024, D-033, D-035 → ACCEPTÉE ; O-016 : démarrage local autorisé ; cadrage v0.2 validé ; lancement du LOT 01. |
 | 2026-09-23 | 0.2 (LOT 01) | Ajout D-036 (BlueOak-1.0.0 pour l'outillage de développement uniquement) et D-037 (gitleaks 8.30.1 remplace secretlint), acceptées pendant l'exécution du LOT 01. |
 | 2026-09-23 | 0.2 (dépôt) | O-016 résolue pour le dépôt GitHub : `choof-cv` transféré vers l'organisation GitHub Choof CV ; les autres comptes (stores, cloud, D-U-N-S) restent à traiter. |
+| 2026-09-23 | 0.2 (pré-cadrage LOT 02) | D-006 → ACCEPTÉE ; ajout D-038 (Docker Engine + Compose dans WSL2), D-039 (Ubuntu LTS), D-040 (PostgreSQL License ajoutée à D-035), D-041 (SeaweedFS, alternative VersityGW), D-042 (Mailpit, alternative smtp4dev), D-043 (politique des images) ; ajout O-030 (registres d'images) et O-031 (support du poste Windows 10). Aucune installation. |
+| 2026-09-23 | 0.2 (O-030) | Ajout D-044 (PROPOSÉE — À VALIDER) : Docker Hub registre principal, GHCR en secours, comparatif sur sources officielles ; O-030 reste ouverte jusqu'à validation. Aucun compte, aucune connexion, aucun téléchargement d'image. |
+| 2026-09-23 | 0.2 (D-044 validée) | D-044 → ACCEPTÉE ; O-030 résolue par D-044 ; D-043 renvoie à D-044. Réserves « À VÉRIFIER » conservées. Aucun téléchargement, aucune connexion, aucune installation. |
