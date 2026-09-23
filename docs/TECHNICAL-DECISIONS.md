@@ -1,0 +1,158 @@
+# CHOOF CV — Décisions techniques
+
+| Élément | Valeur |
+|---|---|
+| **Version** | **0.2** |
+| **Source fonctionnelle** | **CDC Choof CV v1.0 du 18/09/2026** |
+| **Statut** | **Cadrage technique — non définitif** |
+| Date | 23 septembre 2026 |
+| Source utilisée | `Cahier_des_charges_Choof_CV (1).docx` (hors dépôt, non modifié) |
+| Références | [PROJECT-TECHNICAL-FRAMING.md](PROJECT-TECHNICAL-FRAMING.md) (analyses et comparatifs) · [MVP-SCOPE.md](MVP-SCOPE.md) (arbitrages A1–A14) |
+
+> **Décisions acceptées à ce jour : D-001, D-024, D-033, D-035** (validation écrite du 23/09/2026, échange de lancement du LOT 01). Toutes les autres entrées sont des propositions ou des questions ouvertes en attente de validation écrite de Choof CV (CDC §12.3, §17.1).
+
+## Règles d'autorité et statuts
+
+**Un sujet = un seul identifiant autoritaire.**
+- **D-xxx** : propositions techniques (ce document).
+- **O-xxx** : décisions techniques ouvertes (ce document).
+- **Axx** : arbitrages de périmètre produit — **source autoritaire : [MVP-SCOPE.md §4](MVP-SCOPE.md#4-arbitrages-de-périmètre-source-autoritaire)** ; ce document ne fait qu'y renvoyer.
+
+**Statuts :**
+| Statut | Signification |
+|---|---|
+| `PROPOSÉE — À VALIDER` | Recommandation du cadrage, sans information manquante connue ; exige une validation écrite avant le lot concerné. **N'est pas une décision prise.** |
+| `PROPOSITION — DÉCISION OUVERTE` | Une proposition existe, mais la décision dépend d'une mesure (POC), d'un avis ou d'un arbitrage non encore disponible. |
+| `OUVERTE` | Options identifiées, aucune proposition retenue. |
+| `ACCEPTÉE` | Validée par écrit (date + source de la validation). À ce jour : D-001, D-024, D-033, D-035. |
+| `RETIRÉE (v0.2)` | Entrée v0.1 supprimée ; le sujet est porté par l'identifiant indiqué. |
+
+**Colonnes « Exigence CDC »** : ce que le CDC impose (avec §). Une proposition n'est jamais une exigence du CDC.
+
+---
+
+## 1. Propositions techniques (D-xxx)
+
+| ID | Proposition | Exigence CDC liée | Statut | Lien |
+|---|---|---|---|---|
+| D-001 | Monorepo TypeScript (pnpm workspaces + Turborepo), **sans cache distant Turborepo** ; compatibilité React Native / pnpm documentée au LOT 01, vérifiée au LOT 05 (R30) | Code complet dans un dépôt contrôlé par Choof CV (§16) — pas d'organisation imposée | **ACCEPTÉE — 23/09/2026** | LOT 01 |
+| D-002 | Application mobile unique React Native + Expo, deux espaces par rôle | Android + iOS, base maintenable, technologie à justifier (§12.1) | PROPOSITION — DÉCISION OUVERTE | POC LOT 05 |
+| D-003 | Service de build Expo optionnel ; builds possibles via la CI Choof CV | Aucune dépendance payante sans validation (§12.3) | PROPOSÉE — À VALIDER | — |
+| D-004 | API NestJS en monolithe modulaire ; worker dans la même base de code | API documentée, règles métier, droits (§12.1) | PROPOSÉE — À VALIDER | Avant LOT 03 |
+| D-005 | REST + OpenAPI 3 ; client généré ; WebSocket pour messagerie et présence | API documentée (§12.1) | PROPOSÉE — À VALIDER | Avant LOT 03 |
+| D-006 | PostgreSQL managé avec PITR | Schéma documenté, sauvegarde et restauration (§12.1) | PROPOSÉE — À VALIDER | Avant LOT 03 |
+| D-007 | Migrations SQL versionnées dans le dépôt | Migrations versionnées (§12.1, §16) | PROPOSÉE — À VALIDER | Avant LOT 08 |
+| D-008 | Magasin clé-valeur au **protocole Redis standard** pour files, rate limiting, présence, pub/sub — **produit et licence : O-027** | Non exigé ; support de §6.3, §9.4, §11 | PROPOSITION — DÉCISION OUVERTE | O-027 |
+| D-009 | Stockage objet compatible S3 privé + URLs présignées (documents, images, pièces jointes) | Stockage privé, liens limités dans le temps (§11) | PROPOSÉE — À VALIDER | Avant LOT 14 |
+| D-010 | Fournisseur vidéo spécialisé derrière `VideoProvider` (les originaux ne sont **plus** inclus : voir O-025) | Import, encodage, compression, miniature, streaming adaptatif, contrôle d'accès (§12.1) | PROPOSÉE — À VALIDER | Fournisseur : O-003 |
+| D-011 | HLS adaptatif, lecture signée courte, rendu max 720p | Streaming adaptatif (§12.1), réseau moyen (§5) | PROPOSÉE — À VALIDER | POC LOT 06 |
+| D-012 | Upload reprenable (tus/multipart) directement vers le point d'ingestion (fournisseur ou stockage Choof CV selon O-025), sans transit par l'API | Reprise d'upload (§12.2) | PROPOSÉE — À VALIDER | O-025 |
+| D-013 | SFU WebRTC derrière `LiveProvider`, LiveKit proposé ; logique métier dans l'API | Temps réel (§12.1), direct central (§9.3, §19 « à confirmer techniquement ») | PROPOSITION — DÉCISION OUVERTE | O-004, POC LOT 07 |
+| D-014 | Live 1:1 uniquement, sans enregistrement | Maîtrise du coût et protection des participants (§9.3) | PROPOSÉE — À VALIDER | A3 |
+| D-015 | Push via FCM HTTP v1 + APNs, jetons natifs | Push mobile (§12.1, §9.2) | PROPOSÉE — À VALIDER | Avant LOT 25 |
+| D-016 | *(v0.1 : authentification développée en interne)* | — | **RETIRÉE (v0.2)** | → **O-026** |
+| D-017 | MFA (TOTP) obligatoire pour admin/modérateur ; admin sur domaine séparé | Accès sécurisé (§11) — MFA **non exigé** explicitement | PROPOSÉE — À VALIDER | Avant LOT 11 |
+| D-018 | Recherche PostgreSQL via module `search` remplaçable | Indexation profils, offres, compétences, filtres (§12.1) | PROPOSÉE — À VALIDER | — |
+| D-019 | Matching déterministe (`packages/matching`), pondérations versionnées, raisons stockées | §8 | PROPOSÉE — À VALIDER | — |
+| D-020 | Console admin React + Vite séparée | Console responsive (§12.1) | PROPOSÉE — À VALIDER | Avant LOT 11 |
+| D-021 | i18next, styles logiques RTL, aucune chaîne en dur | FR/AR + RTL (§12.2) | PROPOSÉE — À VALIDER | — |
+| D-022 | Interfaces internes obligatoires pour chaque fournisseur (vidéo, live, stockage, e-mail, SMS, push, recherche ; authentification si O-026 = B) | Réversibilité (§12.3) | PROPOSÉE — À VALIDER | — |
+| D-023 | Environnements local / test / staging minimal / staging complet / production séparés | Préproduction séparée (§12.2) | PROPOSÉE — À VALIDER | — |
+| D-024 | GitHub (organisation Choof CV) + GitHub Actions | Dépôt contrôlé par Choof CV (§16) | **ACCEPTÉE — 23/09/2026** | LOT 01 |
+| D-025 | Conteneurs + IaC (OpenTofu/Terraform) | Procédure de déploiement et de reprise (§12.3) | PROPOSÉE — À VALIDER | Avant LOT 12 |
+| D-026 | Sentry (service payant) + logs JSON sans PII + OpenTelemetry | Mesure : erreurs, performance (§12.1) | PROPOSÉE — À VALIDER (service payant, licence à vérifier) | Avant LOT 12 |
+| D-027 | Analytics maison (événements pseudonymisés en base, pseudonyme stable par HMAC) ; outil tiers optionnel (O-019) | §13, §14 | PROPOSÉE — À VALIDER | — |
+| D-028 | Outils de test : Vitest/Jest, Testcontainers, Supertest, RN Testing Library, Maestro, Playwright, k6 | Tests automatisés (§12.2) | PROPOSÉE — À VALIDER | — |
+| D-029 | *(v0.1 : pré-modération)* | — | **RETIRÉE (v0.2)** | → **A7** |
+| D-030 | *(v0.1 : un compte = un rôle)* | — | **RETIRÉE (v0.2)** | → **A11** |
+| D-031 | *(v0.1 : mot de passe + code)* | — | **RETIRÉE (v0.2)** | → **O-008** |
+| D-032 | *(v0.1 : vidéos paysage refusées)* | — | **RETIRÉE (v0.2)** | → **O-010** |
+| D-033 | Aucune fonctionnalité post-MVP développée ni préparée par des tables/champs futurs | §4 | **ACCEPTÉE — 23/09/2026** | Tous lots |
+| D-034 | POC isolés (branches `poc/*`, jamais fusionnées ; rapports dans `docs/poc/`) avant de figer les fournisseurs | Chiffrage vidéo/live (§18), « à confirmer techniquement » (§19) | PROPOSÉE — À VALIDER | LOTS 05–07 |
+| D-035 | Inventaire automatisé des licences en CI et liste d'autorisations : **MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC autorisées d'avance** ; toute autre licence (GPL, AGPL, SSPL, BSL, source-available, etc.) ou tout service payant exige une validation écrite | Aucune licence restrictive sans validation écrite (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 01 |
+
+---
+
+## 2. Décisions ouvertes (O-xxx)
+
+| ID | Question | Proposition éventuelle | Informations nécessaires | Qui décide | Statut | Bloque |
+|---|---|---|---|---|---|---|
+| O-001 | Hébergeur et région de **production** (et staging complet) | Conteneurs + IaC, région UE proche ou Maroc | Avis juridique 09-08 / CNDP sur les transferts ; offres managées ; latence ; `TARIF À RELEVER` | Choof CV + juriste | OUVERTE | LOT 12 (souhaitable), LOT 38 (bloquant) |
+| O-002 | ORM / outil de migrations | Préférence Prisma à confirmer | Comparatif (migrations SQL lisibles, typage, licence) | Technique | PROPOSITION — DÉCISION OUVERTE | LOT 08 |
+| O-003 | Fournisseur vidéo | — | POC LOT 06 : upload reprenable, lecture signée, diffusion depuis le Maroc, webhooks, suppression, export des originaux, région, `TARIF À RELEVER` | Choof CV (payant) | OUVERTE | LOT 15 |
+| O-004 | Fournisseur live et région SFU | LiveKit (D-013) | POC LOT 07 sur réseaux marocains, `TARIF À RELEVER`, licence | Choof CV (payant) | PROPOSITION — DÉCISION OUVERTE | LOT 29 |
+| O-005 | Fournisseur SMS | — | Délivrabilité Maroc, identifiant expéditeur, anti-fraude, `TARIF À RELEVER` | Choof CV | OUVERTE | Envois réels (LOT 25) ; pilote journal avant |
+| O-006 | Fournisseur e-mail | — | Région, délivrabilité, `TARIF À RELEVER` | Choof CV | OUVERTE | Envois réels (LOT 25) |
+| O-007 | *(v0.1 : espace recruteur web)* | — | — | — | RETIRÉE (v0.2) → **A5** | — |
+| O-008 | **Mode de connexion** (source autoritaire) : mot de passe + code (vérification, récupération, actions sensibles) **ou** code à chaque connexion | Mot de passe + code (cohérent avec §11 qui mentionne des mots de passe hachés ; coût SMS moindre) | Préférence UX, coût SMS | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 09 |
+| O-009 | Versions Android/iOS minimales, matrice d'appareils | ≥ 1 Android entrée de gamme, 1 milieu de gamme, 1 iPhone ancien supporté, 1 récent | Données de parc au Maroc, SDK retenu | Technique + Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 10 |
+| O-010 | **Vidéos paysage** (source autoritaire) | Refus avec message clair au MVP | Arbitrage produit | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 16 |
+| O-011 | **Organisation de la modération** (effectifs, délais cibles) — le moment (avant/après) relève de **A7** | — | Organisation Choof CV | Choof CV | OUVERTE | LOT 17 |
+| O-012 | *(v0.1 : arbitrages A1–A11)* | — | — | — | RETIRÉE (v0.2) → [MVP-SCOPE §4](MVP-SCOPE.md) | — |
+| O-013 | Objectifs RPO/RTO, fréquence des tests de restauration | Restauration trimestrielle après lancement | Tolérance de perte/indisponibilité | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 38 |
+| O-014 | Politique de conservation par catégorie (dont délai de grâce de suppression, export des notes internes) | — | Avis juridique | Choof CV + juriste | OUVERTE | LOT 35 |
+| O-015 | Arabe standard et/ou darija ; chiffres en arabe | — | Choix de contenu | Choof CV | OUVERTE | LOT 10 |
+| O-016 | Entité titulaire des comptes, D-U-N-S, e-mail d'organisation | **Démarrage local du LOT 01 autorisé (23/09/2026)** ; organisation GitHub Choof CV à créer ultérieurement par le propriétaire | Situation juridique | Choof CV | OUVERTE (démarrage local autorisé) | Clôture du LOT 01 (dépôt distant, CI) ; LOT 04, 05–07 |
+| O-017 | *(v0.1 : âge minimal)* | — | — | — | RETIRÉE (v0.2) → **A10** | — |
+| O-018 | Gestionnaire de secrets / mots de passe d'équipe | — | Préférence, `TARIF À RELEVER`, licence | Choof CV | OUVERTE | LOT 12 |
+| O-019 | Outil d'analytics tiers ou aucun | Aucun au MVP | Besoin, conformité | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 34 |
+| O-020 | Antivirus sur pièces jointes et CV PDF | — | Risque accepté, coût, licence | Technique + Choof CV | OUVERTE | LOT 14 |
+| O-021 | Stockage des traductions des référentiels | — | Comparatif | Technique | OUVERTE | LOT 08 |
+| O-022 | Bibliothèque de capture ; compression côté client | — | POC | Technique | OUVERTE | LOT 16 |
+| O-023 | Identifiant légal entreprise (ICE) pour la vérification | — | Processus de vérification | Choof CV | OUVERTE | LOT 18 |
+| O-024 | Pentest externe avant lancement | Recommandé | Budget | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 36 |
+| O-025 | **Conservation des vidéos originales** : A chez Choof CV / B chez le fournisseur avec export / C hybride | **Aucune option retenue** | POC LOT 06 (capacités d'export), tarifs relevés, O-001, O-014 — comparatif : cadrage C.4.1 | Choof CV | OUVERTE | LOT 15 |
+| O-026 | **Fourniture de l'authentification** : A interne / B fournisseur spécialisé (SaaS ou open source auto-hébergé) | **Aucune option retenue** | Tarifs, capacités téléphone et export des hachages, avis juridique (localisation), budget sécurité — comparatif : cadrage C.7 | Choof CV | OUVERTE | LOT 09 |
+| O-027 | **Magasin clé-valeur** : Redis / Valkey / service managé compatible | Protocole standard uniquement | **LICENCE À VÉRIFIER** pour chaque option ; compatibilité de la file de jobs ; `TARIF À RELEVER` — comparatif : cadrage C.3.1 | Choof CV (licence) | OUVERTE | LOT 09 (premier besoin : rate limiting) |
+| O-028 | **Durée minimale vidéo** (source autoritaire) — paramètre admin, valeur de départ | Valeur de départ à fixer avec Choof CV (CDC : recommandation 30–90 s, pas de minimum imposé) | Arbitrage produit | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 16 |
+| O-029 | **Hébergeur provisoire du staging minimal** (données fictives uniquement) | Hébergement conteneurisé simple, compte au nom de Choof CV | `TARIF À RELEVER`, compte (O-016) | Choof CV | OUVERTE | LOT 04 |
+
+---
+
+## 3. Index des sujets → identifiant autoritaire
+
+| Sujet | Identifiant autoritaire | Document |
+|---|---|---|
+| Modération avant / après publication | **A7** | MVP-SCOPE |
+| Organisation de la modération | O-011 | Ce document |
+| Un compte = un rôle | **A11** | MVP-SCOPE |
+| Mode de connexion (mot de passe / code) | **O-008** | Ce document |
+| Fourniture de l'authentification (interne / fournisseur) | **O-026** | Ce document |
+| MFA admin | D-017 | Ce document |
+| Vidéos paysage | **O-010** | Ce document |
+| Durée minimale vidéo | **O-028** | Ce document |
+| Durée maximale vidéo | CDC §19 (« à confirmer »), paramètre admin | MVP-SCOPE §4.1 |
+| Originaux vidéo | **O-025** | Ce document |
+| Magasin clé-valeur / licence Redis | **O-027** | Ce document |
+| Entretien vidéo privé | **A2** | MVP-SCOPE |
+| Annonces / publicité | **A1** | MVP-SCOPE |
+| Espace recruteur web | **A5** | MVP-SCOPE |
+| Âge minimal | **A10** | MVP-SCOPE |
+| Visibilité des coordonnées | **A12** | MVP-SCOPE |
+| Hébergement production | O-001 | Ce document |
+| Hébergement staging minimal | O-029 | Ce document |
+
+---
+
+## 4. Validations nécessaires avant le LOT 01
+
+| # | Élément | Identifiant |
+|---|---|---|
+| V1 | Monorepo pnpm + Turborepo (ou alternative) | D-001 — ✅ acceptée le 23/09/2026 |
+| V2 | Plateforme de dépôt et de CI (GitHub ou GitLab) au nom de Choof CV | D-024 — ✅ GitHub + Actions, acceptée le 23/09/2026 |
+| V3 | Entité titulaire et e-mail d'organisation pour créer le dépôt | O-016 — ⏳ démarrage local autorisé ; requis pour clôturer le LOT 01 |
+| V4 | Principe d'inventaire des licences et liste d'autorisations initiale | D-035 — ✅ acceptée le 23/09/2026 |
+| V5 | Principe « aucune fonctionnalité post-MVP préparée » | D-033 — ✅ acceptée le 23/09/2026 |
+| V6 | Validation globale du cadrage v0.2 (ou demandes de correction) | ✅ validé le 23/09/2026 |
+
+Les autres décisions sont nécessaires **au lot indiqué** et ne bloquent pas le LOT 01.
+
+---
+
+## 5. Historique
+
+| Date | Version | Changement |
+|---|---|---|
+| 2026-09-23 | 0.1 | Création du journal (LOT 00). |
+| 2026-09-23 | 0.2 | Statuts clarifiés (aucune décision prise) ; règle « un sujet = un identifiant » ; D-016, D-029, D-030, D-031, D-032 retirées ; O-007, O-012, O-017 retirées au profit de A5, MVP-SCOPE §4, A10 ; D-008, D-009, D-010, D-012 reformulées ; ajout D-034, D-035, O-025 à O-029 ; section des validations avant LOT 01. |
+| 2026-09-23 | 0.2 (validations) | D-001, D-024, D-033, D-035 → ACCEPTÉE ; O-016 : démarrage local autorisé ; cadrage v0.2 validé ; lancement du LOT 01. |
