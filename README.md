@@ -72,3 +72,5 @@ Les applications (`apps/api`, `apps/mobile`, `apps/admin`) arrivent aux lots sui
 - **Secrets** : jamais dans le dépôt ; `.env` est ignoré, seul un `.env.example` sans valeurs sera versionné.
 - **Périmètre** : aucune fonctionnalité post-MVP n'est développée ni préparée (D-033).
 - Compatibilité React Native / pnpm : [`docs/REACT-NATIVE-PNPM.md`](docs/REACT-NATIVE-PNPM.md).
+
+<!-- LOT 01 — PR de démonstration : test du workflow Pull Request (non destinée à être fusionnée). -->
