@@ -15,7 +15,7 @@
 > - « **Exigence CDC** » = ce que le CDC impose explicitement (avec son §).
 > - « **Proposition** » = choix technique du cadrage, **non exigé** par le CDC, soumis à validation écrite (CDC §12.3).
 > - Les décisions sont identifiées **D-xxx** (propositions techniques), **O-xxx** (décisions techniques ouvertes) dans [TECHNICAL-DECISIONS.md](TECHNICAL-DECISIONS.md) et **Axx** (arbitrages de périmètre) dans [MVP-SCOPE.md](MVP-SCOPE.md). **Un sujet = un seul identifiant autoritaire** ; ce document ne fait qu'y renvoyer.
-> - **Aucune décision n'est prise à ce jour** : toutes sont au mieux « proposées ».
+> - **Décisions acceptées à ce jour (23/09/2026) : D-001, D-024, D-033, D-035, D-036, D-037.** Toutes les autres sont au mieux « proposées ». L'état de référence est tenu dans [TECHNICAL-DECISIONS.md](TECHNICAL-DECISIONS.md).
 > - Aucun prix n'est donné : `TARIF À RELEVER`. Aucune licence n'est présentée comme certaine si elle n'a pas été vérifiée : `LICENCE À VÉRIFIER`.
 
 ### Changements v0.1 → v0.2 (résumé)
@@ -358,7 +358,7 @@ Proposition : architecture conteneurisée et agnostique (D-025). **Choix de l'h�
 
 ## D. Architecture recommandée
 
-### D.1 Synthèse (propositions — aucune n'est acceptée)
+### D.1 Synthèse (propositions, sauf statut « acceptée » indiqué — état de référence : TECHNICAL-DECISIONS.md)
 
 | Couche | Proposition | Statut |
 |---|---|---|
@@ -377,7 +377,7 @@ Proposition : architecture conteneurisée et agnostique (D-025). **Choix de l'h�
 | E-mail / SMS | Interfaces internes | O-006 / O-005 — ouvertes |
 | Recherche | PostgreSQL via module `search` | D-018 — proposée |
 | Observabilité | Sentry + logs JSON + OpenTelemetry | D-026 — proposée (payant) |
-| CI/CD | GitHub Actions, conteneurs, IaC | D-024, D-025 — proposées |
+| CI/CD | GitHub Actions, conteneurs, IaC | D-024 — acceptée (23/09/2026) ; D-025 — proposée |
 
 ### D.2 Correspondance avec le CDC
 
@@ -432,7 +432,7 @@ Proposition : architecture conteneurisée et agnostique (D-025). **Choix de l'h�
 
 ## E. Structure du monorepo
 
-> Proposition D-001 (non exigée par le CDC).
+> D-001 (non exigée par le CDC) — acceptée le 23/09/2026.
 
 ```
 choof-cv/

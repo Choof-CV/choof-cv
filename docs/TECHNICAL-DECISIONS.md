@@ -9,7 +9,7 @@
 | Source utilisée | `Cahier_des_charges_Choof_CV (1).docx` (hors dépôt, non modifié) |
 | Références | [PROJECT-TECHNICAL-FRAMING.md](PROJECT-TECHNICAL-FRAMING.md) (analyses et comparatifs) · [MVP-SCOPE.md](MVP-SCOPE.md) (arbitrages A1–A14) |
 
-> **Décisions acceptées à ce jour : D-001, D-024, D-033, D-035** (validation écrite du 23/09/2026, échange de lancement du LOT 01). Toutes les autres entrées sont des propositions ou des questions ouvertes en attente de validation écrite de Choof CV (CDC §12.3, §17.1).
+> **Décisions acceptées à ce jour : D-001, D-024, D-033, D-035, D-036, D-037** (validations écrites du 23/09/2026, lancement et exécution du LOT 01). Toutes les autres entrées sont des propositions ou des questions ouvertes en attente de validation écrite de Choof CV (CDC §12.3, §17.1).
 
 ## Règles d'autorité et statuts
 
@@ -24,7 +24,7 @@
 | `PROPOSÉE — À VALIDER` | Recommandation du cadrage, sans information manquante connue ; exige une validation écrite avant le lot concerné. **N'est pas une décision prise.** |
 | `PROPOSITION — DÉCISION OUVERTE` | Une proposition existe, mais la décision dépend d'une mesure (POC), d'un avis ou d'un arbitrage non encore disponible. |
 | `OUVERTE` | Options identifiées, aucune proposition retenue. |
-| `ACCEPTÉE` | Validée par écrit (date + source de la validation). À ce jour : D-001, D-024, D-033, D-035. |
+| `ACCEPTÉE` | Validée par écrit (date + source de la validation). À ce jour : D-001, D-024, D-033, D-035, D-036, D-037. |
 | `RETIRÉE (v0.2)` | Entrée v0.1 supprimée ; le sujet est porté par l'identifiant indiqué. |
 
 **Colonnes « Exigence CDC »** : ce que le CDC impose (avec §). Une proposition n'est jamais une exigence du CDC.
@@ -70,6 +70,8 @@
 | D-033 | Aucune fonctionnalité post-MVP développée ni préparée par des tables/champs futurs | §4 | **ACCEPTÉE — 23/09/2026** | Tous lots |
 | D-034 | POC isolés (branches `poc/*`, jamais fusionnées ; rapports dans `docs/poc/`) avant de figer les fournisseurs | Chiffrage vidéo/live (§18), « à confirmer techniquement » (§19) | PROPOSÉE — À VALIDER | LOTS 05–07 |
 | D-035 | Inventaire automatisé des licences en CI et liste d'autorisations : **MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC autorisées d'avance** ; toute autre licence (GPL, AGPL, SSPL, BSL, source-available, etc.) ou tout service payant exige une validation écrite | Aucune licence restrictive sans validation écrite (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 01 |
+| D-036 | Licence **BlueOak-1.0.0 autorisée uniquement pour les dépendances d'outillage de développement** (cas d'origine : `minimatch`, dépendance d'ESLint). Interdite dans les dépendances de production des applications : `scripts/licenses.mjs` la refuse si le paquet figure dans les dépendances de production de `apps/*`. Consignée dans `license-policy.json` (`allowedForDevTooling`) | Aucune licence restrictive sans validation écrite (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 01 |
+| D-037 | **Détection de secrets par gitleaks 8.30.1**, en remplacement de secretlint (écarté : 10 dépendances sous licences hors liste — WTFPL, Python-2.0, Artistic-2.0, CC-BY-3.0, CC0-1.0, BlueOak-1.0.0). **Licence** : MIT, vérifiée via l'API GitHub du dépôt `gitleaks/gitleaks` le 23/09/2026. **Vérification d'intégrité** : binaire téléchargé uniquement depuis la release officielle v8.30.1, empreinte SHA-256 contrôlée avant exécution (Linux x64 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`, épinglée dans la CI ; Windows x64 `d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e`). **Usage** : CI = analyse de l'historique Git complet ; postes = installation manuelle avec contrôle de l'empreinte (`gitleaks_8.30.1_checksums.txt`), `pnpm secrets:scan:staged` avant commit | Sécurité (§11) ; licences (§12.3) | **ACCEPTÉE — 23/09/2026** | LOT 01 |
 
 ---
 
@@ -131,6 +133,8 @@
 | Visibilité des coordonnées | **A12** | MVP-SCOPE |
 | Hébergement production | O-001 | Ce document |
 | Hébergement staging minimal | O-029 | Ce document |
+| Politique de licences | D-035 (liste générale) · D-036 (BlueOak, outillage) | Ce document |
+| Détection de secrets | D-037 | Ce document |
 
 ---
 
@@ -156,3 +160,4 @@ Les autres décisions sont nécessaires **au lot indiqué** et ne bloquent pas l
 | 2026-09-23 | 0.1 | Création du journal (LOT 00). |
 | 2026-09-23 | 0.2 | Statuts clarifiés (aucune décision prise) ; règle « un sujet = un identifiant » ; D-016, D-029, D-030, D-031, D-032 retirées ; O-007, O-012, O-017 retirées au profit de A5, MVP-SCOPE §4, A10 ; D-008, D-009, D-010, D-012 reformulées ; ajout D-034, D-035, O-025 à O-029 ; section des validations avant LOT 01. |
 | 2026-09-23 | 0.2 (validations) | D-001, D-024, D-033, D-035 → ACCEPTÉE ; O-016 : démarrage local autorisé ; cadrage v0.2 validé ; lancement du LOT 01. |
+| 2026-09-23 | 0.2 (LOT 01) | Ajout D-036 (BlueOak-1.0.0 pour l'outillage de développement uniquement) et D-037 (gitleaks 8.30.1 remplace secretlint), acceptées pendant l'exécution du LOT 01. |
