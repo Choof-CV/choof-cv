@@ -1,9 +1,9 @@
 // @ts-check
 
 /**
- * @typedef {{ name: string, versions: string[], license: string }} LicensedPackage
+ * @typedef {{ name: string, versions: string[], license: string, platformSpecific?: boolean }} LicensedPackage
  * @typedef {{ allowed: string[], allowedForDevTooling: string[] }} LicensePolicy
- * @typedef {{ name: string, versions: string[], license: string, status: "allowed" | "dev-tooling" | "rejected" }} LicenseVerdict
+ * @typedef {LicensedPackage & { status: "allowed" | "dev-tooling" | "rejected" }} LicenseVerdict
  */
 
 /**
@@ -68,6 +68,27 @@ export function satisfies(expression, accepted) {
   return result && position === tokens.length;
 }
 
+const PLATFORM_SUFFIX =
+  /-(?:darwin|linux|win32|windows|freebsd|openbsd|android|sunos|aix)(?:-(?:x64|64|arm64|arm|ia32|x86|musl|gnu|gnueabihf|msvc))*$/;
+
+/**
+ * Nom affiché dans l'inventaire. Un binaire propre à une plateforme (champs `os`/`cpu`
+ * de son package.json) reçoit un nom neutre, pour que l'inventaire soit identique
+ * sous Windows, macOS et Linux. Sa licence reste contrôlée sous son vrai nom.
+ *
+ * @param {LicensedPackage} pkg
+ * @returns {string}
+ */
+export function inventoryName(pkg) {
+  if (!pkg.platformSpecific) {
+    return pkg.name;
+  }
+  const neutral = pkg.name.startsWith("@")
+    ? `${pkg.name.split("/")[0]}/*`
+    : pkg.name.replace(PLATFORM_SUFFIX, "-*");
+  return `${neutral} (binaire de plateforme)`;
+}
+
 /**
  * Évalue l'inventaire au regard de la politique.
  * Une licence « outil de développement » est refusée si le paquet fait partie
@@ -90,6 +111,6 @@ export function evaluate(packages, policy, appRuntimePackages) {
     } else if (!appRuntimePackages.has(pkg.name) && satisfies(pkg.license, devTooling)) {
       status = "dev-tooling";
     }
-    return { name: pkg.name, versions: pkg.versions, license: pkg.license, status };
+    return { ...pkg, status };
   });
 }

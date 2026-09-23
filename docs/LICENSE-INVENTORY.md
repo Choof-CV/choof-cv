@@ -27,7 +27,7 @@ Licences autorisées pour l'outillage de développement uniquement : BlueOak-1.0
 | @humanwhocodes/retry | 0.4.3 | Apache-2.0 | Autorisée |
 | @keyv/bigmap | 1.3.1 | MIT | Autorisée |
 | @keyv/serialize | 1.1.1 | MIT | Autorisée |
-| @turbo/windows-64 | 2.11.2 | MIT | Autorisée |
+| @turbo/* (binaire de plateforme) | 2.11.2 | MIT | Autorisée |
 | @types/esrecurse | 4.3.1 | MIT | Autorisée |
 | @types/estree | 1.0.9 | MIT | Autorisée |
 | @types/json-schema | 7.0.15 | MIT | Autorisée |

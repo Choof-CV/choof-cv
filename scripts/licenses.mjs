@@ -5,7 +5,8 @@
 //   node scripts/licenses.mjs inventory  → régénère docs/LICENSE-INVENTORY.md
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { evaluate } from "./license-policy.mjs";
+import { join } from "node:path";
+import { evaluate, inventoryName } from "./license-policy.mjs";
 
 const POLICY_FILE = "license-policy.json";
 const INVENTORY_FILE = "docs/LICENSE-INVENTORY.md";
@@ -43,11 +44,33 @@ function listLicenses(args) {
   if (output === "") {
     return [];
   }
-  /** @type {Record<string, LicensedPackage[]>} */
+  /** @type {Record<string, (LicensedPackage & { paths?: string[] })[]>} */
   const byLicense = JSON.parse(output);
   return Object.values(byLicense)
     .flat()
-    .map(({ name, versions, license }) => ({ name, versions, license }));
+    .map(({ name, versions, license, paths }) => ({
+      name,
+      versions,
+      license,
+      platformSpecific: isPlatformSpecific(paths?.[0]),
+    }));
+}
+
+/**
+ * Un paquet est propre à une plateforme si son package.json déclare `os` ou `cpu`.
+ * @param {string | undefined} packageDir
+ * @returns {boolean}
+ */
+function isPlatformSpecific(packageDir) {
+  if (!packageDir) {
+    return false;
+  }
+  try {
+    const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
+    return Array.isArray(manifest.os) || Array.isArray(manifest.cpu);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -61,9 +84,14 @@ function renderInventory(verdicts, policy) {
     "dev-tooling": "Autorisée (outillage de développement uniquement)",
     rejected: "**NON AUTORISÉE**",
   };
-  const rows = [...verdicts]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((v) => `| ${v.name} | ${v.versions.join(", ")} | ${v.license} | ${labels[v.status]} |`);
+  const rows = [
+    ...new Set(
+      verdicts.map(
+        (v) =>
+          `| ${inventoryName(v)} | ${v.versions.join(", ")} | ${v.license} | ${labels[v.status]} |`,
+      ),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
   const tools = policy.nonNpmTools.map(
     (t) => `| ${t.name} | ${t.version} | ${t.license} | ${t.usage} |`,
   );

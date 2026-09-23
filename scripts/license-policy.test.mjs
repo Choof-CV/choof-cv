@@ -1,7 +1,7 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { evaluate, satisfies } from "./license-policy.mjs";
+import { evaluate, inventoryName, satisfies } from "./license-policy.mjs";
 
 const accepted = new Set(["MIT", "Apache-2.0", "BSD-3-Clause"]);
 
@@ -37,6 +37,19 @@ test("WITH : refusé sauf si l'expression complète est autorisée", () => {
 test("parenthèses imbriquées", () => {
   assert.equal(satisfies("(MIT AND (Apache-2.0 OR GPL-3.0-only))", accepted), true);
   assert.equal(satisfies("(GPL-3.0-only AND (MIT OR Apache-2.0))", accepted), false);
+});
+
+test("binaires de plateforme : nom neutre, identique sur tous les systèmes", () => {
+  const base = { versions: ["2.11.2"], license: "MIT", platformSpecific: true };
+  const names = ["@turbo/windows-64", "@turbo/linux-64", "@turbo/darwin-arm64"].map((name) =>
+    inventoryName({ ...base, name }),
+  );
+  assert.deepEqual(new Set(names), new Set(["@turbo/* (binaire de plateforme)"]));
+  assert.equal(
+    inventoryName({ ...base, name: "tool-linux-x64-gnu" }),
+    "tool-* (binaire de plateforme)",
+  );
+  assert.equal(inventoryName({ ...base, name: "turbo", platformSpecific: false }), "turbo");
 });
 
 test("licence d'outillage acceptée hors production, refusée en production", () => {
