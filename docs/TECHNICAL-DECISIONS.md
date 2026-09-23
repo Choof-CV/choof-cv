@@ -94,7 +94,7 @@
 | O-013 | Objectifs RPO/RTO, fréquence des tests de restauration | Restauration trimestrielle après lancement | Tolérance de perte/indisponibilité | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 38 |
 | O-014 | Politique de conservation par catégorie (dont délai de grâce de suppression, export des notes internes) | — | Avis juridique | Choof CV + juriste | OUVERTE | LOT 35 |
 | O-015 | Arabe standard et/ou darija ; chiffres en arabe | — | Choix de contenu | Choof CV | OUVERTE | LOT 10 |
-| O-016 | Entité titulaire des comptes, D-U-N-S, e-mail d'organisation | **Démarrage local du LOT 01 autorisé (23/09/2026)** ; organisation GitHub Choof CV à créer ultérieurement par le propriétaire | Situation juridique | Choof CV | OUVERTE (démarrage local autorisé) | Clôture du LOT 01 (dépôt distant, CI) ; LOT 04, 05–07 |
+| O-016 | Entité titulaire des comptes, D-U-N-S, e-mail d'organisation | **Démarrage local du LOT 01 autorisé (23/09/2026)**. **Dépôt de code : le dépôt `choof-cv` est détenu par l'organisation GitHub Choof CV** (`https://github.com/Choof-CV/choof-cv`), après création sur le compte du propriétaire puis transfert vers l'organisation (23/09/2026) | Situation juridique (autres comptes) | Choof CV | **RÉSOLUE pour le dépôt GitHub (23/09/2026)** ; reste à traiter pour les autres comptes (stores, cloud, D-U-N-S) | LOT 04, 05–07 (autres comptes) |
 | O-017 | *(v0.1 : âge minimal)* | — | — | — | RETIRÉE (v0.2) → **A10** | — |
 | O-018 | Gestionnaire de secrets / mots de passe d'équipe | — | Préférence, `TARIF À RELEVER`, licence | Choof CV | OUVERTE | LOT 12 |
 | O-019 | Outil d'analytics tiers ou aucun | Aucun au MVP | Besoin, conformité | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 34 |
@@ -144,7 +144,7 @@
 |---|---|---|
 | V1 | Monorepo pnpm + Turborepo (ou alternative) | D-001 — ✅ acceptée le 23/09/2026 |
 | V2 | Plateforme de dépôt et de CI (GitHub ou GitLab) au nom de Choof CV | D-024 — ✅ GitHub + Actions, acceptée le 23/09/2026 |
-| V3 | Entité titulaire et e-mail d'organisation pour créer le dépôt | O-016 — ⏳ démarrage local autorisé ; requis pour clôturer le LOT 01 |
+| V3 | Entité titulaire et e-mail d'organisation pour créer le dépôt | O-016 — ✅ dépôt détenu par l'organisation GitHub Choof CV (23/09/2026) |
 | V4 | Principe d'inventaire des licences et liste d'autorisations initiale | D-035 — ✅ acceptée le 23/09/2026 |
 | V5 | Principe « aucune fonctionnalité post-MVP préparée » | D-033 — ✅ acceptée le 23/09/2026 |
 | V6 | Validation globale du cadrage v0.2 (ou demandes de correction) | ✅ validé le 23/09/2026 |
@@ -161,3 +161,4 @@ Les autres décisions sont nécessaires **au lot indiqué** et ne bloquent pas l
 | 2026-09-23 | 0.2 | Statuts clarifiés (aucune décision prise) ; règle « un sujet = un identifiant » ; D-016, D-029, D-030, D-031, D-032 retirées ; O-007, O-012, O-017 retirées au profit de A5, MVP-SCOPE §4, A10 ; D-008, D-009, D-010, D-012 reformulées ; ajout D-034, D-035, O-025 à O-029 ; section des validations avant LOT 01. |
 | 2026-09-23 | 0.2 (validations) | D-001, D-024, D-033, D-035 → ACCEPTÉE ; O-016 : démarrage local autorisé ; cadrage v0.2 validé ; lancement du LOT 01. |
 | 2026-09-23 | 0.2 (LOT 01) | Ajout D-036 (BlueOak-1.0.0 pour l'outillage de développement uniquement) et D-037 (gitleaks 8.30.1 remplace secretlint), acceptées pendant l'exécution du LOT 01. |
+| 2026-09-23 | 0.2 (dépôt) | O-016 résolue pour le dépôt GitHub : `choof-cv` transféré vers l'organisation GitHub Choof CV ; les autres comptes (stores, cloud, D-U-N-S) restent à traiter. |
