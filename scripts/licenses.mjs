@@ -1,5 +1,5 @@
 // @ts-check
-// Inventaire et contrôle des licences (CDC §12.3, décision D-035).
+// Inventaire et contrôle des licences (CDC §12.3, décisions D-035 et D-036).
 //   node scripts/licenses.mjs check      → échoue si une licence n'est pas autorisée
 //                                         ou si docs/LICENSE-INVENTORY.md n'est pas à jour
 //   node scripts/licenses.mjs inventory  → régénère docs/LICENSE-INVENTORY.md
@@ -100,7 +100,7 @@ function renderInventory(verdicts, policy) {
     "# Inventaire des licences",
     "",
     "> Fichier généré par `pnpm licenses:inventory` — ne pas modifier à la main.",
-    `> Politique : \`${POLICY_FILE}\` (CDC §12.3, décision D-035).`,
+    `> Politique : \`${POLICY_FILE}\` (CDC §12.3, décisions D-035 et D-036).`,
     "",
     `Licences autorisées : ${policy.allowed.join(", ")}.`,
     `Licences autorisées pour l'outillage de développement uniquement : ${policy.allowedForDevTooling.join(", ")}.`,

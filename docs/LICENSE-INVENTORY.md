@@ -1,7 +1,7 @@
 # Inventaire des licences
 
 > Fichier généré par `pnpm licenses:inventory` — ne pas modifier à la main.
-> Politique : `license-policy.json` (CDC §12.3, décision D-035).
+> Politique : `license-policy.json` (CDC §12.3, décisions D-035 et D-036).
 
 Licences autorisées : MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC.
 Licences autorisées pour l'outillage de développement uniquement : BlueOak-1.0.0.
@@ -117,4 +117,7 @@ Licences autorisées pour l'outillage de développement uniquement : BlueOak-1.0
 |---|---|---|---|
 | actions/checkout | v7.0.1 (3d3c42e5aac5ba805825da76410c181273ba90b1) | MIT | CI GitHub Actions |
 | actions/setup-node | v7.0.0 (820762786026740c76f36085b0efc47a31fe5020) | MIT | CI GitHub Actions |
-| gitleaks | 8.30.1 | MIT | Détection de secrets (CI et postes de développement) |
+| gitleaks | 8.30.1 | MIT | Détection de secrets (CI et postes de développement), décision D-037 |
+| pnpm | 11.27.1 | MIT | Gestionnaire de paquets (via Corepack), décision D-001 |
+| Corepack | fourni avec Node.js 24.12.0 | MIT | Activation de la version de pnpm fixée par packageManager |
+| Node.js | 24.12.0 | LICENCE À VÉRIFIER (licence composite : code Node.js et composants tiers ; GitHub indique NOASSERTION) | Environnement d'exécution (postes et CI) |

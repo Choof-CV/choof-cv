@@ -343,7 +343,7 @@ Proposition : architecture conteneurisée et agnostique (D-025). **Choix de l'h�
 
 | Sujet | Proposition | Alternatives | Licence |
 |---|---|---|---|
-| Monorepo | pnpm workspaces + Turborepo (D-001) | Nx, npm workspaces | LICENCE À VÉRIFIER |
+| Monorepo | pnpm workspaces + Turborepo (D-001) | Nx, npm workspaces | pnpm : MIT ; Turborepo : MIT (vérifiées au LOT 01, voir `docs/LICENSE-INVENTORY.md`) |
 | Validation / contrats | Zod + OpenAPI | class-validator | LICENCE À VÉRIFIER |
 | Client API | Client généré + TanStack Query | Appels manuels | LICENCE À VÉRIFIER |
 | Admin web | React + Vite (D-020) | Next.js, React-Admin | LICENCE À VÉRIFIER |

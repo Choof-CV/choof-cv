@@ -9,11 +9,22 @@
 
 | Branche          | Usage                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------ |
-| `main`           | Branche protégée. Uniquement par pull request, CI verte et relecture.                      |
+| `main`           | Branche principale. Uniquement par pull request, CI verte et relecture (voir ci-dessous).  |
 | `lot-XX/<sujet>` | Travail d'un lot de la roadmap (ex. `lot-02/environnement-local`).                         |
 | `fix/<sujet>`    | Correction.                                                                                |
 | `docs/<sujet>`   | Documentation seule.                                                                       |
 | `poc/<sujet>`    | Prototype de POC (LOTS 05–07). **Jamais fusionnée** ; seul le rapport va dans `docs/poc/`. |
+
+### Protection de `main`
+
+**`main` n'est pas protégée par GitHub à ce jour.** La protection native (règles de branche, rulesets) n'est pas disponible pour un dépôt privé d'une organisation au plan GitHub Free. Le report de cette protection a été décidé le 23/09/2026 (option 3 de l'audit du LOT 01).
+
+En attendant, les règles suivantes s'appliquent **par discipline** et ne sont pas imposées techniquement :
+
+- aucune modification de `main` hors pull request ;
+- fusion uniquement si les deux checks de CI sont verts : `Format, lint, typecheck, tests, licences` et `Détection de secrets (historique complet)` ;
+- jamais de force push ni de suppression de `main` ;
+- accès en écriture au dépôt limité au strict nécessaire.
 
 ## Commits
 
