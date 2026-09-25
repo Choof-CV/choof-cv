@@ -3,8 +3,10 @@
 /**
  * @typedef {{ name: string, versions: string[], license: string, platformSpecific?: boolean }} LicensedPackage
  * @typedef {{ license: string, packages: string[], decision: string, reason: string }} PackageLicenseException
- * @typedef {{ allowed: string[], allowedForDevTooling: string[], allowedForPackages?: PackageLicenseException[] }} LicensePolicy
+ * @typedef {{ decision: string, reason: string, packages: string[] }} ToolingRoots
+ * @typedef {{ allowed: string[], allowedForDevTooling: string[], allowedForPackages?: PackageLicenseException[], toolingRoots?: ToolingRoots }} LicensePolicy
  * @typedef {LicensedPackage & { status: "allowed" | "dev-tooling" | "package-exception" | "rejected" }} LicenseVerdict
+ * @typedef {{ importers: Map<string, string[]>, snapshots: Map<string, string[]>, platformRestricted: Set<string> }} LockfileGraph
  */
 
 /**
@@ -88,6 +90,196 @@ export function inventoryName(pkg) {
     ? `${pkg.name.split("/")[0]}/*`
     : pkg.name.replace(PLATFORM_SUFFIX, "-*");
   return `${neutral} (binaire de plateforme)`;
+}
+
+const SUPPORTED_LOCKFILE_VERSION = "lockfileVersion: '9.0'";
+
+/** @param {string} value */
+function unquote(value) {
+  const v = value.trim();
+  return v.length >= 2 && (v[0] === "'" || v[0] === '"') && v.at(-1) === v[0] ? v.slice(1, -1) : v;
+}
+
+/**
+ * Nom du paquet d'une clé du lockfile (« name@version(pairs) »).
+ * @param {string} key
+ */
+export function packageNameOf(key) {
+  const base = key.split("(")[0] ?? key;
+  const at = base.lastIndexOf("@");
+  return at > 0 ? base.slice(0, at) : base;
+}
+
+/**
+ * Lignes d'une section de premier niveau (« name: ») jusqu'à la section suivante.
+ * @param {string[]} lines
+ * @param {string} name
+ */
+function sectionLines(lines, name) {
+  const start = lines.indexOf(`${name}:`);
+  if (start === -1) {
+    return [];
+  }
+  const out = [];
+  for (const line of lines.slice(start + 1)) {
+    if (line !== "" && !line.startsWith(" ")) {
+      break;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+/**
+ * Clé cible d'une dépendance : « name@version », ou la clé réelle pour un alias (« alias: vrai-nom@version »).
+ * @param {string} name
+ * @param {string} version
+ */
+function dependencyKey(name, version) {
+  return /^[^\d(][^(]*@\d/.test(version) ? version : `${name}@${version}`;
+}
+
+/**
+ * Graphe des dépendances de pnpm-lock.yaml. Seul le format `lockfileVersion: '9.0'` est lu : tout autre format
+ * est refusé plutôt que mal interprété (le contrôle de licences échoue alors).
+ * - importers : projet → clés des dépendances de production (dependencies, optionalDependencies), hors liens
+ *   de workspace ;
+ * - snapshots : clé → clés de ses dépendances (dependencies, optionalDependencies, pairs résolus compris) ;
+ * - platformRestricted : paquets limités à certaines plateformes (champs os, cpu ou libc).
+ * @param {string} text
+ * @returns {LockfileGraph}
+ */
+export function parseLockfileGraph(text) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  if (lines[0] !== SUPPORTED_LOCKFILE_VERSION) {
+    throw new Error(
+      `pnpm-lock.yaml : format non pris en charge (${lines[0] ?? ""}), attendu ${SUPPORTED_LOCKFILE_VERSION}`,
+    );
+  }
+  /** @type {Map<string, string[]>} */
+  const importers = new Map();
+  let importer = "";
+  let kind = "";
+  let dependency = "";
+  for (const line of sectionLines(lines, "importers")) {
+    const m = /^( *)(\S.*?):(?: (.*))?$/.exec(line);
+    if (!m) {
+      continue;
+    }
+    const [, indent = "", key = "", value] = m;
+    if (indent.length === 2) {
+      importer = unquote(key);
+      importers.set(importer, []);
+    } else if (indent.length === 4) {
+      kind = key;
+    } else if (indent.length === 6) {
+      dependency = unquote(key);
+    } else if (indent.length === 8 && key === "version" && value !== undefined) {
+      const version = unquote(value);
+      if (
+        (kind === "dependencies" || kind === "optionalDependencies") &&
+        !version.startsWith("link:")
+      ) {
+        importers.get(importer)?.push(dependencyKey(dependency, version));
+      }
+    }
+  }
+  /** @type {Map<string, string[]>} */
+  const snapshots = new Map();
+  let snapshot = "";
+  for (const line of sectionLines(lines, "snapshots")) {
+    const top = /^ {2}(\S.*?):(?: \{\})?$/.exec(line);
+    if (top) {
+      snapshot = unquote(top[1] ?? "");
+      snapshots.set(snapshot, []);
+      continue;
+    }
+    const section = /^ {4}(\S+):$/.exec(line);
+    if (section) {
+      kind = section[1] ?? "";
+      continue;
+    }
+    const dep = /^ {6}(\S.*?): (.+)$/.exec(line);
+    if (dep && (kind === "dependencies" || kind === "optionalDependencies")) {
+      snapshots.get(snapshot)?.push(dependencyKey(unquote(dep[1] ?? ""), unquote(dep[2] ?? "")));
+    }
+  }
+  /** @type {Set<string>} */
+  const platformRestricted = new Set();
+  let pkg = "";
+  for (const line of sectionLines(lines, "packages")) {
+    const top = /^ {2}(\S.*?):$/.exec(line);
+    if (top) {
+      pkg = packageNameOf(unquote(top[1] ?? ""));
+    } else if (/^ {4}(os|cpu|libc): /.test(line)) {
+      platformRestricted.add(pkg);
+    }
+  }
+  return { importers, snapshots, platformRestricted };
+}
+
+/**
+ * Noms des paquets d'exécution : fermeture des dépendances de production des projets dont le chemin commence par
+ * `projectPrefix`, en s'arrêtant aux racines d'outillage (D-050). Une racine atteinte reste elle-même dans la
+ * fermeture (contrôlée comme dépendance d'exécution : Metro peut en embarquer un fichier, cas de
+ * `@expo/cli/build/metro-require/require.js`) ; seul son sous-arbre n'est pas parcouru. Un paquet du sous-arbre
+ * atteint aussi par un chemin qui ne passe par aucune racine reste donc dans la fermeture.
+ * @param {LockfileGraph} graph
+ * @param {string} projectPrefix - ex. « apps/ »
+ * @param {readonly string[]} toolingRoots
+ * @returns {Set<string>}
+ */
+export function runtimeClosure(graph, projectPrefix, toolingRoots) {
+  const roots = new Set(toolingRoots);
+  /** @type {Set<string>} */
+  const names = new Set();
+  /** @type {Set<string>} */
+  const seen = new Set();
+  /** @type {string[]} */
+  const stack = [];
+  for (const [project, dependencies] of graph.importers) {
+    if (project.startsWith(projectPrefix)) {
+      stack.push(...dependencies);
+    }
+  }
+  while (stack.length > 0) {
+    const key = /** @type {string} */ (stack.pop());
+    const name = packageNameOf(key);
+    if (seen.has(key)) {
+      continue;
+    }
+    const next = graph.snapshots.get(key);
+    if (next === undefined) {
+      throw new Error(`pnpm-lock.yaml : entrée de snapshot absente pour ${key}`);
+    }
+    seen.add(key);
+    names.add(name);
+    if (!roots.has(name)) {
+      stack.push(...next);
+    }
+  }
+  return names;
+}
+
+/**
+ * Garde-fou : la fermeture calculée sans racines d'outillage doit correspondre à `pnpm licenses list --prod`.
+ * Seule tolérance : un paquet limité à d'autres plateformes, non installé ici (absent de l'inventaire complet),
+ * figure dans le lockfile mais pas dans la liste de pnpm.
+ * @param {ReadonlySet<string>} lockfileNames - fermeture sans racines d'outillage
+ * @param {ReadonlySet<string>} pnpmProdNames - noms de `pnpm licenses list --prod`
+ * @param {ReadonlySet<string>} installedNames - noms de l'inventaire complet (`pnpm licenses list`)
+ * @param {ReadonlySet<string>} platformRestricted
+ * @returns {{ onlyLockfile: string[], onlyPnpm: string[] }}
+ */
+export function closureMismatch(lockfileNames, pnpmProdNames, installedNames, platformRestricted) {
+  return {
+    onlyLockfile: [...lockfileNames]
+      .filter(
+        (n) => !pnpmProdNames.has(n) && !(platformRestricted.has(n) && !installedNames.has(n)),
+      )
+      .sort(),
+    onlyPnpm: [...pnpmProdNames].filter((n) => !lockfileNames.has(n)).sort(),
+  };
 }
 
 /**

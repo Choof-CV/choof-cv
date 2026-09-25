@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "POC feed — application Expo / React Native (base Expo + base stricte du dépôt)",
+  "extends": ["expo/tsconfig.base", "../../packages/config/tsconfig.base.json"],
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["index.ts", "App.tsx", "src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["src/**/*.test.ts"]
+}

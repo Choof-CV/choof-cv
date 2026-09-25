@@ -1,0 +1,30 @@
+{
+  "name": "@choofcv/feed-poc",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CHOOF CV — POC LOT 05 feed vidéo vertical (branche poc/feed-perf uniquement, jamais fusionnée telle quelle)",
+  "license": "UNLICENSED",
+  "main": "index.ts",
+  "engines": {
+    "node": ">=24.12.0 <25"
+  },
+  "scripts": {
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tools.json",
+    "test": "node --test \"tools/*.test.mjs\" \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "expo": "57.0.25",
+    "expo-video": "57.0.5",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "devDependencies": {
+    "@choofcv/config": "workspace:*",
+    "@types/node": "24.13.6",
+    "@types/react": "19.2.18",
+    "eslint": "10.11.0",
+    "globals": "17.12.0",
+    "typescript": "6.0.3"
+  }
+}

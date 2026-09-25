@@ -1,7 +1,20 @@
 {
   "description": "Politique de licences CHOOF CV (CDC §12.3). Toute licence absente de cette liste exige une validation écrite avant ajout.",
   "allowed": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "PostgreSQL", "0BSD"],
-  "allowedForDevTooling": ["BlueOak-1.0.0", "MPL-2.0", "Unlicense"],
+  "allowedForDevTooling": ["BlueOak-1.0.0", "MPL-2.0", "Unlicense", "CC-BY-4.0"],
+  "toolingRoots": {
+    "decision": "D-050",
+    "reason": "Outillage de build Expo / React Native (compilateur et preset Babel, CLI, configuration, plugins de configuration, empreinte native, configuration Metro), exécuté sur le poste ou en CI. Chaque racine reste elle-même contrôlée comme dépendance d'exécution (cas technique Metro : @expo/cli/build/metro-require/require.js est embarqué dans le bundle) ; seul son sous-arbre est classé outillage.",
+    "packages": [
+      "@babel/core",
+      "@expo/cli",
+      "@expo/config",
+      "@expo/config-plugins",
+      "@expo/fingerprint",
+      "@expo/metro-config",
+      "babel-preset-expo"
+    ]
+  },
   "allowedForPackages": [
     {
       "license": "Python-2.0",
@@ -45,6 +58,16 @@
       "id": "D-049",
       "date": "2026-09-25",
       "scope": "Unlicense autorisée uniquement pour les outils de développement (tweetnacl, chaîne de test Testcontainers), jamais dans les dépendances de production des applications."
+    },
+    {
+      "id": "D-050",
+      "date": "2026-09-25",
+      "scope": "Racines d'outillage (toolingRoots) : chaque racine reste contrôlée comme dépendance d'exécution (liste générale) ; son sous-arbre n'est pas une dépendance d'exécution des applications, sauf pour un paquet également atteint par un chemin d'exécution. Cas technique Metro documenté : @expo/cli/build/metro-require/require.js (système de modules) est embarqué dans le bundle. Fermeture calculée sur pnpm-lock.yaml, comparée à pnpm licenses list --prod. Liste fermée : tout ajout exige une validation. Validée pour la branche poc/feed-perf (LOT 05)."
+    },
+    {
+      "id": "D-051",
+      "date": "2026-09-25",
+      "scope": "CC-BY-4.0 autorisée uniquement pour l'outillage (caniuse-lite via browserslist, lu par Babel à la compilation), jamais dans les dépendances d'exécution des applications. Validée pour la branche poc/feed-perf (LOT 05)."
     }
   ],
   "nonNpmTools": [

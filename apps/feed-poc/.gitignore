@@ -1,0 +1,9 @@
+# Vidéos HLS synthétiques : régénérées par tools/generate-hls.sh (paramètres et empreintes dans GENERATION.txt).
+media/
+
+# Fichiers locaux d'Expo (cache, réglages du poste) ; jamais versionnés.
+.expo/
+
+# Projets natifs générés par `expo prebuild` au moment du build release mesuré ; jamais versionnés.
+android/
+ios/

@@ -1,15 +1,22 @@
 // @ts-check
-// Inventaire et contrôle des licences (CDC §12.3, décisions D-035 et D-036).
+// Inventaire et contrôle des licences (CDC §12.3, décisions D-035, D-036, D-050 et D-051).
 //   node scripts/licenses.mjs check      → échoue si une licence n'est pas autorisée
 //                                         ou si docs/LICENSE-INVENTORY.md n'est pas à jour
 //   node scripts/licenses.mjs inventory  → régénère docs/LICENSE-INVENTORY.md
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { evaluate, inventoryName } from "./license-policy.mjs";
+import {
+  closureMismatch,
+  evaluate,
+  inventoryName,
+  parseLockfileGraph,
+  runtimeClosure,
+} from "./license-policy.mjs";
 
 const POLICY_FILE = "license-policy.json";
 const INVENTORY_FILE = "docs/LICENSE-INVENTORY.md";
+const LOCKFILE = "pnpm-lock.yaml";
 
 /**
  * @typedef {import("./license-policy.mjs").LicensedPackage} LicensedPackage
@@ -74,6 +81,33 @@ function isPlatformSpecific(packageDir) {
 }
 
 /**
+ * Paquets d'exécution des applications (D-050) : fermeture des dépendances de production de apps/*, calculée sur
+ * le lockfile en s'arrêtant aux racines d'outillage (racines incluses et contrôlées, sous-arbre exclu). Garde-fou : sans racines, la fermeture doit correspondre à
+ * `pnpm licenses list --prod --filter ./apps/**` ; sinon le contrôle échoue.
+ * @param {Policy} policy
+ * @param {LicensedPackage[]} installed - inventaire complet (`pnpm licenses list`)
+ * @returns {Set<string>}
+ */
+function appRuntimePackages(policy, installed) {
+  const graph = parseLockfileGraph(readFileSync(LOCKFILE, "utf8"));
+  const pnpmProd = new Set(listLicenses(["--prod", "--filter", "./apps/**"]).map((p) => p.name));
+  const mismatch = closureMismatch(
+    runtimeClosure(graph, "apps/", []),
+    pnpmProd,
+    new Set(installed.map((p) => p.name)),
+    graph.platformRestricted,
+  );
+  if (mismatch.onlyLockfile.length > 0 || mismatch.onlyPnpm.length > 0) {
+    throw new Error(
+      `Fermeture de production du lockfile différente de pnpm licenses list --prod :\n` +
+        `  lockfile seul : ${mismatch.onlyLockfile.join(", ") || "—"}\n` +
+        `  pnpm seul : ${mismatch.onlyPnpm.join(", ") || "—"}`,
+    );
+  }
+  return runtimeClosure(graph, "apps/", policy.toolingRoots?.packages ?? []);
+}
+
+/**
  * @param {LicenseVerdict[]} verdicts
  * @param {Policy} policy
  * @returns {string}
@@ -104,12 +138,19 @@ function renderInventory(verdicts, policy) {
     "# Inventaire des licences",
     "",
     "> Fichier généré par `pnpm licenses:inventory` — ne pas modifier à la main.",
-    `> Politique : \`${POLICY_FILE}\` (CDC §12.3, décisions D-035, D-036, D-040 et D-046 à D-049).`,
+    `> Politique : \`${POLICY_FILE}\` (CDC §12.3, décisions D-035, D-036, D-040 et D-046 à D-051).`,
     "",
     `Licences autorisées : ${policy.allowed.join(", ")}.`,
     `Licences autorisées pour l'outillage de développement uniquement : ${policy.allowedForDevTooling.join(", ")}.`,
     ...(exceptions.length > 0
       ? [`Licences autorisées pour un paquet nommé uniquement : ${exceptions.join(" ; ")}.`]
+      : []),
+    ...(policy.toolingRoots
+      ? [
+          `Racines d'outillage (${policy.toolingRoots.decision}), contrôlées elles-mêmes comme dépendances d'exécution, dont le sous-arbre n'est pas une dépendance ` +
+            `d'exécution des applications, sauf paquet également atteint par un chemin d'exécution : ` +
+            `${policy.toolingRoots.packages.join(", ")}.`,
+        ]
       : []),
     "",
     "## Dépendances npm (toutes, y compris développement)",
@@ -137,10 +178,8 @@ function main() {
   /** @type {Policy} */
   const policy = JSON.parse(readFileSync(POLICY_FILE, "utf8"));
   const all = listLicenses([]);
-  const appRuntime = existsSync("apps")
-    ? listLicenses(["--prod", "--filter", "./apps/**"]).map((p) => p.name)
-    : [];
-  const verdicts = evaluate(all, policy, new Set(appRuntime));
+  const appRuntime = existsSync("apps") ? appRuntimePackages(policy, all) : new Set();
+  const verdicts = evaluate(all, policy, appRuntime);
   const inventory = renderInventory(verdicts, policy);
 
   if (command === "inventory") {
