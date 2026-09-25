@@ -9,7 +9,7 @@
 | Source utilisée | `Cahier_des_charges_Choof_CV (1).docx` (hors dépôt, non modifié) |
 | Références | [PROJECT-TECHNICAL-FRAMING.md](PROJECT-TECHNICAL-FRAMING.md) (analyses et comparatifs) · [MVP-SCOPE.md](MVP-SCOPE.md) (arbitrages A1–A14) |
 
-> **Décisions acceptées à ce jour : D-001, D-006, D-024, D-033, D-035, D-036, D-037, D-038, D-039, D-040, D-041, D-042, D-043, D-044, D-045** (validations écrites des 23 et 24/09/2026 : lancement et exécution du LOT 01, pré-cadrage et installation Docker du LOT 02). Toutes les autres entrées sont des propositions ou des questions ouvertes en attente de validation écrite de Choof CV (CDC §12.3, §17.1).
+> **Décisions acceptées à ce jour : D-001, D-006, D-024, D-033, D-035, D-036, D-037, D-038, D-039, D-040, D-041, D-042, D-043, D-044, D-045 ; O-027 (moteur clé-valeur local uniquement)** (validations écrites des 23, 24 et 25/09/2026 : lancement et exécution du LOT 01, pré-cadrage et installation Docker du LOT 02, choix du magasin clé-valeur local). Toutes les autres entrées sont des propositions ou des questions ouvertes en attente de validation écrite de Choof CV (CDC §12.3, §17.1).
 
 ## Règles d'autorité et statuts
 
@@ -24,7 +24,7 @@
 | `PROPOSÉE — À VALIDER` | Recommandation du cadrage, sans information manquante connue ; exige une validation écrite avant le lot concerné. **N'est pas une décision prise.** |
 | `PROPOSITION — DÉCISION OUVERTE` | Une proposition existe, mais la décision dépend d'une mesure (POC), d'un avis ou d'un arbitrage non encore disponible. |
 | `OUVERTE` | Options identifiées, aucune proposition retenue. |
-| `ACCEPTÉE` | Validée par écrit (date + source de la validation). À ce jour : D-001, D-006, D-024, D-033, D-035 à D-045. |
+| `ACCEPTÉE` | Validée par écrit (date + source de la validation). À ce jour : D-001, D-006, D-024, D-033, D-035 à D-045 ; O-027 (moteur clé-valeur local uniquement). |
 | `RETIRÉE (v0.2)` | Entrée v0.1 supprimée ; le sujet est porté par l'identifiant indiqué. |
 
 **Colonnes « Exigence CDC »** : ce que le CDC impose (avec §). Une proposition n'est jamais une exigence du CDC.
@@ -113,7 +113,7 @@
 | O-024 | Pentest externe avant lancement | Recommandé | Budget | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 36 |
 | O-025 | **Conservation des vidéos originales** : A chez Choof CV / B chez le fournisseur avec export / C hybride | **Aucune option retenue** | POC LOT 06 (capacités d'export), tarifs relevés, O-001, O-014 — comparatif : cadrage C.4.1 | Choof CV | OUVERTE | LOT 15 |
 | O-026 | **Fourniture de l'authentification** : A interne / B fournisseur spécialisé (SaaS ou open source auto-hébergé) | **Aucune option retenue** | Tarifs, capacités téléphone et export des hachages, avis juridique (localisation), budget sécurité — comparatif : cadrage C.7 | Choof CV | OUVERTE | LOT 09 |
-| O-027 | **Magasin clé-valeur** : Redis / Valkey / service managé compatible | Protocole standard uniquement | **LICENCE À VÉRIFIER** pour chaque option ; compatibilité de la file de jobs ; `TARIF À RELEVER` — comparatif : cadrage C.3.1 | Choof CV (licence) | OUVERTE | LOT 09 (premier besoin : rate limiting) |
+| O-027 | **Magasin clé-valeur** : Redis / Valkey / service managé compatible | **Moteur local retenu : Valkey 9.1.x** (BSD-3-Clause, autorisée par D-035), via le **protocole Redis standard** uniquement ; image `docker.io/valkey/valkey`, secours `ghcr.io/valkey-io/valkey` ; décision, conditions et risques acceptés : section 4 septies | Licences vérifiées le 25/09/2026 (cadrage C.3.1) : Redis 8.x RSALv2/SSPLv1/AGPLv3 et Redis 7.4.x RSALv2/SSPLv1 (hors D-035), Redis ≤ 7.2.x BSD-3-Clause (branche ancienne), Valkey BSD-3-Clause. Restent à traiter : version exacte et empreinte (LOT 09) ; validation BullMQ avec Valkey 9.x (LOT 09) ; **production non couverte** (moteur ou service managé : **LICENCE À VÉRIFIER**, `TARIF À RELEVER`, décision séparée ultérieure) | Choof CV (licence) | **ACCEPTÉE — 25/09/2026** (moteur **local** uniquement ; validation écrite de Choof CV) | LOT 09 (installation locale ; premier besoin : rate limiting) |
 | O-028 | **Durée minimale vidéo** (source autoritaire) — paramètre admin, valeur de départ | Valeur de départ à fixer avec Choof CV (CDC : recommandation 30–90 s, pas de minimum imposé) | Arbitrage produit | Choof CV | PROPOSITION — DÉCISION OUVERTE | LOT 16 |
 | O-029 | **Hébergeur provisoire du staging minimal** (données fictives uniquement) | Hébergement conteneurisé simple, compte au nom de Choof CV | `TARIF À RELEVER`, compte (O-016) | Choof CV | OUVERTE | LOT 04 |
 | O-030 | **Registres d'images de conteneurs autorisés** (D-043) | **D-044** : Docker Hub (`docker.io`) registre principal ; GHCR (`ghcr.io`) en secours pour les seules images qui y sont publiées ; aucun autre registre sans validation écrite | Restent **À VÉRIFIER** (voir D-044) : acceptation écrite des conditions d'utilisation de Docker Hub avant le premier téléchargement ; publication par l'éditeur de chaque image ; limite de débit de GHCR ; exemption éventuelle des runners GitHub | Choof CV | **RÉSOLUE par D-044 (23/09/2026)** | — |
@@ -179,6 +179,7 @@ Les autres décisions sont nécessaires **au lot indiqué** et ne bloquent pas l
 | Stockage S3 local | D-041 — SeaweedFS (alternative VersityGW) ; SeaweedFS 4.47 installé et validé, URLs présignées et CORS réussis (section 4 quinquies) | D-009 (production) |
 | E-mail local | D-042 — Mailpit (alternative smtp4dev) ; Mailpit v1.31.2 installé et validé, sans envoi externe (section 4 sexies) | O-006 (fournisseur réel) |
 | Images | D-043 — versions épinglées, empreintes pour les images critiques | Registres : D-044 acceptée (Docker Hub principal, GHCR en secours) ; acceptation des conditions de Docker Hub à valider avant le premier téléchargement |
+| Magasin clé-valeur local | O-027 acceptée — Valkey 9.1.x (section 4 septies) ; installation au LOT 09 | Production : décision séparée ultérieure |
 | Poste Windows 10 | — | O-031 (statut de support) |
 
 Mise en œuvre : Ubuntu 24.04.5 LTS et Docker Engine + Docker Compose installés le 24/09/2026 (section 4 ter) ; PostgreSQL 18.6 installé le 24/09/2026 (section 4 quater) ; stockage S3 local SeaweedFS 4.47 installé le 25/09/2026 (section 4 quinquies) ; e-mail local Mailpit v1.31.2 installé le 25/09/2026 (section 4 sexies).
@@ -345,6 +346,28 @@ Commandes (depuis Ubuntu / WSL, à la racine du dépôt) : `docker compose -f co
 
 ---
 
+## 4 septies. Magasin clé-valeur local — décision O-027 (25/09/2026)
+
+Décision acceptée par écrit par Choof CV le 25/09/2026. **Aucune installation, aucun téléchargement d'image à ce stade** ; la feuille de route n'est pas modifiée. Faits vérifiés : PROJECT-TECHNICAL-FRAMING, section C.3.1.
+
+| Élément | Décision |
+|---|---|
+| Moteur | **Valkey 9.1.x** (licence BSD-3-Clause, autorisée par D-035 ; aucune modification de `license-policy.json`) |
+| Périmètre | **Magasin clé-valeur du développement local uniquement.** Le choix de production (moteur auto-hébergé ou service managé) n'est pas couvert et reste à décider séparément, ultérieurement |
+| Usage | **Protocole Redis standard** uniquement (D-008) : aucune fonctionnalité propre à un moteur, afin de pouvoir en changer sans modifier le code |
+| Installation | **LOT 09** (DEVELOPMENT-ROADMAP), pas avant |
+| Image prévue | `docker.io/valkey/valkey` (image publiée par le projet, dépôt `valkey-io/valkey-container`) ; secours : `ghcr.io/valkey-io/valkey` (même empreinte constatée le 25/09/2026) — D-044 |
+| Version | Branche 9.1 ; **version exacte à confirmer au LOT 09** (9.1.2 au 25/09/2026), jamais `latest` (D-043) |
+| Empreinte | **À confirmer au moment de l'installation** (D-043) : les étiquettes stables peuvent être republiées par le projet (« CVE rebuild »), l'empreinte relevée le 25/09/2026 n'est donc qu'indicative |
+| Configuration imposée | `maxmemory-policy noeviction` fixé explicitement (exigé par BullMQ) ; processus non root ; publication sur `127.0.0.1` uniquement ; aucun secret dans le dépôt |
+| Persistance | **À décider au LOT 09** |
+
+**Risques explicitement acceptés** (ils ne bloquent pas le choix local mais imposent une validation supplémentaire au LOT 09) :
+1. **BullMQ et Valkey 9.x** : la CI de BullMQ ne teste que Valkey 8 ; Valkey 9.x est vérifié techniquement (les 50 commandes des scripts Lua de BullMQ 6.3.8 existent dans Valkey 9.1.2, bibliothèques Lua `cjson`, `cmsgpack` et `bit` chargées, moteur Lua lié statiquement par défaut, détection de Valkey par BullMQ) mais **officiellement non testé par BullMQ**. Validation au LOT 09 : tests réels de files (ajout, traitement, reprise, tâches différées) contre l'image Valkey épinglée.
+2. **Image sans signature ni attestation de build** (`provenance: false` dans l'action de build du projet ; ni signature cosign, ni attestation GitHub). Provenance vérifiée autrement : Dockerfile du dépôt `valkey-io/valkey-container`, empreinte SHA-256 de l'archive source identique à celle du dépôt officiel `valkey-io/valkey-hashes`, publication par la CI du projet, même empreinte sur Docker Hub et GHCR. Validation au LOT 09 : relecture de ces éléments pour la version installée, empreinte vérifiée avant téléchargement, contrôle du SBOM SPDX embarqué (`/usr/local/valkey.spdx.json`).
+
+---
+
 ## 5. Historique
 
 | Date | Version | Changement |
@@ -363,3 +386,5 @@ Commandes (depuis Ubuntu / WSL, à la racine du dépôt) : `docker compose -f co
 | 2026-09-25 | 0.2 (LOT 02 — Compose PostgreSQL) | Configuration Compose versionnée consignée (section 4 quater) : `compose.yaml`, `.env.example`, script d'initialisation sans secret `infra/docker/postgres/initdb/10-choofcv-dev.sh` ; tests, persistance et redémarrage WSL validés. D-043, D-044 et D-045 inchangées. |
 | 2026-09-25 | 0.2 (LOT 02 — stockage S3 local) | SeaweedFS 4.47 local consigné (section 4 quinquies) : image `chrislusf/seaweedfs` épinglée par empreinte, `compose.s3.yaml`, générateur de configuration hors dépôt (refus d'un répertoire du dépôt par identité de répertoire), `.env.example` complété ; journaux diagnostiqués (aucune erreur réelle) ; API S3, URLs présignées, CORS, persistance (dont `wsl --shutdown`) et sécurité locale validés ; D-041 : installée et validée ; D-043 : renvoi à la section 4 quinquies. D-044 et D-045 inchangées. |
 | 2026-09-25 | 0.2 (LOT 02 — e-mail local) | Mailpit v1.31.2 local consigné (section 4 sexies) : image `axllent/mailpit` épinglée par empreinte (provenance vérifiée par attestation SLSA), `compose.mailpit.yaml`, utilisateur non root, système de fichiers en lecture seule, sans persistance, sans relais ; SMTP, API, interface web, absence d'envoi externe, redémarrage WSL et accès local uniquement validés ; D-042 : installée et validée ; D-043 : renvoi à la section 4 sexies. D-044 et D-045 inchangées. |
+| 2026-09-25 | 0.2 (LOT 02 — cadrage O-027) | Cadrage Redis / Valkey sur sources officielles (PROJECT-TECHNICAL-FRAMING C.3.1) : licences, versions, support, images et empreintes relevés ; recommandation technique Valkey 9.1.x pour le développement local, **non retenue avant validation** ; O-027 reste ouverte. Aucune installation, aucun téléchargement d'image ; aucune décision modifiée. |
+| 2026-09-25 | 0.2 (O-027 acceptée) | O-027 → **ACCEPTÉE** pour le moteur local uniquement : Valkey 9.1.x, protocole Redis standard, image `docker.io/valkey/valkey` (secours GHCR), installation au LOT 09 ; conditions et risques acceptés consignés (section 4 septies) ; production non couverte. Aucune installation, aucun téléchargement d'image ; feuille de route, `license-policy.json` et décisions acceptées inchangées. |
