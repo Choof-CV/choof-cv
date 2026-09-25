@@ -1,0 +1,43 @@
+# Stockage objet compatible S3 de développement local — CHOOF CV (LOT 02).
+# Décisions : D-041 (SeaweedFS, développement local uniquement), D-043 (image épinglée), D-044 (Docker Hub).
+# Projet Compose distinct de compose.yaml (PostgreSQL) : docker compose -f compose.s3.yaml <commande>
+# Aucun identifiant dans ce fichier : la configuration S3 est lue hors dépôt (voir .env.example).
+name: choofcv-s3
+
+services:
+  s3:
+    image: docker.io/chrislusf/seaweedfs:4.47@sha256:f83509b0721dfd8e2e07faf76c0a899f67a8a889c89abe2fa0a5227ba1320362
+    container_name: choofcv-s3
+    restart: unless-stopped
+    command:
+      - mini
+      - -dir=/data
+      - -s3.config=/run/secrets/choofcv_s3_config
+      - -bucket=choofcv-dev
+      - -s3.autoCreateBucket=false
+      - -s3.allowedOrigins=http://localhost:5173
+      - -s3.iam=false
+      - -webdav=false
+      - -admin.ui=false
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+    ports:
+      - "127.0.0.1:8333:8333"
+    secrets:
+      - choofcv_s3_config
+    volumes:
+      - choofcv-s3-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+volumes:
+  choofcv-s3-data:
+    name: choofcv-s3-data
+
+secrets:
+  choofcv_s3_config:
+    file: ${CHOOFCV_S3_SECRETS_DIR:?Définir CHOOFCV_S3_SECRETS_DIR (voir .env.example)}/s3.json
