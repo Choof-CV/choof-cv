@@ -1,0 +1,12 @@
+# Contexte de construction des images (racine du dépôt) : ni dépendances installées, ni secrets, ni historique.
+**/node_modules
+**/dist
+**/.turbo
+**/coverage
+.git
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+docs

@@ -1,10 +1,10 @@
-# CHOOF CV — Runbook de l'environnement local (LOT 02)
+# CHOOF CV — Runbook de l'environnement local (LOT 02, API du LOT 03)
 
 | Élément | Valeur |
 |---|---|
-| Portée | Services de développement locaux du LOT 02 uniquement |
+| Portée | Services de développement locaux du LOT 02 ; API locale du LOT 03 (section 14) |
 | Poste de référence | Windows 10 ou 11 + WSL2 + Ubuntu 24.04 LTS (D-038, D-039 ; statut du poste Windows 10 : O-031) |
-| Décisions et preuves | [TECHNICAL-DECISIONS.md](TECHNICAL-DECISIONS.md), sections 4 ter à 4 septies |
+| Décisions et preuves | [TECHNICAL-DECISIONS.md](TECHNICAL-DECISIONS.md), sections 4 ter à 4 octies |
 
 Ce document est un guide opérationnel : il dit **quoi faire, dans quel ordre**. Les justifications, versions vérifiées, empreintes et résultats de tests sont dans TECHNICAL-DECISIONS.md.
 
@@ -191,8 +191,84 @@ Avant chaque commit : `pnpm secrets:scan:staged` (gitleaks) si gitleaks est inst
 | PostgreSQL 18.6, SeaweedFS 4.47, Mailpit v1.31.2 | Installés et validés (LOT 02) |
 | `pnpm dev:up` / `pnpm dev:down` | Disponibles (LOT 02) |
 | Valkey 9.1.x | Choix accepté (O-027) ; **installation au LOT 09** |
-| API, applications, migrations, ORM | LOT 03 et suivants |
+| API NestJS (squelette : `/health`, OpenAPI, erreurs RFC 9457, logs JSON) et worker | Disponibles (LOT 03, section 14) |
+| Applications mobile et d'administration, ORM, migrations, authentification, logique métier | Lots suivants |
 | Environnements staging et production | Lots ultérieurs (hébergeur : O-001) |
+
+## 14. API (LOT 03)
+
+L'API (`apps/api`, NestJS) et son worker n'ont **aucune logique métier** au LOT 03. Les tests unitaires et API tournent sous Windows (`pnpm test`) ; ce qui a besoin de Docker (démarrage contre PostgreSQL, tests d'intégration Testcontainers, image) s'exécute **dans Ubuntu**, avec un Node.js propre à Ubuntu.
+
+### 14.1 Node.js dans Ubuntu (une fois)
+
+Binaire officiel Node.js 24.12.0 (version de `.nvmrc`), vérifié par SHA-256, installé dans le répertoire de l'utilisateur, sans `sudo` :
+
+```bash
+V=24.12.0; F=node-v$V-linux-x64.tar.xz
+mkdir -p ~/.local/opt && cd /tmp
+curl -fsSLO https://nodejs.org/dist/v$V/SHASUMS256.txt
+curl -fsSLO https://nodejs.org/dist/v$V/$F
+grep " $F\$" SHASUMS256.txt | sha256sum -c -
+tar -xJf "$F" -C ~/.local/opt && ln -sfn ~/.local/opt/node-v$V-linux-x64 ~/.local/opt/node
+echo 'export PATH="$HOME/.local/opt/node/bin:$PATH"' >> ~/.profile
+```
+
+Rouvrir le terminal Ubuntu, puis vérifier : `node --version` (attendu `v24.12.0`).
+
+**Important** : les dépendances sont installées **depuis Windows** (`pnpm install`, qui récupère aussi les binaires natifs Linux, voir `pnpm-workspace.yaml`). Ne **jamais** lancer `pnpm` dans Ubuntu sur ce dépôt : pnpm voudrait réinstaller le `node_modules` partagé pour Linux et casserait l'installation Windows. Dans Ubuntu, on appelle `node` directement, comme ci-dessous.
+
+### 14.2 Configuration
+
+Ajouter au `.env` local la variable de l'API (chemin du mot de passe créé à l'étape 4.1, jamais le mot de passe lui-même) :
+
+```bash
+grep -q '^DATABASE_PASSWORD_FILE=' .env || echo "DATABASE_PASSWORD_FILE=$HOME/.choofcv/postgres/secrets/choofcv_dev_password" >> .env
+```
+
+Les autres variables ont des valeurs par défaut (voir `.env.example`) ; une variable obligatoire manquante arrête l'API avec un message explicite.
+
+### 14.3 Démarrer l'API
+
+Services démarrés (section 5), puis dans Ubuntu :
+
+```bash
+cd apps/api
+node node_modules/typescript/bin/tsc -p tsconfig.build.json
+node --env-file-if-exists=../../.env dist/main.js
+```
+
+Le premier démarrage peut prendre plusieurs minutes (lecture des modules sur le disque Windows). Ensuite, dans un navigateur Windows :
+
+| Adresse | Attendu |
+|---|---|
+| `http://localhost:3000/health` | `{"status":"ok","checks":{"database":"up"}}` |
+| `http://localhost:3000/docs` | Documentation OpenAPI (Swagger UI) |
+| `http://localhost:3000/openapi.json` | Contrat OpenAPI 3 |
+| `http://localhost:3000/v1/...` | Routes de l'API (aucune au LOT 03 : 404 `application/problem+json`) |
+
+L'API écoute sur `127.0.0.1` uniquement. Worker : `node --env-file-if-exists=../../.env dist/worker.js` (aucun traitement au LOT 03). Arrêt : `Ctrl+C`.
+
+### 14.4 Tests
+
+- Unitaires et API, sous Windows : `pnpm test`.
+- Intégration PostgreSQL (Testcontainers), dans Ubuntu, depuis `apps/api` :
+
+  ```bash
+  node node_modules/vitest/vitest.mjs run --config vitest.integration.config.mts
+  ```
+
+  Le test démarre puis supprime son propre conteneur PostgreSQL (même image épinglée que `compose.yaml`) ; les services de développement ne sont pas touchés. Durée : plusieurs minutes depuis le disque Windows.
+
+### 14.5 Image Docker de l'API
+
+Dans Ubuntu, à la racine du dépôt :
+
+```bash
+docker build -f apps/api/Dockerfile -t choofcv-api:local .
+bash apps/api/scripts/validate-image.sh choofcv-api:local
+```
+
+La validation démarre une base et l'API dans des conteneurs temporaires (supprimés à la fin) et vérifie l'utilisateur non root, `/health`, OpenAPI, le format d'erreur et les logs. La CI exécute les mêmes commandes.
 
 ## Annexe — Validation sur poste vierge
 

@@ -7,7 +7,12 @@
   "tasks": {
     "lint": {},
     "typecheck": {},
+    "test": {},
+    "build": {
+      "outputs": ["dist/**"]
+    },
     "//#lint:root": {},
-    "//#typecheck:root": {}
+    "//#typecheck:root": {},
+    "//#test:root": {}
   }
 }

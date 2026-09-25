@@ -347,7 +347,7 @@ Proposition : architecture conteneurisée et agnostique (D-025). **Choix de l'h�
 | Sujet | Proposition | Alternatives | Licence |
 |---|---|---|---|
 | Monorepo | pnpm workspaces + Turborepo (D-001) | Nx, npm workspaces | pnpm : MIT ; Turborepo : MIT (vérifiées au LOT 01, voir `docs/LICENSE-INVENTORY.md`) |
-| Validation / contrats | Zod + OpenAPI | class-validator | LICENCE À VÉRIFIER |
+| Validation / contrats | Zod + OpenAPI (retenu au LOT 03 : Zod 4, schémas OpenAPI issus de Zod, `@nestjs/swagger`) | class-validator | Zod : MIT ; `@nestjs/swagger` : MIT, dépendance `argparse` en Python-2.0 (D-047) — vérifiées au LOT 03 |
 | Client API | Client généré + TanStack Query | Appels manuels | LICENCE À VÉRIFIER |
 | Admin web | React + Vite (D-020) | Next.js, React-Admin | LICENCE À VÉRIFIER |
 | i18n | i18next (D-021) | FormatJS | LICENCE À VÉRIFIER |
@@ -368,8 +368,8 @@ Proposition : architecture conteneurisée et agnostique (D-025). **Choix de l'h�
 | Mobile | React Native + Expo (TS), `expo-video`, capture (O-022), SDK live, i18next, TanStack Query | D-002 — PROPOSITION — DÉCISION OUVERTE (POC LOT 05) |
 | Admin web | React + Vite | D-020 — proposée |
 | Espace recruteur web | — | A5 — arbitrage ouvert |
-| API | NestJS, monolithe modulaire, REST + OpenAPI, WebSocket | D-004, D-005 — proposées |
-| Workers | Même code, processus séparé, file de jobs | D-004 — proposée |
+| API | NestJS, monolithe modulaire, REST + OpenAPI, WebSocket | D-004, D-005 — acceptées le 25/09/2026 (LOT 03 ; WebSocket et client généré : lots ultérieurs) |
+| Workers | Même code, processus séparé, file de jobs | D-004 — acceptée (point d'entrée worker au LOT 03 ; file de jobs : LOT 09, O-027) |
 | Données | PostgreSQL managé (PITR), migrations SQL | D-006, D-007 — proposées ; ORM O-002 |
 | Magasin clé-valeur | Protocole Redis standard | O-027 — acceptée pour le local (Valkey 9.1.x, installation au LOT 09) ; production : à décider |
 | Médias non vidéo | Stockage objet S3 privé + URLs présignées | D-009 — proposée |
@@ -379,7 +379,7 @@ Proposition : architecture conteneurisée et agnostique (D-025). **Choix de l'h�
 | Push | FCM + APNs | D-015 — proposée |
 | E-mail / SMS | Interfaces internes | O-006 / O-005 — ouvertes |
 | Recherche | PostgreSQL via module `search` | D-018 — proposée |
-| Observabilité | Sentry + logs JSON + OpenTelemetry | D-026 — proposée (payant) |
+| Observabilité | Sentry + logs JSON + OpenTelemetry | D-026 — logs JSON acceptés (LOT 03) ; Sentry et OpenTelemetry proposés (payant) |
 | CI/CD | GitHub Actions, conteneurs, IaC | D-024 — acceptée (23/09/2026) ; D-025 — proposée |
 
 ### D.2 Correspondance avec le CDC

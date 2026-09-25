@@ -2,8 +2,9 @@
 
 /**
  * @typedef {{ name: string, versions: string[], license: string, platformSpecific?: boolean }} LicensedPackage
- * @typedef {{ allowed: string[], allowedForDevTooling: string[] }} LicensePolicy
- * @typedef {LicensedPackage & { status: "allowed" | "dev-tooling" | "rejected" }} LicenseVerdict
+ * @typedef {{ license: string, packages: string[], decision: string, reason: string }} PackageLicenseException
+ * @typedef {{ allowed: string[], allowedForDevTooling: string[], allowedForPackages?: PackageLicenseException[] }} LicensePolicy
+ * @typedef {LicensedPackage & { status: "allowed" | "dev-tooling" | "package-exception" | "rejected" }} LicenseVerdict
  */
 
 /**
@@ -93,6 +94,8 @@ export function inventoryName(pkg) {
  * Évalue l'inventaire au regard de la politique.
  * Une licence « outil de développement » est refusée si le paquet fait partie
  * des dépendances de production d'une application.
+ * Une exception par paquet (`allowedForPackages`) n'autorise sa licence que pour
+ * les paquets nommés, jamais pour un autre paquet portant la même licence.
  *
  * @param {LicensedPackage[]} packages
  * @param {LicensePolicy} policy
@@ -102,6 +105,7 @@ export function inventoryName(pkg) {
 export function evaluate(packages, policy, appRuntimePackages) {
   const allowed = new Set(policy.allowed);
   const devTooling = new Set([...policy.allowed, ...policy.allowedForDevTooling]);
+  const exceptions = policy.allowedForPackages ?? [];
 
   return packages.map((pkg) => {
     /** @type {LicenseVerdict["status"]} */
@@ -110,6 +114,14 @@ export function evaluate(packages, policy, appRuntimePackages) {
       status = "allowed";
     } else if (!appRuntimePackages.has(pkg.name) && satisfies(pkg.license, devTooling)) {
       status = "dev-tooling";
+    } else if (
+      exceptions.some(
+        (e) =>
+          e.packages.includes(pkg.name) &&
+          satisfies(pkg.license, new Set([...policy.allowed, e.license])),
+      )
+    ) {
+      status = "package-exception";
     }
     return { ...pkg, status };
   });

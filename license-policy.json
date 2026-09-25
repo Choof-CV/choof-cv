@@ -1,7 +1,15 @@
 {
   "description": "Politique de licences CHOOF CV (CDC §12.3). Toute licence absente de cette liste exige une validation écrite avant ajout.",
-  "allowed": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "PostgreSQL"],
-  "allowedForDevTooling": ["BlueOak-1.0.0"],
+  "allowed": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "PostgreSQL", "0BSD"],
+  "allowedForDevTooling": ["BlueOak-1.0.0", "MPL-2.0", "Unlicense"],
+  "allowedForPackages": [
+    {
+      "license": "Python-2.0",
+      "packages": ["argparse"],
+      "decision": "D-047",
+      "reason": "chaîne argparse → js-yaml → @nestjs/swagger"
+    }
+  ],
   "validations": [
     {
       "id": "D-035",
@@ -17,6 +25,26 @@
       "id": "D-040",
       "date": "2026-09-23",
       "scope": "PostgreSQL License (identifiant SPDX « PostgreSQL ») ajoutée à la liste générale. Sources : https://www.postgresql.org/about/licence/ et https://spdx.org/licenses/PostgreSQL.html."
+    },
+    {
+      "id": "D-046",
+      "date": "2026-09-25",
+      "scope": "0BSD ajoutée à la liste générale (licence permissive ; tslib, dépendance d'exécution de NestJS)."
+    },
+    {
+      "id": "D-047",
+      "date": "2026-09-25",
+      "scope": "Python-2.0 autorisée uniquement pour le paquet argparse (chaîne argparse → js-yaml → @nestjs/swagger) ; aucune généralisation."
+    },
+    {
+      "id": "D-048",
+      "date": "2026-09-25",
+      "scope": "MPL-2.0 autorisée uniquement pour les outils de développement (lightningcss, dépendance de Vite/Vitest), jamais dans les dépendances de production des applications."
+    },
+    {
+      "id": "D-049",
+      "date": "2026-09-25",
+      "scope": "Unlicense autorisée uniquement pour les outils de développement (tweetnacl, chaîne de test Testcontainers), jamais dans les dépendances de production des applications."
     }
   ],
   "nonNpmTools": [
@@ -73,6 +101,12 @@
       "version": "v1.31.2 (linux/amd64 sha256:45e5823c8e8f4b948f62e7fac4558490b36992e25f4a8e9e8a8647eecba35624)",
       "license": "MIT (logiciel Mailpit) ; couches Alpine Linux 3.24.2 et dépendances Go incluses dans l'image : LICENCE À VÉRIFIER",
       "usage": "E-mail local de développement (LOT 02, D-042) ; registre Docker Hub, image publiée par le projet github.com/axllent/mailpit, attestation SLSA (D-044) ; image épinglée par empreinte (D-043) ; logiciel autorisé"
+    },
+    {
+      "name": "Image Docker node (docker.io/library/node)",
+      "version": "24.12.0-bookworm-slim (linux/amd64 sha256:6d8047885b91084ceff824c02950be237dafcbfd3d1b6e69d49c919868e806be)",
+      "license": "Node.js : LICENCE À VÉRIFIER (licence composite, voir la ligne Node.js) ; Dockerfiles nodejs/docker-node : MIT ; couches Debian 12 « bookworm » et autres composants de l'image (npm, Yarn 1.22.22, Corepack) : LICENCE À VÉRIFIER",
+      "usage": "Base de l'image de l'API (LOT 03, apps/api/Dockerfile) ; registre Docker Hub, programme Docker Official Images, attestation SLSA (source github.com/nodejs/docker-node@ac625c3b) et SBOM (D-044) ; image épinglée par empreinte (D-043) ; construite le 13/01/2026, plus reconstruite par Docker Official Images"
     }
   ]
 }

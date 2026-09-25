@@ -82,8 +82,12 @@ function renderInventory(verdicts, policy) {
   const labels = {
     allowed: "Autorisée",
     "dev-tooling": "Autorisée (outillage de développement uniquement)",
+    "package-exception": "Autorisée pour ce seul paquet (exception nominative)",
     rejected: "**NON AUTORISÉE**",
   };
+  const exceptions = (policy.allowedForPackages ?? []).map(
+    (e) => `${e.license} : ${e.packages.join(", ")} (${e.decision} — ${e.reason})`,
+  );
   const rows = [
     ...new Set(
       verdicts.map(
@@ -100,10 +104,13 @@ function renderInventory(verdicts, policy) {
     "# Inventaire des licences",
     "",
     "> Fichier généré par `pnpm licenses:inventory` — ne pas modifier à la main.",
-    `> Politique : \`${POLICY_FILE}\` (CDC §12.3, décisions D-035, D-036 et D-040).`,
+    `> Politique : \`${POLICY_FILE}\` (CDC §12.3, décisions D-035, D-036, D-040 et D-046 à D-049).`,
     "",
     `Licences autorisées : ${policy.allowed.join(", ")}.`,
     `Licences autorisées pour l'outillage de développement uniquement : ${policy.allowedForDevTooling.join(", ")}.`,
+    ...(exceptions.length > 0
+      ? [`Licences autorisées pour un paquet nommé uniquement : ${exceptions.join(" ; ")}.`]
+      : []),
     "",
     "## Dépendances npm (toutes, y compris développement)",
     "",
@@ -144,9 +151,12 @@ function main() {
 
   const rejected = verdicts.filter((v) => v.status === "rejected");
   const devTooling = verdicts.filter((v) => v.status === "dev-tooling");
+  const packageExceptions = verdicts.filter((v) => v.status === "package-exception");
   console.log(
-    `${verdicts.length} paquets analysés : ${verdicts.length - rejected.length - devTooling.length} autorisés, ` +
-      `${devTooling.length} outillage de développement, ${rejected.length} non autorisés.`,
+    `${verdicts.length} paquets analysés : ` +
+      `${verdicts.length - rejected.length - devTooling.length - packageExceptions.length} autorisés, ` +
+      `${devTooling.length} outillage de développement, ${packageExceptions.length} exception(s) nominative(s), ` +
+      `${rejected.length} non autorisés.`,
   );
 
   let failed = false;

@@ -69,3 +69,22 @@ test("licence d'outillage acceptée hors production, refusée en production", ()
   const runtime = evaluate(packages, policy, new Set(["minimatch"]));
   assert.equal(runtime[0]?.status, "rejected");
 });
+
+test("exception par paquet : licence acceptée pour le seul paquet nommé, y compris en production", () => {
+  const policy = {
+    allowed: ["MIT"],
+    allowedForDevTooling: [],
+    allowedForPackages: [
+      { license: "Python-2.0", packages: ["argparse"], decision: "D-047", reason: "test" },
+    ],
+  };
+  const packages = [
+    { name: "argparse", versions: ["2.0.1"], license: "Python-2.0" },
+    { name: "autre-paquet", versions: ["1.0.0"], license: "Python-2.0" },
+  ];
+  const verdicts = evaluate(packages, policy, new Set(["argparse", "autre-paquet"]));
+  assert.deepEqual(
+    verdicts.map((verdict) => verdict.status),
+    ["package-exception", "rejected"],
+  );
+});

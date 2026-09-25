@@ -10,5 +10,21 @@ engineStrict: true
 # n'est pas installée. Aucune exception n'est autorisée sans validation.
 minimumReleaseAge: 1440
 
+# Scripts d'installation des dépendances : bloqués par défaut (pnpm 11). Refus explicites, aucun n'étant
+# nécessaire au fonctionnement (LOT 03) : @scarf/scarf (télémétrie de téléchargement de swagger-ui-dist),
+# cpu-features et ssh2 (accélérations natives optionnelles, repli JavaScript), protobufjs (avertissement de version).
+allowBuilds:
+  "@scarf/scarf": false
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
+
+# Binaires natifs installés aussi pour Linux x64 (glibc) : le node_modules installé sous Windows sert aux
+# tests d'intégration lancés depuis Ubuntu/WSL (Docker/Testcontainers, décision du 25/09/2026, LOT 03).
+supportedArchitectures:
+  os: [current, linux]
+  cpu: [current, x64]
+  libc: [current, glibc]
+
 # Compatibilité React Native / Expo : voir docs/REACT-NATIVE-PNPM.md.
 # Aucun réglage spécifique n'est appliqué au LOT 01 ; vérification réelle au LOT 05.
