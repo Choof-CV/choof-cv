@@ -40,17 +40,20 @@ Télécharger l'archive de votre plateforme depuis la [release officielle v8.30.
 
 ## Commandes
 
-| Commande                            | Rôle                                                                |
-| ----------------------------------- | ------------------------------------------------------------------- |
-| `pnpm check`                        | Tous les contrôles ci-dessous, dans l'ordre de la CI                |
-| `pnpm format` / `pnpm format:check` | Formatage Prettier (écriture / vérification)                        |
-| `pnpm lint`                         | ESLint sur tous les paquets et la racine (via Turborepo)            |
-| `pnpm typecheck`                    | TypeScript strict sur tous les paquets et la racine (via Turborepo) |
-| `pnpm test`                         | Tests des scripts d'outillage (`node:test`)                         |
-| `pnpm secrets:scan`                 | gitleaks sur tout l'historique Git                                  |
-| `pnpm secrets:scan:staged`          | gitleaks sur les fichiers indexés, à lancer avant chaque commit     |
-| `pnpm licenses:check`               | Contrôle des licences + fraîcheur de l'inventaire                   |
-| `pnpm licenses:inventory`           | Régénère [`docs/LICENSE-INVENTORY.md`](docs/LICENSE-INVENTORY.md)   |
+| Commande                            | Rôle                                                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| `pnpm check`                        | Tous les contrôles ci-dessous, dans l'ordre de la CI                             |
+| `pnpm format` / `pnpm format:check` | Formatage Prettier (écriture / vérification)                                     |
+| `pnpm lint`                         | ESLint sur tous les paquets et la racine (via Turborepo)                         |
+| `pnpm typecheck`                    | TypeScript strict sur tous les paquets et la racine (via Turborepo)              |
+| `pnpm test`                         | Tests des scripts d'outillage (`node:test`)                                      |
+| `pnpm secrets:scan`                 | gitleaks sur tout l'historique Git                                               |
+| `pnpm secrets:scan:staged`          | gitleaks sur les fichiers indexés, à lancer avant chaque commit                  |
+| `pnpm licenses:check`               | Contrôle des licences + fraîcheur de l'inventaire                                |
+| `pnpm licenses:inventory`           | Régénère [`docs/LICENSE-INVENTORY.md`](docs/LICENSE-INVENTORY.md)                |
+| `pnpm dev:up` / `pnpm dev:down`     | Démarre / arrête les services locaux (PostgreSQL, S3, e-mail), volumes conservés |
+
+Environnement local (WSL2, Docker Engine, secrets hors dépôt, services) : [`docs/LOCAL-RUNBOOK.md`](docs/LOCAL-RUNBOOK.md).
 
 ## Structure
 

@@ -55,6 +55,24 @@
       "version": "24.12.0",
       "license": "LICENCE À VÉRIFIER (licence composite : code Node.js et composants tiers ; GitHub indique NOASSERTION)",
       "usage": "Environnement d'exécution (postes et CI)"
+    },
+    {
+      "name": "Image Docker postgres (docker.io/library/postgres)",
+      "version": "18.6-trixie (linux/amd64 sha256:0377e72c5289ed2f98cf61b1a9c2db9eb9d300317fe14244492fbc94343b3d04)",
+      "license": "PostgreSQL (logiciel PostgreSQL, D-040) ; Dockerfiles docker-library/postgres : MIT ; couches Debian 13 « trixie » et autres composants de l'image : LICENCE À VÉRIFIER",
+      "usage": "PostgreSQL local de développement (LOT 02, D-006) ; registre Docker Hub, programme Docker Official Images (D-044) ; image épinglée par empreinte (D-043) ; logiciel autorisé"
+    },
+    {
+      "name": "Image Docker chrislusf/seaweedfs (docker.io/chrislusf/seaweedfs)",
+      "version": "4.47 (linux/amd64 sha256:f83509b0721dfd8e2e07faf76c0a899f67a8a889c89abe2fa0a5227ba1320362)",
+      "license": "Apache-2.0 (logiciel SeaweedFS) ; couches Alpine Linux 3.24.1 et autres composants de l'image : LICENCE À VÉRIFIER",
+      "usage": "Stockage S3 local de développement (LOT 02, D-041) ; registre Docker Hub, image publiée par le projet github.com/seaweedfs/seaweedfs (D-044) ; image épinglée par empreinte (D-043) ; logiciel autorisé"
+    },
+    {
+      "name": "Image Docker axllent/mailpit (docker.io/axllent/mailpit)",
+      "version": "v1.31.2 (linux/amd64 sha256:45e5823c8e8f4b948f62e7fac4558490b36992e25f4a8e9e8a8647eecba35624)",
+      "license": "MIT (logiciel Mailpit) ; couches Alpine Linux 3.24.2 et dépendances Go incluses dans l'image : LICENCE À VÉRIFIER",
+      "usage": "E-mail local de développement (LOT 02, D-042) ; registre Docker Hub, image publiée par le projet github.com/axllent/mailpit, attestation SLSA (D-044) ; image épinglée par empreinte (D-043) ; logiciel autorisé"
     }
   ]
 }

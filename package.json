@@ -22,7 +22,9 @@
     "secrets:scan": "gitleaks git --redact --no-banner --verbose .",
     "secrets:scan:staged": "gitleaks git --pre-commit --staged --redact --no-banner --verbose .",
     "licenses:check": "node scripts/licenses.mjs check",
-    "licenses:inventory": "node scripts/licenses.mjs inventory"
+    "licenses:inventory": "node scripts/licenses.mjs inventory",
+    "dev:up": "node scripts/dev-services.mjs up",
+    "dev:down": "node scripts/dev-services.mjs down"
   },
   "devDependencies": {
     "@choofcv/config": "workspace:*",
