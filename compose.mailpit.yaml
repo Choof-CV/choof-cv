@@ -1,0 +1,33 @@
+# Serveur e-mail local de développement — CHOOF CV (LOT 02).
+# Décisions : D-042 (Mailpit, aucun envoi réel), D-043 (image épinglée), D-044 (Docker Hub).
+# Projet Compose distinct : docker compose -f compose.mailpit.yaml <commande>
+# Aucun relais ni transfert SMTP : les messages restent dans Mailpit, en mémoire (tmpfs), sans persistance.
+name: choofcv-mailpit
+
+services:
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.31.2@sha256:45e5823c8e8f4b948f62e7fac4558490b36992e25f4a8e9e8a8647eecba35624
+    container_name: choofcv-mailpit
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_ALLOWED_HOSTS: "localhost:8025,127.0.0.1:8025"
+      MP_MAX_MESSAGES: "500"
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
