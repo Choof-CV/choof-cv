@@ -1,0 +1,6 @@
+# Exclusions gitleaks — une ligne par finding, empreinte complète « commit:fichier:règle:ligne ».
+# Chaque entrée ne vaut que pour le commit indiqué ; aucune règle n'est désactivée globalement.
+#
+# Faux positif (CI #12, run 36131799175) : règle generic-api-key déclenchée par l'étiquette publique
+# d'image Docker publique de Valkey 8 (variante Alpine 3.20) citée dans la documentation. Aucun secret.
+16577fdb54c940b84579b30aca4756dc6b27a2f9:docs/PROJECT-TECHNICAL-FRAMING.md:generic-api-key:234
