@@ -1,0 +1,290 @@
+import {
+  applyDecorators,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Res,
+  StreamableFile,
+  UploadedFiles,
+  UseInterceptors,
+} from "@nestjs/common";
+import { FileFieldsInterceptor } from "@nestjs/platform-express";
+import { ApiBody, ApiConsumes, ApiProduces, ApiResponse, ApiTags } from "@nestjs/swagger";
+import type { Response } from "express";
+import { z } from "zod";
+import { CandidateOnly } from "../auth/candidate-only.decorator.js";
+import { type CandidateIdentity, CurrentCandidate } from "../auth/candidate-ownership.js";
+import { PROBLEM_CONTENT_TYPE } from "../common/errors/problem-details.js";
+import { ZodValidationPipe } from "../common/validation/zod-validation.pipe.js";
+import { PHOTO_TYPES } from "../media/file-inspection.js";
+import { VIDEO_MAX_BYTES, VIDEO_TYPES } from "../media/video-inspection.js";
+import { PROBLEM_DETAILS_REF, zodToOpenApi } from "../openapi/openapi.js";
+import { CandidateVideoService, type UploadedVideoCv } from "./candidate-video.service.js";
+import {
+  type VideoCvSettings,
+  videoCvMetadataSchema,
+  videoCvSchema,
+  videoCvSettingsSchema,
+  type VideoCvView,
+} from "./candidate-video.schemas.js";
+
+/**
+ * Multipart : exactement une vidéo (`video`) et sa miniature (`thumbnail`), aucun autre champ — un identifiant
+ * de candidat ou de propriétaire envoyé à côté est refusé (400). Taille limitée pendant la réception (413).
+ */
+const upload = FileFieldsInterceptor(
+  [
+    { name: "video", maxCount: 1 },
+    { name: "thumbnail", maxCount: 1 },
+  ],
+  {
+    limits: { fileSize: VIDEO_MAX_BYTES, files: 2, fields: 0, parts: 2, headerPairs: 20 },
+    defParamCharset: "utf8",
+  } as Parameters<typeof FileFieldsInterceptor>[1],
+);
+
+const problem = (status: number, description: string) =>
+  ApiResponse({
+    status,
+    description,
+    content: { [PROBLEM_CONTENT_TYPE]: { schema: PROBLEM_DETAILS_REF } },
+  });
+const item = (status: number, description: string) =>
+  ApiResponse({ status, description, schema: zodToOpenApi(z.object({ videoCv: videoCvSchema })) });
+const filesBody = ApiBody({
+  description:
+    "Vidéo MP4 ou MOV verticale (100 Mio au plus, durée selon les paramètres) et miniature (JPEG, PNG, WebP)",
+  schema: {
+    type: "object",
+    required: ["video", "thumbnail"],
+    properties: {
+      video: { type: "string", format: "binary" },
+      thumbnail: { type: "string", format: "binary" },
+    },
+  },
+});
+const uploadErrors = applyDecorators(
+  problem(
+    HttpStatus.BAD_REQUEST,
+    "VALIDATION_FAILED (fichier absent ou vide) ; BAD_REQUEST (champ en trop)",
+  ),
+  problem(HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE"),
+  problem(
+    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+    "UNSUPPORTED_MEDIA_TYPE : ni MP4 ni MOV (ou miniature non image)",
+  ),
+  problem(
+    HttpStatus.UNPROCESSABLE_ENTITY,
+    "UNPROCESSABLE_CONTENT : type trompeur, contenu invalide, durée hors limites, vidéo non verticale",
+  ),
+);
+const notFound = problem(
+  HttpStatus.NOT_FOUND,
+  "NOT_FOUND : CV vidéo absent ou d'un autre candidat",
+);
+const conflict = (description: string) => problem(HttpStatus.CONFLICT, `CONFLICT : ${description}`);
+
+/** Paramètres du CV vidéo (réglables par l'administration) : `/v1/candidate/video-cv-settings`. */
+@ApiTags("candidate")
+@Controller("candidate/video-cv-settings")
+@CandidateOnly()
+export class CandidateVideoSettingsController {
+  constructor(@Inject(CandidateVideoService) private readonly videos: CandidateVideoService) {}
+
+  @Get()
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Durées minimale et maximale, taille maximale",
+    schema: zodToOpenApi(z.object({ settings: videoCvSettingsSchema })),
+  })
+  async settings(): Promise<{ settings: VideoCvSettings }> {
+    return { settings: await this.videos.settings() };
+  }
+}
+
+/**
+ * CV vidéo du candidat connecté (`/v1/candidate/video-cvs`, CDC §6.3). Aucun identifiant de candidat : les
+ * identifiants d'URL désignent un CV vidéo, cherché parmi ceux du compte de la session. Vidéo et miniature
+ * privées : servies uniquement par ces routes authentifiées, jamais par une adresse publique.
+ */
+@ApiTags("candidate")
+@Controller("candidate/video-cvs")
+@CandidateOnly()
+@problem(
+  HttpStatus.SERVICE_UNAVAILABLE,
+  "SERVICE_UNAVAILABLE : stockage indisponible ou non configuré",
+)
+export class CandidateVideoController {
+  constructor(@Inject(CandidateVideoService) private readonly videos: CandidateVideoService) {}
+
+  @Get()
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "CV vidéo du candidat, le plus récent d'abord (au plus un non archivé)",
+    schema: zodToOpenApi(z.object({ items: z.array(videoCvSchema) })),
+  })
+  async list(@CurrentCandidate() candidate: CandidateIdentity): Promise<{ items: VideoCvView[] }> {
+    return { items: await this.videos.list(candidate) };
+  }
+
+  /** Enregistrement ou import : le CV vidéo est créé « en traitement ». */
+  @Post()
+  @UseInterceptors(upload)
+  @ApiConsumes("multipart/form-data")
+  @filesBody
+  @item(HttpStatus.CREATED, "CV vidéo créé, en traitement (PROCESSING)")
+  @uploadErrors
+  @conflict(
+    "profil de base à créer d'abord (profile.required), CV vidéo déjà en cours (video_exists)",
+  )
+  async create(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @UploadedFiles() files: UploadedVideoCv | undefined,
+  ): Promise<{ videoCv: VideoCvView }> {
+    return { videoCv: await this.videos.create(candidate, files) };
+  }
+
+  @Get(":id")
+  @item(HttpStatus.OK, "CV vidéo")
+  @notFound
+  async get(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<{ videoCv: VideoCvView }> {
+    return { videoCv: await this.videos.get(candidate, id) };
+  }
+
+  /** Recommencer : nouvelle vidéo (et miniature) ; l'ancienne n'est supprimée qu'après succès. */
+  @Put(":id/media")
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(upload)
+  @ApiConsumes("multipart/form-data")
+  @filesBody
+  @item(HttpStatus.OK, "Vidéo remplacée, de nouveau en traitement (publication retirée)")
+  @uploadErrors
+  @notFound
+  @conflict("statut ne permettant pas le remplacement (invalid_status)")
+  async replaceMedia(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @UploadedFiles() files: UploadedVideoCv | undefined,
+  ): Promise<{ videoCv: VideoCvView }> {
+    return { videoCv: await this.videos.replaceMedia(candidate, id, files) };
+  }
+
+  /** PUT : titre, catégorie métier et compétences (remplacement complet). */
+  @Put(":id/metadata")
+  @ApiBody({ schema: zodToOpenApi(videoCvMetadataSchema) })
+  @item(HttpStatus.OK, "Métadonnées enregistrées")
+  @problem(
+    HttpStatus.BAD_REQUEST,
+    "VALIDATION_FAILED (champ invalide ou inconnu, référentiel inconnu ou inactif)",
+  )
+  @notFound
+  @conflict("CV archivé (invalid_status) ; CV publié rendu incomplet (required)")
+  async updateMetadata(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(videoCvMetadataSchema))
+    body: z.output<typeof videoCvMetadataSchema>,
+  ): Promise<{ videoCv: VideoCvView }> {
+    return { videoCv: await this.videos.updateMetadata(candidate, id, body) };
+  }
+
+  @Post(":id/publish")
+  @HttpCode(HttpStatus.OK)
+  @item(HttpStatus.OK, "CV vidéo publié")
+  @notFound
+  @conflict(
+    "brouillon traité requis (invalid_status) ; titre, catégorie ou compétences manquants (required)",
+  )
+  async publish(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<{ videoCv: VideoCvView }> {
+    return { videoCv: await this.videos.publish(candidate, id) };
+  }
+
+  @Post(":id/archive")
+  @HttpCode(HttpStatus.OK)
+  @item(HttpStatus.OK, "CV vidéo archivé")
+  @notFound
+  @conflict("statut ne permettant pas l'archivage (invalid_status)")
+  async archive(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<{ videoCv: VideoCvView }> {
+    return { videoCv: await this.videos.archive(candidate, id) };
+  }
+
+  @Delete(":id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: "CV vidéo et fichiers supprimés" })
+  @notFound
+  async remove(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.videos.remove(candidate, id);
+  }
+
+  @Get(":id/thumbnail")
+  @Header("Cache-Control", "private, no-store")
+  @ApiProduces(...PHOTO_TYPES)
+  @ApiResponse({ status: HttpStatus.OK, description: "Miniature" })
+  @notFound
+  async thumbnail(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<StreamableFile> {
+    const content = await this.videos.thumbnail(candidate, id);
+    return new StreamableFile(content.bytes, {
+      type: content.mimeType,
+      length: content.bytes.length,
+      disposition: "inline",
+    });
+  }
+
+  /** Lecture privée : réponse entière (200) ou partielle (206, en-tête `Range`), pour les lecteurs vidéo. */
+  @Get(":id/video")
+  @Header("Cache-Control", "private, no-store")
+  @Header("Accept-Ranges", "bytes")
+  @ApiProduces(...VIDEO_TYPES)
+  @ApiResponse({ status: HttpStatus.OK, description: "Vidéo entière" })
+  @ApiResponse({
+    status: HttpStatus.PARTIAL_CONTENT,
+    description: "Plage d'octets demandée (Range)",
+  })
+  @problem(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE, "Plage d'octets hors du fichier")
+  @notFound
+  async video(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Headers("range") range: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const content = await this.videos.video(candidate, id, range);
+    if (content.range !== null) {
+      response.status(HttpStatus.PARTIAL_CONTENT);
+      response.setHeader(
+        "Content-Range",
+        `bytes ${String(content.range.start)}-${String(content.range.end)}/${String(content.size)}`,
+      );
+    }
+    return new StreamableFile(content.bytes, {
+      type: content.mimeType,
+      length: content.bytes.length,
+      disposition: "inline",
+    });
+  }
+}

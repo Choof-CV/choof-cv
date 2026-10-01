@@ -1,0 +1,45 @@
+{
+  "name": "@choofcv/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CHOOF CV — application mobile Expo (socle : navigation, i18n FR/AR, client API ; sans logique métier)",
+  "license": "UNLICENSED",
+  "main": "index.ts",
+  "engines": {
+    "node": ">=24.12.0 <25"
+  },
+  "scripts": {
+    "start": "expo start",
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-navigation/bottom-tabs": "7.19.2",
+    "@react-navigation/native": "7.4.1",
+    "@react-navigation/native-stack": "7.19.2",
+    "expo": "57.0.25",
+    "expo-document-picker": "57.0.2",
+    "expo-file-system": "57.0.7",
+    "expo-image-picker": "57.0.20",
+    "expo-secure-store": "57.0.4",
+    "expo-sharing": "57.0.22",
+    "expo-video": "57.0.5",
+    "expo-video-thumbnails": "57.0.2",
+    "i18next": "26.4.2",
+    "react": "19.2.3",
+    "react-i18next": "17.0.15",
+    "react-native": "0.86.3",
+    "react-native-safe-area-context": "5.7.0",
+    "react-native-screens": "4.26.2"
+  },
+  "devDependencies": {
+    "@choofcv/config": "workspace:*",
+    "@types/node": "24.13.6",
+    "@types/react": "19.2.18",
+    "eslint": "10.11.0",
+    "globals": "17.12.0",
+    "typescript": "6.0.3"
+  }
+}

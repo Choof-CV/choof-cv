@@ -29,6 +29,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
       "API REST de CHOOF CV. Erreurs : RFC 9457 (application/problem+json), codes stables `code`.",
     )
     .setVersion("1")
+    .addBearerAuth({ type: "http", scheme: "bearer", description: "Jeton de session opaque" })
     .build();
   const document = SwaggerModule.createDocument(app, config);
   document.components = {

@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "CHOOF CV",
+    "slug": "choof-cv",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "light",
+    "extra": {
+      "supportsRTL": true
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CHOOF CV accède aux photos que vous choisissez pour votre photo de profil.",
+          "cameraPermission": "CHOOF CV utilise l'appareil photo pour votre photo de profil et votre CV vidéo.",
+          "microphonePermission": "CHOOF CV utilise le micro pour enregistrer le son de votre CV vidéo."
+        }
+      ]
+    ]
+  }
+}

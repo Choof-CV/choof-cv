@@ -270,6 +270,133 @@ bash apps/api/scripts/validate-image.sh choofcv-api:local
 
 La validation démarre une base et l'API dans des conteneurs temporaires (supprimés à la fin) et vérifie l'utilisateur non root, `/health`, OpenAPI, le format d'erreur et les logs. La CI exécute les mêmes commandes.
 
+### 14.6 Migrations de la base (LOT 08)
+
+Migrations SQL versionnées dans `apps/api/db/migrations/` (D-007, node-pg-migrate 9.0.0 : O-002). Elles ne s'exécutent **jamais** au démarrage de l'API : uniquement par la commande ci-dessous. Configuration : la même que l'API (section 14.2, `DATABASE_PASSWORD_FILE`).
+
+Services démarrés (section 5), puis dans Ubuntu, depuis `apps/api` :
+
+```bash
+node --env-file-if-exists=../../.env db/cli.ts up     # applique toutes les migrations en attente
+node --env-file-if-exists=../../.env db/cli.ts down   # annule la DERNIÈRE migration appliquée (une seule)
+```
+
+- `up` relancé sans nouvelle migration : « Aucune migration à exécuter (up). », aucun changement.
+- Suivi des migrations appliquées : table `schema_migrations`. Deux exécutions simultanées sont impossibles (verrou PostgreSQL) ; une migration qui échoue est entièrement annulée.
+- `down` supprime les tables de la migration **et leurs données** : ne l'utiliser sur la base de développement qu'en connaissance de cause. Les tests de retour arrière s'exécutent sur des bases jetables (section 14.4), jamais sur `choofcv_dev`.
+- Schéma et état des données des référentiels : [database/referentials.md](database/referentials.md).
+
+### 14.7 Fichiers privés : photo de profil et CV PDF (Lot 3.D)
+
+Stockage compatible S3 ; en développement, SeaweedFS (section 5, `compose.s3.yaml`, D-041). Configuration **facultative** de l'API : sans elle, l'API démarre et les routes de fichiers répondent 503.
+
+1. Stockage démarré et configuration générée (sections 4 et 5 : `generate-local-s3-config.sh`, `docker compose -f compose.s3.yaml up -d`).
+2. Dans `.env`, décommenter les variables `MEDIA_S3_*` de `.env.example` : adresse `http://127.0.0.1:8333`, bucket `choofcv-dev`, chemins des fichiers `app_access_key` et `app_secret_key` (identité `choofcv-app`, limitée à ce bucket). Les clés restent hors du dépôt.
+3. Appliquer les migrations (section 14.6 : `up` applique aussi celles des lots 3.B et 3.C dont dépend la migration 3.D), puis redémarrer l'API.
+
+Symptômes : une route de fichier qui répond **503** `storage_unavailable` signale un stockage non configuré (variables `MEDIA_S3_*` absentes du fichier d'environnement réellement passé à l'API) ou injoignable ; une erreur 500 sur `/v1/candidate/profile/*` signale en général des migrations non appliquées. Lancée depuis Ubuntu sur les fichiers du dépôt Windows (`/mnt/c`), l'API peut mettre environ deux minutes à répondre sur `/health` après un redémarrage de WSL (lecture lente des modules) : attendre avant de conclure à une panne.
+
+Recette sur appareil (Expo Go), API et bundler démarrés, compte candidat avec profil de base enregistré (code de vérification : journal de l'API, pilote journal) :
+
+| Photo | CV PDF |
+|---|---|
+| 1. Profil → « Choisir une photo » (galerie), recadrer, valider | 1. Profil → « Ajouter mon CV PDF », choisir un PDF |
+| 2. Photo affichée à la place des initiales, message « Photo enregistrée. » | 2. Nom, taille et date affichés, message « CV enregistré. » |
+| 3. « Changer de photo » : la nouvelle photo s'affiche | 3. « Ouvrir le CV » : le PDF s'ouvre dans une application du téléphone |
+| 4. « Prendre une photo » : autorisation refusée → message, aucune ouverture de l'appareil photo | 4. « Remplacer » par un autre PDF : nouveau nom affiché, nouveau contenu à l'ouverture |
+| 5. « Supprimer la photo » (confirmation) → retour aux initiales | 5. « Supprimer le CV » (confirmation) → « Aucun CV ajouté. » |
+| 6. Erreur : API arrêtée pendant un envoi → message d'erreur, photo précédente conservée | 6. Erreur : document non PDF ou de plus de 10 Mo → message, CV précédent conservé |
+
+Contrôles côté serveur après la recette : une seule ligne active par fichier dans `candidate_media`, file `media_storage_deletions` vide (anciens objets supprimés).
+
+CV vidéo (Lot 3.E), mêmes prérequis (migration 3.E appliquée) : Profil → CV vidéo → guide, puis enregistrer (autorisations caméra et micro) ou importer une vidéo verticale de 30 à 90 s ; aperçu ; envoi → « En cours de traitement » puis « Brouillon » ; lecture ; « Recommencer » (nouvelle vidéo) ; archivage ; suppression. Erreurs attendues : vidéo horizontale ou de moins de 30 s refusée avec un message. La publication exige les référentiels `occupations` et `skills` (vides tant qu'aucune source n'est validée).
+
+Recette iPhone des lots 3.D et 3.E réalisée le 29/09/2026 : résultats et limitations dans [database/candidate-profile.md](database/candidate-profile.md), section 6.
+
+- Les fichiers ne sont jamais servis par une adresse publique : l'application les lit par l'API, avec la session (`/v1/candidate/profile/{photo,cv}/content`). Le port S3 reste limité à `127.0.0.1`.
+- Modèle, limites, stratégie de remplacement et de suppression : [database/candidate-profile.md](database/candidate-profile.md), section 3.
+- Stockage de production : **D-009, à valider** (aucun fournisseur retenu).
+
+### 14.8 Offres, favoris et candidatures (Lot 3.F)
+
+Migration 3.F appliquée (section 14.6), API redémarrée. Aucune route de création d'offre n'existe (lot recruteur) : sans données, **le fil est vide**. Données de recette synthétiques (autorisées par écrit le 29/09/2026, `choofcv_dev` uniquement) : [database/recette-3f.md](database/recette-3f.md), script `apps/api/db/recette/lot3f.ts` (création, état, suppression).
+
+Recette sur appareil (Expo Go), compte candidat avec profil de base, CV vidéo **publié** et, pour tester le CV PDF, un CV PDF :
+
+| Écran | Étapes | Attendu |
+|---|---|---|
+| Offres | Ouvrir l'onglet ; tirer vers le bas ; faire défiler | Offres les plus récentes ; actualisation ; page suivante en fin de liste, sans doublon |
+| Offres | Rechercher un mot-clé ; ouvrir « Filtres » (métier, ville, contrat, expérience, télétravail) puis « Appliquer » ; « Réinitialiser » | Liste filtrée ; état vide « Aucune offre ne correspond… » et « Effacer la recherche » |
+| Offres | Couper le réseau puis « Réessayer » | Message « Serveur injoignable… », puis liste après retour du réseau |
+| Détail | Ouvrir une offre ; « Ajouter aux favoris » puis « Retirer des favoris » | Informations complètes ; message de confirmation ; marque « ★ Favori » dans le fil au retour |
+| Postuler | « Postuler » : profil, CV vidéo, CV PDF (joindre / ne pas joindre), résumé, « Confirmer et envoyer » | Confirmation « Candidature envoyée », statut « Envoyée » |
+| Postuler | Postuler de nouveau à la même offre | Bouton « Postuler » remplacé par « Voir ma candidature » |
+| Candidatures | Ouvrir l'onglet, puis une candidature | Offre, entreprise, date, statut, historique, CV vidéo et CV PDF envoyés |
+| Candidatures | « Retirer ma candidature » (confirmation) | Statut « Retirée » ; plus de retrait possible |
+| Mes favoris | Depuis le fil, « Mes favoris » ; ouvrir, retirer | Liste, détail, retrait |
+| Session | Session expirée (déconnexion depuis un autre appareil) puis action | Retour à la connexion |
+| Arabe | Paramètres → العربية, redémarrer | Mise en page de droite à gauche ; textes en français (O-015) |
+
+Contrôles côté serveur : une ligne par candidature (`applications`), historique dans `application_status_history`, fichiers figés présents dans le stockage même après remplacement ou suppression du CV vidéo ou du CV PDF. Règles et décisions ouvertes : [database/jobs-applications.md](database/jobs-applications.md).
+
+### 14.9 Espace recruteur (Lot 4)
+
+Migration du Lot 4 appliquée (section 14.6), API redémarrée. Référentiels nécessaires : secteurs, villes, métiers, types de contrat (en développement : données de recette, [database/recette-3f.md](database/recette-3f.md)).
+
+Recette sur appareil (Expo Go), compte recruteur (par exemple le recruteur de recette 3F, déjà rattaché à l'entreprise fictive de recette) :
+
+| Écran | Étapes | Attendu |
+|---|---|---|
+| Profil | Nouveau compte recruteur : remplir la fiche (raison sociale, secteur, ville, présentation, représentant), « Créer l'entreprise » | « Vérification en attente » ; offres ouvertes : 0 |
+| Profil | « Choisir un logo » puis « Supprimer le logo » | Logo affiché puis retiré |
+| Offres | « Nouvelle offre » : intitulé, description, métier, ville, contrat, compétence obligatoire, langue souhaitée, date limite ; « Enregistrer » | Détail de l'offre en « Brouillon » |
+| Détail d'une offre | « Publier » (confirmation) | « Publiée » ; l'offre apparaît dans le fil d'un compte candidat |
+| Détail d'une offre | « Mettre en pause », « Reprendre », « Modifier », « Dupliquer », « Clôturer », « Archiver » | Statuts et fil candidat cohérents ; copie en brouillon |
+| Candidatures | Après la candidature d'un compte candidat : choisir l'offre, ouvrir la candidature | Profil, CV vidéo lisible, CV PDF ouvrable, statut « Consultée » (visible aussi du candidat) |
+| Détail d'une candidature | « Présélectionner », « Passer en entretien », « Retenir » ; ajouter une note | Historique mis à jour ; plus d'action après « Retenue » ; note visible seulement ici |
+| Détail d'une offre | « Exporter (CSV) » | Fichier CSV ouvert ou partagé |
+| Accès | Compte candidat : aucun écran recruteur ; compte recruteur : aucun écran candidat | Espaces séparés |
+
+Règles, statuts et décisions ouvertes : [database/recruiter-company.md](database/recruiter-company.md).
+
+### 14.10 Fil recruteur de découverte des candidats (Lot 3.H)
+
+Migration du Lot 3.H appliquée (section 14.6), API redémarrée. Au moins un compte candidat avec un profil **visible** et un CV vidéo **publié** (par exemple le candidat de recette 3F, profil rendu « visible » dans l'application), et un compte recruteur avec entreprise.
+
+| Écran | Étapes | Attendu |
+|---|---|---|
+| Talents | Ouvrir l'onglet | CV vidéo vertical plein écran, lecture automatique ; nom, métier, ville, expérience, disponibilité, compétences |
+| Talents | Faire défiler | Vidéo suivante, lecture ; la précédente s'arrête |
+| Talents | Rechercher un mot-clé ; « Filtres » (métier, compétences, ville, région, expérience, disponibilité, type de poste, langue, formation) puis « Appliquer » | Fil filtré ; état vide si aucun profil |
+| Talents | « Enregistrer le profil », puis « Profils enregistrés » | Profil listé ; retrait possible |
+| Profil candidat | « Voir le profil » | Vidéo, informations, expériences, formations ; aucune coordonnée |
+| Visibilité | Côté candidat : profil « masqué » ; côté recruteur : actualiser | Le profil disparaît du fil et des profils enregistrés |
+| Réseau | Couper le réseau puis « Réessayer » | Message d'erreur, puis fil |
+
+Règles, visibilité et décisions ouvertes : [database/recruiter-discovery.md](database/recruiter-discovery.md).
+
+### 14.11 Invitations du recruteur vers le candidat (Lot 3.I)
+
+Migration du Lot 3.I appliquée (section 14.6), API redémarrée. Un compte recruteur avec entreprise et au moins une offre **publiée** ; un compte candidat avec un profil **visible** et un CV vidéo **publié** (par exemple le candidat de recette 3F, profil rendu « visible »). Limite quotidienne : 20 invitations par recruteur sur 24 heures (valeur provisoire, O-046).
+
+| Écran | Étapes | Attendu |
+|---|---|---|
+| Recruteur — Talents → profil | « Inviter à postuler », choisir une offre, message facultatif, « Envoyer l'invitation » | « Invitation envoyée » ; seules les offres ouvertes sont proposées |
+| Recruteur — même profil | Inviter de nouveau pour la même offre | Message « Une invitation est déjà en cours » |
+| Candidat — Candidatures → « Mes invitations » | Ouvrir l'invitation | Type, entreprise, offre, statut « En attente », message ; aucune coordonnée |
+| Candidat — détail | « Accepter » puis confirmer | Statut « Acceptée » ; bouton « Postuler » |
+| Candidat — détail | « Postuler » : parcours de candidature habituel jusqu'à l'envoi ; revenir à l'invitation | Candidature envoyée ; « Voir la candidature » ; plus de bouton « Postuler » |
+| Recruteur — candidature reçue | « Inviter à un entretien » : présentiel, date et heure futures, lieu ; « Envoyer » | « Invitation à un entretien envoyée » ; présentiel sans lieu ou date passée : message d'erreur |
+| Candidat — Mes invitations | Ouvrir l'invitation à un entretien, « Accepter » | Modalité, date et heure, lieu ; statut « Acceptée » ; le statut de la candidature ne change pas |
+| Recruteur — candidature reçue | « Demander une information », saisir une question, « Envoyer » | « Demande d'information envoyée » |
+| Candidat — Mes invitations | Ouvrir la demande, saisir une réponse, « Envoyer la réponse » | Statut « Répondue » ; pas de seconde réponse possible |
+| Recruteur — Talents → « Invitations envoyées » | Consulter la liste | Les trois invitations, statuts à jour, réponse du candidat visible |
+| Recruteur — Invitations envoyées | Envoyer une nouvelle invitation à postuler, puis « Annuler l'invitation » et confirmer | Statut « Annulée » ; côté candidat : plus d'acceptation possible |
+| Expiration | Inviter à postuler sur une offre, puis clôturer l'offre ; côté candidat : actualiser | Statut « Expirée » |
+| Réseau | Couper le réseau sur une liste, puis « Réessayer » | Message d'erreur, puis liste |
+
+Règles, routes et décisions ouvertes : [database/invitations.md](database/invitations.md).
+
 ## Annexe — Validation sur poste vierge
 
 Critère du roadmap : « poste vierge opérationnel via le runbook seul ». Procédure à dérouler sur une machine ou une VM Windows **sans** WSL, Docker ni secrets CHOOF CV, en n'utilisant que ce document :

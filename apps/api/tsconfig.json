@@ -6,10 +6,13 @@
     "target": "ES2023",
     "types": ["node"],
     "experimentalDecorators": true,
+    // Outil de migration (db/) exécuté directement par Node (suppression des types) : imports relatifs en `.ts`.
+    "rewriteRelativeImportExtensions": true,
     "noEmit": true
   },
   "include": [
     "src",
+    "db",
     "test",
     "vitest.config.mts",
     "vitest.integration.config.mts",

@@ -48,12 +48,19 @@ export interface TestAppOptions {
   databaseUp?: boolean;
   controllers?: Type[];
   logs?: LogCapture;
+  /** Fournisseurs remplacés (ex. envoi des codes de vérification capturé par le test). */
+  overrides?: { token: unknown; value: unknown }[];
+  /** Modules de test supplémentaires (ex. contrôleurs de test qui importent AuthModule). */
+  imports?: Type[];
 }
 
 export async function createTestApp(options: TestAppOptions = {}): Promise<NestExpressApplication> {
   const config = options.config ?? testConfig();
   let builder = Test.createTestingModule({
-    imports: [AppModule.register(config, { logDestination: options.logs ?? new LogCapture() })],
+    imports: [
+      AppModule.register(config, { logDestination: options.logs ?? new LogCapture() }),
+      ...(options.imports ?? []),
+    ],
     controllers: options.controllers ?? [],
   });
   if (options.databaseUp !== undefined) {
@@ -61,6 +68,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<NestE
     builder = builder
       .overrideProvider(PostgresHealthIndicator)
       .useValue({ isUp: () => Promise.resolve(up), onApplicationShutdown: () => undefined });
+  }
+  for (const { token, value } of options.overrides ?? []) {
+    builder = builder.overrideProvider(token).useValue(value);
   }
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bufferLogs: true });

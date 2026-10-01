@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
+import type { S3StorageConfig } from "../media/s3-media-storage.js";
 
 /** Jeton d'injection de la configuration validée au démarrage. */
 export const APP_CONFIG = Symbol("APP_CONFIG");
@@ -22,6 +23,13 @@ const apiSchema = commonSchema.extend({
   DATABASE_USER: z.string().min(1).default("choofcv_dev"),
   // Le mot de passe n'est jamais passé en clair : seul le chemin d'un fichier hors dépôt est accepté.
   DATABASE_PASSWORD_FILE: z.string().min(1),
+  // Stockage des fichiers privés (Lot 3.D : photo, CV PDF), compatible S3. Facultatif : sans
+  // MEDIA_S3_ENDPOINT, l'API démarre et les routes de fichiers répondent 503. Clés lues depuis des fichiers.
+  MEDIA_S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+  MEDIA_S3_REGION: z.string().min(1).default("us-east-1"),
+  MEDIA_S3_BUCKET: z.string().min(1).optional(),
+  MEDIA_S3_ACCESS_KEY_FILE: z.string().min(1).optional(),
+  MEDIA_S3_SECRET_KEY_FILE: z.string().min(1).optional(),
 });
 
 export interface DatabaseConfig {
@@ -42,6 +50,8 @@ export interface ApiConfig extends WorkerConfig {
   port: number;
   openApiEnabled: boolean;
   database: DatabaseConfig;
+  /** Stockage des fichiers privés ; absent : fonctionnalités de fichiers indisponibles (503). */
+  media?: S3StorageConfig;
 }
 
 export class ConfigError extends Error {
@@ -82,6 +92,7 @@ export function loadApiConfig(
   if (password === "") {
     throw new ConfigError("DATABASE_PASSWORD_FILE is empty (see .env.example)");
   }
+  const media = loadMediaConfig(values, readSecret);
   return {
     nodeEnv: values.NODE_ENV,
     logLevel: values.LOG_LEVEL,
@@ -99,5 +110,46 @@ export function loadApiConfig(
       user: values.DATABASE_USER,
       password,
     },
+    ...(media === undefined ? {} : { media }),
+  };
+}
+
+/** Stockage S3 : tout ou rien ; les clés d'accès ne sont jamais passées en clair (fichiers hors dépôt). */
+function loadMediaConfig(
+  values: z.output<typeof apiSchema>,
+  readSecret: (path: string) => string,
+): S3StorageConfig | undefined {
+  const endpoint = values.MEDIA_S3_ENDPOINT;
+  if (endpoint === undefined) {
+    return undefined;
+  }
+  const { MEDIA_S3_BUCKET: bucket, MEDIA_S3_ACCESS_KEY_FILE, MEDIA_S3_SECRET_KEY_FILE } = values;
+  if (
+    bucket === undefined ||
+    MEDIA_S3_ACCESS_KEY_FILE === undefined ||
+    MEDIA_S3_SECRET_KEY_FILE === undefined
+  ) {
+    throw new ConfigError(
+      "MEDIA_S3_BUCKET, MEDIA_S3_ACCESS_KEY_FILE and MEDIA_S3_SECRET_KEY_FILE are required with MEDIA_S3_ENDPOINT (see .env.example)",
+    );
+  }
+  const secret = (name: string, path: string) => {
+    let value: string;
+    try {
+      value = readSecret(path).trim();
+    } catch {
+      throw new ConfigError(`${name} is not readable (see .env.example)`);
+    }
+    if (value === "") {
+      throw new ConfigError(`${name} is empty (see .env.example)`);
+    }
+    return value;
+  };
+  return {
+    endpoint,
+    region: values.MEDIA_S3_REGION,
+    bucket,
+    accessKeyId: secret("MEDIA_S3_ACCESS_KEY_FILE", MEDIA_S3_ACCESS_KEY_FILE),
+    secretAccessKey: secret("MEDIA_S3_SECRET_KEY_FILE", MEDIA_S3_SECRET_KEY_FILE),
   };
 }

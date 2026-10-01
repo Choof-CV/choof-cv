@@ -1,0 +1,6 @@
+# Fichiers locaux d'Expo (cache, réglages du poste) ; jamais versionnés.
+.expo/
+
+# Projets natifs générés par `expo prebuild` (non utilisés avec Expo Go) ; jamais versionnés.
+android/
+ios/

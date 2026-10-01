@@ -1,16 +1,83 @@
 # Inventaire des licences
 
 > Fichier généré par `pnpm licenses:inventory` — ne pas modifier à la main.
-> Politique : `license-policy.json` (CDC §12.3, décisions D-035, D-036, D-040 et D-046 à D-049).
+> Politique : `license-policy.json` (CDC §12.3, décisions D-035, D-036, D-040 et D-046 à D-051).
 
 Licences autorisées : MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, PostgreSQL, 0BSD.
-Licences autorisées pour l'outillage de développement uniquement : BlueOak-1.0.0, MPL-2.0, Unlicense.
+Licences autorisées pour l'outillage de développement uniquement : BlueOak-1.0.0, MPL-2.0, Unlicense, CC-BY-4.0.
 Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D-047 — chaîne argparse → js-yaml → @nestjs/swagger).
+Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exécution, dont le sous-arbre n'est pas une dépendance d'exécution des applications, sauf paquet également atteint par un chemin d'exécution : @babel/core, @expo/cli, @expo/config, @expo/config-plugins, @expo/fingerprint, @expo/metro-config, babel-preset-expo.
 
 ## Dépendances npm (toutes, y compris développement)
 
 | Paquet | Versions | Licence | Statut |
 |---|---|---|---|
+| @babel/code-frame | 7.29.7 | MIT | Autorisée |
+| @babel/compat-data | 7.29.7 | MIT | Autorisée |
+| @babel/core | 7.29.7 | MIT | Autorisée |
+| @babel/generator | 7.29.8 | MIT | Autorisée |
+| @babel/helper-annotate-as-pure | 7.29.7 | MIT | Autorisée |
+| @babel/helper-compilation-targets | 7.29.7 | MIT | Autorisée |
+| @babel/helper-create-class-features-plugin | 7.29.7 | MIT | Autorisée |
+| @babel/helper-create-regexp-features-plugin | 7.29.7 | MIT | Autorisée |
+| @babel/helper-define-polyfill-provider | 0.6.8 | MIT | Autorisée |
+| @babel/helper-globals | 7.29.7 | MIT | Autorisée |
+| @babel/helper-member-expression-to-functions | 7.29.7 | MIT | Autorisée |
+| @babel/helper-module-imports | 7.29.7 | MIT | Autorisée |
+| @babel/helper-module-transforms | 7.29.7 | MIT | Autorisée |
+| @babel/helper-optimise-call-expression | 7.29.7 | MIT | Autorisée |
+| @babel/helper-plugin-utils | 7.29.7 | MIT | Autorisée |
+| @babel/helper-remap-async-to-generator | 7.29.7 | MIT | Autorisée |
+| @babel/helper-replace-supers | 7.29.7 | MIT | Autorisée |
+| @babel/helper-skip-transparent-expression-wrappers | 7.29.7 | MIT | Autorisée |
+| @babel/helper-string-parser | 7.29.7 | MIT | Autorisée |
+| @babel/helper-validator-identifier | 7.29.7 | MIT | Autorisée |
+| @babel/helper-validator-option | 7.29.7 | MIT | Autorisée |
+| @babel/helper-wrap-function | 7.29.7 | MIT | Autorisée |
+| @babel/helpers | 7.29.7 | MIT | Autorisée |
+| @babel/parser | 7.29.9 | MIT | Autorisée |
+| @babel/plugin-proposal-decorators | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-proposal-export-default-from | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-syntax-decorators | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-syntax-dynamic-import | 7.8.3 | MIT | Autorisée |
+| @babel/plugin-syntax-export-default-from | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-syntax-flow | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-syntax-jsx | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-syntax-nullish-coalescing-operator | 7.8.3 | MIT | Autorisée |
+| @babel/plugin-syntax-optional-chaining | 7.8.3 | MIT | Autorisée |
+| @babel/plugin-syntax-typescript | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-async-generator-functions | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-async-to-generator | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-block-scoping | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-class-properties | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-class-static-block | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-classes | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-destructuring | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-export-namespace-from | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-flow-strip-types | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-for-of | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-logical-assignment-operators | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-modules-commonjs | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-named-capturing-groups-regex | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-nullish-coalescing-operator | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-object-rest-spread | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-optional-catch-binding | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-optional-chaining | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-parameters | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-private-methods | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-private-property-in-object | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-react-display-name | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-react-jsx | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-react-jsx-development | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-react-pure-annotations | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-runtime | 7.29.7 | MIT | Autorisée |
+| @babel/plugin-transform-typescript | 7.29.9 | MIT | Autorisée |
+| @babel/plugin-transform-unicode-regex | 7.29.7 | MIT | Autorisée |
+| @babel/preset-typescript | 7.29.7 | MIT | Autorisée |
+| @babel/runtime | 7.29.7 | MIT | Autorisée |
+| @babel/template | 7.29.7 | MIT | Autorisée |
+| @babel/traverse | 7.29.8 | MIT | Autorisée |
+| @babel/types | 7.29.8 | MIT | Autorisée |
 | @balena/dockerignore | 1.0.2 | Apache-2.0 | Autorisée |
 | @borewit/text-codec | 0.2.2 | MIT | Autorisée |
 | @cacheable/memory | 2.2.0 | MIT | Autorisée |
@@ -23,6 +90,37 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | @eslint/js | 10.0.1 | MIT | Autorisée |
 | @eslint/object-schema | 3.0.5 | Apache-2.0 | Autorisée |
 | @eslint/plugin-kit | 0.7.3 | Apache-2.0 | Autorisée |
+| @expo/cli | 57.0.27 | MIT | Autorisée |
+| @expo/code-signing-certificates | 0.0.6 | MIT | Autorisée |
+| @expo/config | 57.0.9 | MIT | Autorisée |
+| @expo/config-plugins | 57.0.9 | MIT | Autorisée |
+| @expo/config-types | 57.0.2 | MIT | Autorisée |
+| @expo/devcert | 1.2.1 | MIT | Autorisée |
+| @expo/devtools | 57.0.1 | MIT | Autorisée |
+| @expo/dom-webview | 57.0.1 | MIT | Autorisée |
+| @expo/env | 2.4.3 | MIT | Autorisée |
+| @expo/expo-modules-macros-plugin | 0.6.1 | MIT | Autorisée |
+| @expo/fingerprint | 0.20.13 | MIT | Autorisée |
+| @expo/image-utils | 0.11.5 | MIT | Autorisée |
+| @expo/inline-modules | 0.1.7 | MIT | Autorisée |
+| @expo/json-file | 11.0.1 | MIT | Autorisée |
+| @expo/local-build-cache-provider | 57.0.8 | MIT | Autorisée |
+| @expo/log-box | 57.0.4 | MIT | Autorisée |
+| @expo/metro | 56.0.2 | MIT | Autorisée |
+| @expo/metro-config | 57.0.12 | MIT | Autorisée |
+| @expo/metro-file-map | 57.0.3 | MIT | Autorisée |
+| @expo/osascript | 2.7.1 | MIT | Autorisée |
+| @expo/package-manager | 1.13.1 | MIT | Autorisée |
+| @expo/plist | 0.8.1 | MIT | Autorisée |
+| @expo/prebuild-config | 57.0.16 | MIT | Autorisée |
+| @expo/require-utils | 57.0.5 | MIT | Autorisée |
+| @expo/router-server | 57.0.11 | MIT | Autorisée |
+| @expo/schema-utils | 57.0.2 | MIT | Autorisée |
+| @expo/sdk-runtime-versions | 1.0.0 | MIT | Autorisée |
+| @expo/spawn-async | 1.8.0 | MIT | Autorisée |
+| @expo/sudo-prompt | 9.3.2 | MIT | Autorisée |
+| @expo/ws-tunnel | 2.0.0 | MIT | Autorisée |
+| @expo/xcpretty | 4.4.5 | BSD-3-Clause | Autorisée |
 | @grpc/grpc-js | 1.14.5 | Apache-2.0 | Autorisée |
 | @grpc/proto-loader | 0.7.15, 0.8.1 | Apache-2.0 | Autorisée |
 | @humanfs/core | 0.19.2 | Apache-2.0 | Autorisée |
@@ -31,7 +129,13 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 | Autorisée |
 | @humanwhocodes/retry | 0.4.3 | Apache-2.0 | Autorisée |
 | @isaacs/cliui | 8.0.2 | ISC | Autorisée |
+| @isaacs/ttlcache | 1.4.1 | ISC | Autorisée |
+| @jest/schemas | 29.6.3 | MIT | Autorisée |
+| @jest/types | 29.6.3 | MIT | Autorisée |
+| @jridgewell/gen-mapping | 0.3.13 | MIT | Autorisée |
+| @jridgewell/remapping | 2.3.5 | MIT | Autorisée |
 | @jridgewell/resolve-uri | 3.1.2 | MIT | Autorisée |
+| @jridgewell/source-map | 0.3.11 | MIT | Autorisée |
 | @jridgewell/sourcemap-codec | 1.6.0 | MIT | Autorisée |
 | @jridgewell/trace-mapping | 0.3.31 | MIT | Autorisée |
 | @js-sdsl/ordered-map | 4.4.2 | MIT | Autorisée |
@@ -60,9 +164,28 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | @protobufjs/path | 1.1.2 | BSD-3-Clause | Autorisée |
 | @protobufjs/pool | 1.1.0 | BSD-3-Clause | Autorisée |
 | @protobufjs/utf8 | 1.1.2 | BSD-3-Clause | Autorisée |
+| @react-native-async-storage/async-storage | 2.2.0 | MIT | Autorisée |
+| @react-native/assets-registry | 0.86.3 | MIT | Autorisée |
+| @react-native/babel-plugin-codegen | 0.86.3 | MIT | Autorisée |
+| @react-native/codegen | 0.86.3 | MIT | Autorisée |
+| @react-native/community-cli-plugin | 0.86.3 | MIT | Autorisée |
+| @react-native/debugger-frontend | 0.86.3 | BSD-3-Clause | Autorisée |
+| @react-native/debugger-shell | 0.86.3 | MIT | Autorisée |
+| @react-native/dev-middleware | 0.86.3 | MIT | Autorisée |
+| @react-native/gradle-plugin | 0.86.3 | MIT | Autorisée |
+| @react-native/js-polyfills | 0.86.3 | MIT | Autorisée |
+| @react-native/normalize-colors | 0.86.3 | MIT | Autorisée |
+| @react-native/virtualized-lists | 0.86.3 | MIT | Autorisée |
+| @react-navigation/bottom-tabs | 7.19.2 | MIT | Autorisée |
+| @react-navigation/core | 7.22.1 | MIT | Autorisée |
+| @react-navigation/elements | 2.9.43 | MIT | Autorisée |
+| @react-navigation/native | 7.4.1 | MIT | Autorisée |
+| @react-navigation/native-stack | 7.19.2 | MIT | Autorisée |
+| @react-navigation/routers | 7.6.4 | MIT | Autorisée |
 | @rolldown/* (binaire de plateforme) | 1.2.10 | MIT | Autorisée |
 | @rolldown/pluginutils | 1.0.1 | MIT | Autorisée |
 | @scarf/scarf | 1.4.0 | Apache-2.0 | Autorisée |
+| @sinclair/typebox | 0.27.12 | MIT | Autorisée |
 | @standard-schema/spec | 1.1.0 | MIT | Autorisée |
 | @testcontainers/postgresql | 12.1.0 | MIT | Autorisée |
 | @tokenizer/inflate | 0.4.1 | MIT | Autorisée |
@@ -80,18 +203,24 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | @types/express | 5.0.6 | MIT | Autorisée |
 | @types/express-serve-static-core | 5.1.3 | MIT | Autorisée |
 | @types/http-errors | 2.0.5 | MIT | Autorisée |
+| @types/istanbul-lib-coverage | 2.0.6 | MIT | Autorisée |
+| @types/istanbul-lib-report | 3.0.3 | MIT | Autorisée |
+| @types/istanbul-reports | 3.0.4 | MIT | Autorisée |
 | @types/json-schema | 7.0.15 | MIT | Autorisée |
 | @types/methods | 1.1.4 | MIT | Autorisée |
 | @types/node | 18.19.130, 24.13.6 | MIT | Autorisée |
 | @types/pg | 8.23.1 | MIT | Autorisée |
 | @types/qs | 6.15.1 | MIT | Autorisée |
 | @types/range-parser | 1.2.7 | MIT | Autorisée |
+| @types/react | 19.2.18 | MIT | Autorisée |
 | @types/send | 1.2.1 | MIT | Autorisée |
 | @types/serve-static | 2.2.0 | MIT | Autorisée |
 | @types/ssh2 | 0.5.52, 1.15.6 | MIT | Autorisée |
 | @types/ssh2-streams | 0.1.13 | MIT | Autorisée |
 | @types/superagent | 8.1.11 | MIT | Autorisée |
 | @types/supertest | 7.2.1 | MIT | Autorisée |
+| @types/yargs | 17.0.35 | MIT | Autorisée |
+| @types/yargs-parser | 21.0.3 | MIT | Autorisée |
 | @typescript-eslint/eslint-plugin | 8.70.1 | MIT | Autorisée |
 | @typescript-eslint/parser | 8.70.1 | MIT | Autorisée |
 | @typescript-eslint/project-service | 8.70.1 | MIT | Autorisée |
@@ -102,18 +231,25 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | @typescript-eslint/typescript-estree | 8.70.1 | MIT | Autorisée |
 | @typescript-eslint/utils | 8.70.1 | MIT | Autorisée |
 | @typescript-eslint/visitor-keys | 8.70.1 | MIT | Autorisée |
+| @ungap/structured-clone | 1.4.0 | ISC | Autorisée |
 | @vitest/mocker | 5.0.1 | MIT | Autorisée |
 | @vitest/spy | 5.0.1 | MIT | Autorisée |
+| @xmldom/xmldom | 0.8.15, 0.9.12 | MIT | Autorisée |
 | abort-controller | 3.0.0 | MIT | Autorisée |
-| accepts | 2.0.0 | MIT | Autorisée |
+| accepts | 1.3.8, 2.0.0 | MIT | Autorisée |
 | acorn | 8.18.0 | MIT | Autorisée |
 | acorn-jsx | 5.3.2 | MIT | Autorisée |
+| agent-base | 7.1.4 | MIT | Autorisée |
+| agent-cli-detector | 0.1.7 | MIT | Autorisée |
 | ajv | 6.15.0 | MIT | Autorisée |
-| ansi-regex | 5.0.1, 6.3.0 | MIT | Autorisée |
-| ansi-styles | 4.3.0, 6.2.3 | MIT | Autorisée |
+| anser | 1.4.10 | MIT | Autorisée |
+| ansi-escapes | 4.3.2 | MIT | Autorisée |
+| ansi-regex | 4.1.1, 5.0.1, 6.3.0 | MIT | Autorisée |
+| ansi-styles | 3.2.1, 4.3.0, 5.2.0, 6.2.3 | MIT | Autorisée |
 | append-field | 1.0.0 | MIT | Autorisée |
 | archiver | 7.0.1 | MIT | Autorisée |
 | archiver-utils | 5.0.2 | MIT | Autorisée |
+| arg | 5.0.2 | MIT | Autorisée |
 | argparse | 2.0.1 | Python-2.0 | Autorisée pour ce seul paquet (exception nominative) |
 | asap | 2.0.6 | MIT | Autorisée |
 | asn1 | 0.2.6 | MIT | Autorisée |
@@ -123,6 +259,14 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | asynckit | 0.4.0 | MIT | Autorisée |
 | atomic-sleep | 1.0.0 | MIT | Autorisée |
 | b4a | 1.9.0 | Apache-2.0 | Autorisée |
+| babel-plugin-polyfill-corejs2 | 0.4.17 | MIT | Autorisée |
+| babel-plugin-polyfill-corejs3 | 0.13.0 | MIT | Autorisée |
+| babel-plugin-polyfill-regenerator | 0.6.8 | MIT | Autorisée |
+| babel-plugin-react-compiler | 1.0.0 | MIT | Autorisée |
+| babel-plugin-react-native-web | 0.21.3 | MIT | Autorisée |
+| babel-plugin-syntax-hermes-parser | 0.36.0, 0.36.1 | MIT | Autorisée |
+| babel-plugin-transform-flow-enums | 0.0.2 | MIT | Autorisée |
+| babel-preset-expo | 57.0.13 | MIT | Autorisée |
 | balanced-match | 1.0.2, 4.0.4 | MIT | Autorisée |
 | bare-events | 2.9.2 | Apache-2.0 | Autorisée |
 | bare-fs | 4.8.1 | Apache-2.0 | Autorisée |
@@ -130,12 +274,20 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | bare-stream | 2.13.4 | Apache-2.0 | Autorisée |
 | bare-url | 2.5.4 | Apache-2.0 | Autorisée |
 | base64-js | 1.5.1 | MIT | Autorisée |
+| baseline-browser-mapping | 2.11.26 | Apache-2.0 | Autorisée |
 | bcrypt-pbkdf | 1.0.2 | BSD-3-Clause | Autorisée |
+| big-integer | 1.6.52 | Unlicense | Autorisée (outillage de développement uniquement) |
 | bl | 4.1.0 | MIT | Autorisée |
 | body-parser | 2.3.0 | MIT | Autorisée |
+| bplist-creator | 0.1.0 | MIT | Autorisée |
+| bplist-parser | 0.3.1, 0.3.2 | MIT | Autorisée |
 | brace-expansion | 2.1.7, 5.0.12 | MIT | Autorisée |
+| braces | 3.0.3 | MIT | Autorisée |
+| browserslist | 4.29.1 | MIT | Autorisée |
+| bser | 2.1.1 | Apache-2.0 | Autorisée |
 | buffer | 5.7.1, 6.0.3 | MIT | Autorisée |
 | buffer-crc32 | 1.0.0 | MIT | Autorisée |
+| buffer-from | 1.1.2 | MIT | Autorisée |
 | buildcheck | 0.0.7 | MIT | Autorisée |
 | busboy | 1.6.0 | MIT | Autorisée |
 | byline | 5.0.0 | MIT | Autorisée |
@@ -143,40 +295,64 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | cacheable | 2.5.0 | MIT | Autorisée |
 | call-bind-apply-helpers | 1.0.2 | MIT | Autorisée |
 | call-bound | 1.0.4 | MIT | Autorisée |
+| camelcase | 6.3.0 | MIT | Autorisée |
+| caniuse-lite | 1.0.30001812 | CC-BY-4.0 | Autorisée (outillage de développement uniquement) |
 | chai | 6.2.2 | MIT | Autorisée |
+| chalk | 2.4.2, 4.1.2 | MIT | Autorisée |
 | chownr | 1.1.4 | ISC | Autorisée |
-| cliui | 8.0.1 | ISC | Autorisée |
-| color-convert | 2.0.1 | MIT | Autorisée |
-| color-name | 1.1.4 | MIT | Autorisée |
+| chrome-launcher | 0.15.2 | Apache-2.0 | Autorisée |
+| chromium-edge-launcher | 0.3.0 | Apache-2.0 | Autorisée |
+| ci-info | 2.0.0, 3.9.0 | MIT | Autorisée |
+| cli-cursor | 2.1.0 | MIT | Autorisée |
+| cli-spinners | 2.9.2 | MIT | Autorisée |
+| cliui | 8.0.1, 9.0.1 | ISC | Autorisée |
+| clone | 1.0.4 | MIT | Autorisée |
+| color | 4.2.3 | MIT | Autorisée |
+| color-convert | 1.9.3, 2.0.1 | MIT | Autorisée |
+| color-name | 1.1.3, 1.1.4 | MIT | Autorisée |
+| color-string | 1.9.1 | MIT | Autorisée |
 | combined-stream | 1.0.8 | MIT | Autorisée |
+| commander | 2.20.3, 7.2.0, 12.1.0 | MIT | Autorisée |
 | component-emitter | 1.3.1 | MIT | Autorisée |
 | compress-commons | 6.0.2 | MIT | Autorisée |
+| compressible | 2.0.18 | MIT | Autorisée |
+| compression | 1.8.2 | MIT | Autorisée |
+| connect | 3.7.0 | MIT | Autorisée |
 | content-disposition | 1.1.0 | MIT | Autorisée |
 | content-type | 1.0.5, 2.1.0 | MIT | Autorisée |
+| convert-source-map | 2.0.0 | MIT | Autorisée |
 | cookie | 0.7.2 | MIT | Autorisée |
 | cookie-signature | 1.2.2 | MIT | Autorisée |
 | cookiejar | 2.1.4 | MIT | Autorisée |
+| core-js-compat | 3.50.0 | MIT | Autorisée |
 | core-util-is | 1.0.3 | MIT | Autorisée |
 | cors | 2.8.6 | MIT | Autorisée |
 | cpu-features | 0.0.10 | MIT | Autorisée |
 | crc-32 | 1.2.2 | Apache-2.0 | Autorisée |
 | crc32-stream | 6.0.0 | MIT | Autorisée |
 | cross-spawn | 7.0.6 | MIT | Autorisée |
-| debug | 4.4.3 | MIT | Autorisée |
+| csstype | 3.2.3 | MIT | Autorisée |
+| debug | 2.6.9, 3.2.7, 4.4.3 | MIT | Autorisée |
 | deep-is | 0.1.4 | MIT | Autorisée |
+| deepmerge | 4.3.1 | MIT | Autorisée |
+| defaults | 1.0.4 | MIT | Autorisée |
 | delayed-stream | 1.0.0 | MIT | Autorisée |
 | depd | 2.0.0 | MIT | Autorisée |
+| destroy | 1.2.0 | MIT | Autorisée |
 | detect-libc | 2.1.2 | Apache-2.0 | Autorisée |
 | dezalgo | 1.0.4 | ISC | Autorisée |
+| dnssd-advertise | 1.1.6 | MIT | Autorisée |
 | docker-compose | 1.5.0 | MIT | Autorisée |
 | docker-modem | 5.0.7 | Apache-2.0 | Autorisée |
 | dockerode | 5.0.1 | Apache-2.0 | Autorisée |
 | dunder-proto | 1.0.1 | MIT | Autorisée |
 | eastasianwidth | 0.2.0 | MIT | Autorisée |
 | ee-first | 1.1.1 | MIT | Autorisée |
-| emoji-regex | 8.0.0, 9.2.2 | MIT | Autorisée |
-| encodeurl | 2.0.0 | MIT | Autorisée |
+| electron-to-chromium | 1.5.439 | ISC | Autorisée |
+| emoji-regex | 8.0.0, 9.2.2, 10.6.0 | MIT | Autorisée |
+| encodeurl | 1.0.2, 2.0.0 | MIT | Autorisée |
 | end-of-stream | 1.4.5 | MIT | Autorisée |
+| error-stack-parser | 2.1.4 | MIT | Autorisée |
 | es-define-property | 1.0.1 | MIT | Autorisée |
 | es-errors | 1.3.0 | MIT | Autorisée |
 | es-module-lexer | 2.3.2 | MIT | Autorisée |
@@ -185,7 +361,7 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | es-toolkit | 1.52.0 | MIT | Autorisée |
 | escalade | 3.2.0 | MIT | Autorisée |
 | escape-html | 1.0.3 | MIT | Autorisée |
-| escape-string-regexp | 4.0.0 | MIT | Autorisée |
+| escape-string-regexp | 1.0.5, 4.0.0 | MIT | Autorisée |
 | eslint | 10.11.0 | MIT | Autorisée |
 | eslint-scope | 9.1.2 | BSD-2-Clause | Autorisée |
 | eslint-visitor-keys | 3.4.3, 5.0.1 | Apache-2.0 | Autorisée |
@@ -200,106 +376,203 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | events | 3.3.0 | MIT | Autorisée |
 | events-universal | 1.0.1 | Apache-2.0 | Autorisée |
 | expect-type | 1.4.0 | Apache-2.0 | Autorisée |
+| expo | 57.0.25 | MIT | Autorisée |
+| expo-asset | 57.0.18 | MIT | Autorisée |
+| expo-constants | 57.0.19 | MIT | Autorisée |
+| expo-document-picker | 57.0.2 | MIT | Autorisée |
+| expo-file-system | 57.0.7 | MIT | Autorisée |
+| expo-font | 57.0.4 | MIT | Autorisée |
+| expo-image-loader | 57.0.1 | MIT | Autorisée |
+| expo-image-picker | 57.0.20 | MIT | Autorisée |
+| expo-keep-awake | 57.0.2 | MIT | Autorisée |
+| expo-modules-autolinking | 57.0.13 | MIT | Autorisée |
+| expo-modules-core | 57.0.19 | MIT | Autorisée |
+| expo-modules-jsi | 57.1.1 | MIT | Autorisée |
+| expo-secure-store | 57.0.4 | MIT | Autorisée |
+| expo-server | 57.0.3 | MIT | Autorisée |
+| expo-sharing | 57.0.22 | MIT | Autorisée |
+| expo-video | 57.0.5 | MIT | Autorisée |
+| expo-video-thumbnails | 57.0.2 | MIT | Autorisée |
+| exponential-backoff | 3.1.3 | Apache-2.0 | Autorisée |
 | express | 5.2.1 | MIT | Autorisée |
 | fast-deep-equal | 3.1.3 | MIT | Autorisée |
 | fast-fifo | 1.3.2 | MIT | Autorisée |
 | fast-json-stable-stringify | 2.1.0 | MIT | Autorisée |
 | fast-levenshtein | 2.0.6 | MIT | Autorisée |
 | fast-safe-stringify | 2.1.1 | MIT | Autorisée |
+| fb-dotslash | 0.5.8 | (MIT OR Apache-2.0) | Autorisée |
+| fb-watchman | 2.0.2 | Apache-2.0 | Autorisée |
 | fdir | 6.5.0 | MIT | Autorisée |
+| fetch-nodeshim | 0.4.10 | MIT | Autorisée |
 | file-entry-cache | 11.1.5 | MIT | Autorisée |
 | file-type | 22.1.1 | MIT | Autorisée |
-| finalhandler | 2.1.1 | MIT | Autorisée |
+| fill-range | 7.1.1 | MIT | Autorisée |
+| finalhandler | 1.1.2, 2.1.1 | MIT | Autorisée |
 | find-up | 5.0.0 | MIT | Autorisée |
 | flat-cache | 6.1.23 | MIT | Autorisée |
 | flatted | 3.4.4 | ISC | Autorisée |
+| flow-enums-runtime | 0.0.6 | MIT | Autorisée |
+| fontfaceobserver | 2.3.0 | BSD-2-Clause | Autorisée |
 | foreground-child | 3.3.1 | ISC | Autorisée |
 | form-data | 4.0.6 | MIT | Autorisée |
 | formidable | 3.5.4 | MIT | Autorisée |
 | forwarded | 0.2.0 | MIT | Autorisée |
-| fresh | 2.0.0 | MIT | Autorisée |
+| fresh | 0.5.2, 2.0.0 | MIT | Autorisée |
 | fs-constants | 1.0.0 | MIT | Autorisée |
 | function-bind | 1.1.2 | MIT | Autorisée |
+| gensync | 1.0.0-beta.2 | MIT | Autorisée |
 | get-caller-file | 2.0.5 | ISC | Autorisée |
+| get-east-asian-width | 1.7.0 | MIT | Autorisée |
 | get-intrinsic | 1.3.0 | MIT | Autorisée |
 | get-port | 5.1.1 | MIT | Autorisée |
 | get-proto | 1.0.1 | MIT | Autorisée |
+| getenv | 2.0.0 | MIT | Autorisée |
 | glob | 10.5.0 | ISC | Autorisée |
+| glob | 13.0.6 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
 | glob-parent | 6.0.2 | ISC | Autorisée |
 | globals | 17.12.0 | MIT | Autorisée |
 | gopd | 1.2.0 | MIT | Autorisée |
 | graceful-fs | 4.2.11 | ISC | Autorisée |
+| has-flag | 3.0.0, 4.0.0 | MIT | Autorisée |
 | has-symbols | 1.1.0 | MIT | Autorisée |
 | has-tostringtag | 1.0.2 | MIT | Autorisée |
 | hashery | 1.5.1 | MIT | Autorisée |
 | hasown | 2.0.4 | MIT | Autorisée |
 | helmet | 8.3.0 | MIT | Autorisée |
+| hermes-compiler | 250829098.0.17 | MIT | Autorisée |
+| hermes-estree | 0.35.0, 0.36.0, 0.36.1 | MIT | Autorisée |
+| hermes-parser | 0.35.0, 0.36.0, 0.36.1 | MIT | Autorisée |
 | hookified | 1.15.1, 2.2.0 | MIT | Autorisée |
+| hosted-git-info | 7.0.2 | ISC | Autorisée |
+| html-parse-stringify | 4.0.1 | MIT | Autorisée |
 | http-errors | 2.0.1 | MIT | Autorisée |
+| https-proxy-agent | 7.0.6 | MIT | Autorisée |
+| i18next | 26.4.2 | MIT | Autorisée |
 | iconv-lite | 0.7.3 | MIT | Autorisée |
 | ieee754 | 1.2.1 | BSD-3-Clause | Autorisée |
 | ignore | 5.3.2, 7.0.9 | MIT | Autorisée |
 | imurmurhash | 0.1.4 | MIT | Autorisée |
 | inherits | 2.0.4 | ISC | Autorisée |
+| invariant | 2.2.4 | MIT | Autorisée |
 | ipaddr.js | 1.9.1 | MIT | Autorisée |
+| is-arrayish | 0.3.4 | MIT | Autorisée |
+| is-core-module | 2.17.0 | MIT | Autorisée |
+| is-docker | 2.2.1 | MIT | Autorisée |
 | is-extglob | 2.1.1 | MIT | Autorisée |
 | is-fullwidth-code-point | 3.0.0 | MIT | Autorisée |
 | is-glob | 4.0.3 | MIT | Autorisée |
+| is-number | 7.0.0 | MIT | Autorisée |
+| is-plain-obj | 2.1.0 | MIT | Autorisée |
 | is-promise | 4.0.0 | MIT | Autorisée |
 | is-stream | 2.0.1 | MIT | Autorisée |
+| is-wsl | 2.2.0 | MIT | Autorisée |
 | isarray | 1.0.0 | MIT | Autorisée |
 | isexe | 2.0.0 | ISC | Autorisée |
 | iterare | 1.2.1 | ISC | Autorisée |
 | jackspeak | 3.4.3 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
-| js-yaml | 5.4.2 | MIT | Autorisée |
+| jest-get-type | 29.6.3 | MIT | Autorisée |
+| jest-util | 29.7.0 | MIT | Autorisée |
+| jest-validate | 29.7.0 | MIT | Autorisée |
+| jest-worker | 29.7.0 | MIT | Autorisée |
+| jimp-compact | 0.16.1 | MIT | Autorisée |
+| jiti | 2.7.0 | MIT | Autorisée |
+| js-tokens | 4.0.0 | MIT | Autorisée |
+| js-yaml | 4.3.2, 5.4.2 | MIT | Autorisée |
+| jsc-safe-url | 0.2.4 | 0BSD | Autorisée |
+| jsesc | 3.1.0 | MIT | Autorisée |
 | json-schema-traverse | 0.4.1 | MIT | Autorisée |
 | json-stable-stringify-without-jsonify | 1.0.1 | MIT | Autorisée |
+| json5 | 2.2.3 | MIT | Autorisée |
 | keyv | 5.6.0 | MIT | Autorisée |
+| kleur | 3.0.3 | MIT | Autorisée |
+| lan-network | 0.2.1 | MIT | Autorisée |
 | lazystream | 1.0.1 | MIT | Autorisée |
+| leven | 3.1.0 | MIT | Autorisée |
 | levn | 0.4.1 | MIT | Autorisée |
+| lighthouse-logger | 1.4.2 | Apache-2.0 | Autorisée |
 | lightningcss | 1.33.0 | MPL-2.0 | Autorisée (outillage de développement uniquement) |
 | lightningcss-* (binaire de plateforme) | 1.33.0 | MPL-2.0 | Autorisée (outillage de développement uniquement) |
 | load-esm | 1.0.3 | MIT | Autorisée |
 | locate-path | 6.0.0 | MIT | Autorisée |
 | lodash | 4.18.1 | MIT | Autorisée |
 | lodash.camelcase | 4.3.0 | MIT | Autorisée |
+| lodash.debounce | 4.0.8 | MIT | Autorisée |
+| lodash.throttle | 4.1.1 | MIT | Autorisée |
+| log-symbols | 2.2.0 | MIT | Autorisée |
 | long | 5.3.2 | Apache-2.0 | Autorisée |
-| lru-cache | 10.4.3 | ISC | Autorisée |
+| loose-envify | 1.4.0 | MIT | Autorisée |
+| lru-cache | 11.5.3 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
+| lru-cache | 5.1.1, 10.4.3 | ISC | Autorisée |
 | magic-string | 1.4.2 | MIT | Autorisée |
+| makeerror | 1.0.12 | BSD-3-Clause | Autorisée |
+| marky | 1.3.0 | Apache-2.0 | Autorisée |
 | math-intrinsics | 1.1.0 | MIT | Autorisée |
 | media-typer | 0.3.0, 1.1.1 | MIT | Autorisée |
+| memoize-one | 5.2.1 | MIT | Autorisée |
 | merge-descriptors | 2.0.0 | MIT | Autorisée |
+| merge-options | 3.0.4 | MIT | Autorisée |
+| merge-stream | 2.0.0 | MIT | Autorisée |
 | methods | 1.1.2 | MIT | Autorisée |
-| mime | 2.6.0 | MIT | Autorisée |
+| metro | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-babel-transformer | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-cache | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-cache-key | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-config | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-core | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-file-map | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-minify-terser | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-resolver | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-runtime | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-source-map | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-symbolicate | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-transform-plugins | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro-transform-worker | 0.84.5, 0.84.6 | MIT | Autorisée |
+| micromatch | 4.0.8 | MIT | Autorisée |
+| mime | 1.6.0, 2.6.0 | MIT | Autorisée |
 | mime-db | 1.52.0, 1.54.0 | MIT | Autorisée |
 | mime-types | 2.1.35, 3.0.2 | MIT | Autorisée |
+| mimic-fn | 1.2.0 | MIT | Autorisée |
 | minimatch | 10.2.6 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
 | minimatch | 5.1.9, 9.0.9 | ISC | Autorisée |
 | minipass | 7.1.3 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
-| mkdirp | 3.0.1 | MIT | Autorisée |
+| mkdirp | 1.0.4, 3.0.1 | MIT | Autorisée |
 | mkdirp-classic | 0.5.3 | MIT | Autorisée |
-| ms | 2.1.3 | MIT | Autorisée |
+| ms | 2.0.0, 2.1.3 | MIT | Autorisée |
 | multer | 2.4.0 | MIT | Autorisée |
+| multitars | 1.0.2 | MIT | Autorisée |
 | nan | 2.29.0 | MIT | Autorisée |
 | nanoid | 3.3.19 | MIT | Autorisée |
 | natural-compare | 1.4.0 | MIT | Autorisée |
-| negotiator | 1.1.0 | MIT | Autorisée |
+| negotiator | 0.6.3, 0.6.4, 1.1.0 | MIT | Autorisée |
 | nestjs-pino | 5.2.0 | MIT | Autorisée |
+| node-forge | 1.4.0 | (BSD-3-Clause OR GPL-2.0) | Autorisée |
+| node-int64 | 0.4.0 | MIT | Autorisée |
+| node-pg-migrate | 9.0.0 | MIT | Autorisée |
+| node-releases | 2.0.57 | MIT | Autorisée |
 | normalize-path | 3.0.0 | MIT | Autorisée |
+| npm-package-arg | 11.0.3 | ISC | Autorisée |
+| nullthrows | 1.1.1 | MIT | Autorisée |
+| ob1 | 0.84.5, 0.84.6 | MIT | Autorisée |
 | object-assign | 4.1.1 | MIT | Autorisée |
 | object-inspect | 1.13.4 | MIT | Autorisée |
 | obug | 2.2.1 | MIT | Autorisée |
 | on-exit-leak-free | 2.1.2 | MIT | Autorisée |
-| on-finished | 2.4.1 | MIT | Autorisée |
+| on-finished | 2.3.0, 2.4.1 | MIT | Autorisée |
+| on-headers | 1.1.0 | MIT | Autorisée |
 | once | 1.4.0 | ISC | Autorisée |
+| onetime | 2.0.1 | MIT | Autorisée |
+| open | 7.4.2 | MIT | Autorisée |
 | optionator | 0.9.4 | MIT | Autorisée |
+| ora | 3.4.0 | MIT | Autorisée |
 | p-limit | 3.1.0 | MIT | Autorisée |
 | p-locate | 5.0.0 | MIT | Autorisée |
 | package-json-from-dist | 1.0.1 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
+| parse-png | 2.1.0 | MIT | Autorisée |
 | parseurl | 1.3.3 | MIT | Autorisée |
 | path-exists | 4.0.0 | MIT | Autorisée |
 | path-key | 3.1.1 | MIT | Autorisée |
-| path-scurry | 1.11.1 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
+| path-parse | 1.0.7 | MIT | Autorisée |
+| path-scurry | 1.11.1, 2.0.2 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
 | path-to-regexp | 8.4.2 | MIT | Autorisée |
 | pg | 8.23.0 | MIT | Autorisée |
 | pg-cloudflare | 1.4.0 | MIT | Autorisée |
@@ -310,11 +583,13 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | pg-types | 2.2.0 | MIT | Autorisée |
 | pgpass | 1.0.5 | MIT | Autorisée |
 | picocolors | 1.1.1 | ISC | Autorisée |
-| picomatch | 4.0.7 | MIT | Autorisée |
+| picomatch | 2.3.2, 4.0.7 | MIT | Autorisée |
 | pino | 10.3.1 | MIT | Autorisée |
 | pino-abstract-transport | 3.0.0 | MIT | Autorisée |
 | pino-http | 11.0.0 | MIT | Autorisée |
 | pino-std-serializers | 7.1.0 | MIT | Autorisée |
+| plist | 3.1.1 | MIT | Autorisée |
+| pngjs | 3.4.0 | MIT | Autorisée |
 | postcss | 8.5.28 | MIT | Autorisée |
 | postgres-array | 2.0.0 | MIT | Autorisée |
 | postgres-bytea | 1.0.1 | MIT | Autorisée |
@@ -322,9 +597,14 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | postgres-interval | 1.2.0 | MIT | Autorisée |
 | prelude-ls | 1.2.1 | MIT | Autorisée |
 | prettier | 3.9.8 | MIT | Autorisée |
+| pretty-format | 29.7.0 | MIT | Autorisée |
+| proc-log | 4.2.0 | ISC | Autorisée |
 | process | 0.11.10 | MIT | Autorisée |
 | process-nextick-args | 2.0.1 | MIT | Autorisée |
 | process-warning | 5.1.0 | MIT | Autorisée |
+| progress | 2.0.3 | MIT | Autorisée |
+| promise | 8.3.0 | MIT | Autorisée |
+| prompts | 2.4.2 | MIT | Autorisée |
 | proper-lockfile | 4.1.2 | MIT | Autorisée |
 | properties-reader | 3.0.1 | MIT | Autorisée |
 | protobufjs | 7.6.6 | BSD-3-Clause | Autorisée |
@@ -334,13 +614,32 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | qified | 0.10.1 | MIT | Autorisée |
 | qs | 6.16.0 | BSD-3-Clause | Autorisée |
 | quick-format-unescaped | 4.0.4 | MIT | Autorisée |
-| range-parser | 1.3.0 | MIT | Autorisée |
+| range-parser | 1.2.1, 1.3.0 | MIT | Autorisée |
 | raw-body | 3.0.2 | MIT | Autorisée |
+| react | 19.2.3 | MIT | Autorisée |
+| react-devtools-core | 6.1.5 | MIT | Autorisée |
+| react-freeze | 1.0.4 | MIT | Autorisée |
+| react-i18next | 17.0.15 | MIT | Autorisée |
+| react-is | 18.3.1, 19.3.0 | MIT | Autorisée |
+| react-native | 0.86.3 | MIT | Autorisée |
+| react-native-safe-area-context | 5.7.0 | MIT | Autorisée |
+| react-native-screens | 4.26.2 | MIT | Autorisée |
+| react-refresh | 0.14.2 | MIT | Autorisée |
 | readable-stream | 2.3.8, 3.6.2, 4.7.0 | MIT | Autorisée |
 | readdir-glob | 1.1.3 | Apache-2.0 | Autorisée |
 | real-require | 0.2.0, 1.0.0 | MIT | Autorisée |
 | reflect-metadata | 0.2.2 | Apache-2.0 | Autorisée |
+| regenerate | 1.4.2 | MIT | Autorisée |
+| regenerate-unicode-properties | 10.2.2 | MIT | Autorisée |
+| regenerator-runtime | 0.13.11 | MIT | Autorisée |
+| regexpu-core | 6.4.0 | MIT | Autorisée |
+| regjsgen | 0.8.0 | MIT | Autorisée |
+| regjsparser | 0.13.3 | BSD-2-Clause | Autorisée |
 | require-directory | 2.1.1 | MIT | Autorisée |
+| resolve | 1.22.12 | MIT | Autorisée |
+| resolve-from | 5.0.0 | MIT | Autorisée |
+| resolve-workspace-root | 2.0.1 | MIT | Autorisée |
+| restore-cursor | 2.0.0 | MIT | Autorisée |
 | retry | 0.12.0 | MIT | Autorisée |
 | rolldown | 1.2.10 | MIT | Autorisée |
 | router | 2.2.0 | MIT | Autorisée |
@@ -348,54 +647,80 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | safe-buffer | 5.1.2, 5.2.1 | MIT | Autorisée |
 | safe-stable-stringify | 2.5.0 | MIT | Autorisée |
 | safer-buffer | 2.1.2 | MIT | Autorisée |
-| semver | 7.8.5 | ISC | Autorisée |
-| send | 1.2.1 | MIT | Autorisée |
-| serve-static | 2.2.1 | MIT | Autorisée |
+| sandbox-cli-detector | 0.2.0 | MIT | Autorisée |
+| sax | 1.6.1 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
+| scheduler | 0.27.0 | MIT | Autorisée |
+| semver | 6.3.1, 7.8.5 | ISC | Autorisée |
+| send | 0.19.2, 1.2.1 | MIT | Autorisée |
+| serialize-error | 2.1.0 | MIT | Autorisée |
+| serve-static | 1.16.3, 2.2.1 | MIT | Autorisée |
 | setprototypeof | 1.2.0 | ISC | Autorisée |
+| sf-symbols-typescript | 2.2.0 | MIT | Autorisée |
 | shebang-command | 2.0.0 | MIT | Autorisée |
 | shebang-regex | 3.0.0 | MIT | Autorisée |
+| shell-quote | 1.10.0 | MIT | Autorisée |
 | side-channel | 1.1.1 | MIT | Autorisée |
 | side-channel-list | 1.0.1 | MIT | Autorisée |
 | side-channel-map | 1.0.1 | MIT | Autorisée |
 | side-channel-weakmap | 1.0.2 | MIT | Autorisée |
 | siginfo | 2.0.0 | ISC | Autorisée |
 | signal-exit | 3.0.7, 4.1.0 | ISC | Autorisée |
+| simple-plist | 1.3.1 | MIT | Autorisée |
+| simple-swizzle | 0.2.4 | MIT | Autorisée |
+| sisteransi | 1.0.5 | MIT | Autorisée |
+| slugify | 1.6.9 | MIT | Autorisée |
 | sonic-boom | 4.2.1 | MIT | Autorisée |
+| source-map | 0.5.7, 0.6.1 | BSD-3-Clause | Autorisée |
 | source-map-js | 1.2.1 | BSD-3-Clause | Autorisée |
+| source-map-support | 0.5.21 | MIT | Autorisée |
 | split-ca | 1.0.1 | ISC | Autorisée |
 | split2 | 4.2.0 | ISC | Autorisée |
 | ssh-remote-port-forward | 1.0.4 | MIT | Autorisée |
 | ssh2 | 1.17.0 | MIT | Autorisée |
 | stackback | 0.0.2 | MIT | Autorisée |
-| statuses | 2.0.2 | MIT | Autorisée |
+| stackframe | 1.3.4 | MIT | Autorisée |
+| stacktrace-parser | 0.1.11 | MIT | Autorisée |
+| standard-navigation | 0.0.8 | MIT | Autorisée |
+| statuses | 1.5.0, 2.0.2 | MIT | Autorisée |
 | std-env | 4.2.0 | MIT | Autorisée |
+| stream-buffers | 2.2.0 | Unlicense | Autorisée (outillage de développement uniquement) |
 | streamsearch | 1.1.0 | MIT | Autorisée |
 | streamx | 2.28.1 | MIT | Autorisée |
 | string_decoder | 1.1.1, 1.3.0 | MIT | Autorisée |
-| string-width | 4.2.3, 5.1.2 | MIT | Autorisée |
-| strip-ansi | 6.0.1, 7.2.0 | MIT | Autorisée |
+| string-width | 4.2.3, 5.1.2, 7.2.0 | MIT | Autorisée |
+| strip-ansi | 5.2.0, 6.0.1, 7.2.0 | MIT | Autorisée |
 | strtok3 | 10.3.5 | MIT | Autorisée |
+| structured-headers | 0.4.1 | MIT | Autorisée |
 | superagent | 10.4.1 | MIT | Autorisée |
 | supertest | 7.3.0 | MIT | Autorisée |
-| supports-color | 10.2.2 | MIT | Autorisée |
+| supports-color | 5.5.0, 7.2.0, 8.1.1, 10.2.2 | MIT | Autorisée |
+| supports-hyperlinks | 2.3.0 | MIT | Autorisée |
+| supports-preserve-symlinks-flag | 1.0.0 | MIT | Autorisée |
 | swagger-ui-dist | 5.33.0 | Apache-2.0 | Autorisée |
 | tar-fs | 2.1.5, 3.1.3 | MIT | Autorisée |
 | tar-stream | 2.2.0, 3.2.1 | MIT | Autorisée |
 | teex | 1.0.1 | MIT | Autorisée |
+| terminal-link | 2.1.1 | MIT | Autorisée |
+| terser | 5.51.2 | BSD-2-Clause | Autorisée |
 | testcontainers | 12.1.0 | MIT | Autorisée |
 | text-decoder | 1.2.7 | Apache-2.0 | Autorisée |
 | thread-stream | 4.2.0 | MIT | Autorisée |
+| throat | 5.0.0 | MIT | Autorisée |
 | tinybench | 6.1.4 | MIT | Autorisée |
 | tinyexec | 1.3.0 | MIT | Autorisée |
 | tinyglobby | 0.2.17 | MIT | Autorisée |
 | tmp | 0.2.7 | MIT | Autorisée |
+| tmpl | 1.0.5 | BSD-3-Clause | Autorisée |
+| to-regex-range | 5.0.1 | MIT | Autorisée |
 | toidentifier | 1.0.1 | MIT | Autorisée |
 | token-types | 6.1.2 | MIT | Autorisée |
+| toqr | 0.1.1 | MIT | Autorisée |
 | ts-api-utils | 2.5.0 | MIT | Autorisée |
 | tslib | 2.8.1 | 0BSD | Autorisée |
 | turbo | 2.11.2 | MIT | Autorisée |
 | tweetnacl | 0.14.5 | Unlicense | Autorisée (outillage de développement uniquement) |
 | type-check | 0.4.0 | MIT | Autorisée |
+| type-fest | 0.7.1, 0.21.3 | (MIT OR CC0-1.0) | Autorisée |
 | type-is | 1.6.18, 2.1.0 | MIT | Autorisée |
 | typescript | 6.0.3 | Apache-2.0 | Autorisée |
 | typescript-eslint | 8.70.1 | MIT | Autorisée |
@@ -403,25 +728,46 @@ Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D
 | uint8array-extras | 1.5.0 | MIT | Autorisée |
 | undici | 8.11.2 | MIT | Autorisée |
 | undici-types | 5.26.5, 7.18.2 | MIT | Autorisée |
+| unicode-canonical-property-names-ecmascript | 2.0.1 | MIT | Autorisée |
+| unicode-match-property-ecmascript | 2.0.0 | MIT | Autorisée |
+| unicode-match-property-value-ecmascript | 2.2.1 | MIT | Autorisée |
+| unicode-property-aliases-ecmascript | 2.2.0 | MIT | Autorisée |
 | unpipe | 1.0.0 | MIT | Autorisée |
+| update-browserslist-db | 1.3.3 | MIT | Autorisée |
 | uri-js | 4.4.1 | BSD-2-Clause | Autorisée |
+| use-latest-callback | 0.2.6 | MIT | Autorisée |
+| use-sync-external-store | 1.7.0 | MIT | Autorisée |
 | util-deprecate | 1.0.2 | MIT | Autorisée |
+| utils-merge | 1.0.1 | MIT | Autorisée |
+| uuid | 7.0.3 | MIT | Autorisée |
+| validate-npm-package-name | 5.0.1 | ISC | Autorisée |
 | vary | 1.1.2 | MIT | Autorisée |
 | vite | 8.3.1 | MIT | Autorisée |
 | vitest | 5.0.1 | MIT | Autorisée |
+| vlq | 1.0.1 | MIT | Autorisée |
+| walker | 1.0.8 | Apache-2.0 | Autorisée |
+| warn-once | 0.1.1 | MIT | Autorisée |
+| wcwidth | 1.0.1 | MIT | Autorisée |
+| whatwg-fetch | 3.6.20 | MIT | Autorisée |
+| whatwg-url-minimum | 0.1.2 | MIT | Autorisée |
 | which | 2.0.2 | ISC | Autorisée |
 | why-is-node-running | 2.3.0 | MIT | Autorisée |
 | word-wrap | 1.2.5 | MIT | Autorisée |
-| wrap-ansi | 7.0.0, 8.1.0 | MIT | Autorisée |
+| wrap-ansi | 7.0.0, 8.1.0, 9.0.2 | MIT | Autorisée |
 | wrappy | 1.0.2 | ISC | Autorisée |
+| ws | 7.5.13, 8.22.0 | MIT | Autorisée |
+| xcode | 3.0.1 | Apache-2.0 | Autorisée |
+| xml2js | 0.6.0 | MIT | Autorisée |
+| xmlbuilder | 11.0.1, 15.1.1 | MIT | Autorisée |
 | xtend | 4.0.2 | MIT | Autorisée |
 | y18n | 5.0.8 | ISC | Autorisée |
+| yallist | 3.1.1 | ISC | Autorisée |
 | yaml | 2.9.1 | ISC | Autorisée |
-| yargs | 17.7.3 | MIT | Autorisée |
-| yargs-parser | 21.1.1 | ISC | Autorisée |
+| yargs | 17.7.3, 18.0.0 | MIT | Autorisée |
+| yargs-parser | 21.1.1, 22.0.0 | ISC | Autorisée |
 | yocto-queue | 0.1.0 | MIT | Autorisée |
 | zip-stream | 6.0.1 | MIT | Autorisée |
-| zod | 4.6.5 | MIT | Autorisée |
+| zod | 3.25.76, 4.6.5 | MIT | Autorisée |
 
 ## Outils hors npm
 
