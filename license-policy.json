@@ -27,6 +27,12 @@
       "packages": ["mdn-data"],
       "decision": "D-053",
       "reason": "chaîne mdn-data → css-tree → react-native-svg (pictogrammes et formes de l'application mobile)"
+    },
+    {
+      "license": "MIT-0",
+      "packages": ["nodemailer"],
+      "decision": "D-058",
+      "reason": "envoi SMTP des codes de vérification (§6.1, §9.2) ; dépendance directe de l'API, sans sous-dépendance"
     }
   ],
   "validations": [
@@ -79,6 +85,11 @@
       "id": "D-053",
       "date": "2026-10-02",
       "scope": "CC0-1.0 autorisée uniquement pour le paquet mdn-data (chaîne mdn-data → css-tree → react-native-svg, application mobile) ; aucune généralisation."
+    },
+    {
+      "id": "D-058",
+      "date": "2026-10-08",
+      "scope": "MIT-0 autorisée uniquement pour le paquet nodemailer (envoi SMTP des e-mails transactionnels) ; validation écrite d'Omar du 08/10/2026 ; aucune généralisation."
     }
   ],
   "nonNpmTools": [

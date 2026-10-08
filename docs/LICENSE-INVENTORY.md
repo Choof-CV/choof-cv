@@ -5,7 +5,7 @@
 
 Licences autorisées : MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, PostgreSQL, 0BSD.
 Licences autorisées pour l'outillage de développement uniquement : BlueOak-1.0.0, MPL-2.0, Unlicense, CC-BY-4.0.
-Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D-047 — chaîne argparse → js-yaml → @nestjs/swagger) ; CC0-1.0 : mdn-data (D-053 — chaîne mdn-data → css-tree → react-native-svg (pictogrammes et formes de l'application mobile)).
+Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D-047 — chaîne argparse → js-yaml → @nestjs/swagger) ; CC0-1.0 : mdn-data (D-053 — chaîne mdn-data → css-tree → react-native-svg (pictogrammes et formes de l'application mobile)) ; MIT-0 : nodemailer (D-058 — envoi SMTP des codes de vérification (§6.1, §9.2) ; dépendance directe de l'API, sans sous-dépendance).
 Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exécution, dont le sous-arbre n'est pas une dépendance d'exécution des applications, sauf paquet également atteint par un chemin d'exécution : @babel/core, @expo/cli, @expo/config, @expo/config-plugins, @expo/fingerprint, @expo/metro-config, babel-preset-expo.
 
 ## Dépendances npm (toutes, y compris développement)
@@ -563,6 +563,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | node-int64 | 0.4.0 | MIT | Autorisée |
 | node-pg-migrate | 9.0.0 | MIT | Autorisée |
 | node-releases | 2.0.57 | MIT | Autorisée |
+| nodemailer | 10.0.16 | MIT-0 | Autorisée pour ce seul paquet (exception nominative) |
 | normalize-path | 3.0.0 | MIT | Autorisée |
 | npm-package-arg | 11.0.3 | ISC | Autorisée |
 | nth-check | 2.1.1 | BSD-2-Clause | Autorisée |

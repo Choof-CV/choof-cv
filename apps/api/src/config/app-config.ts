@@ -32,6 +32,14 @@ const apiSchema = commonSchema.extend({
   MEDIA_S3_BUCKET: z.string().min(1).optional(),
   MEDIA_S3_ACCESS_KEY_FILE: z.string().min(1).optional(),
   MEDIA_S3_SECRET_KEY_FILE: z.string().min(1).optional(),
+  // Envoi des codes par e-mail (SMTP, D-058 ; fournisseur : O-006). Facultatif : sans SMTP_HOST, pilote journal
+  // en développement et envoi indisponible (503) en production. Mot de passe lu depuis un fichier.
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65_535).optional(),
+  SMTP_TLS: z.enum(["starttls", "implicit", "none"]).default("starttls"),
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASSWORD_FILE: z.string().min(1).optional(),
+  SMTP_FROM: z.string().min(1).optional(),
 });
 
 export interface DatabaseConfig {
@@ -40,6 +48,16 @@ export interface DatabaseConfig {
   database: string;
   user: string;
   password: string;
+}
+
+export interface SmtpConfig {
+  host: string;
+  port: number;
+  /** `starttls` : chiffrement obligatoire après connexion (587) ; `implicit` : TLS dès la connexion (465). */
+  tls: "starttls" | "implicit" | "none";
+  auth?: { user: string; pass: string };
+  /** Expéditeur, par ex. `Choof CV <no-reply@exemple.ma>`. */
+  from: string;
 }
 
 export interface WorkerConfig {
@@ -55,6 +73,8 @@ export interface ApiConfig extends WorkerConfig {
   /** Stockage des fichiers privés ; absent : fonctionnalités de fichiers indisponibles (503). */
   media?: S3StorageConfig;
   videoFfmpegPath?: string;
+  /** Envoi des e-mails ; absent : pilote journal (développement) ou envoi indisponible (production). */
+  smtp?: SmtpConfig;
   /** False on HTTP replicas when a dedicated worker owns background processing. */
   backgroundJobsEnabled?: boolean;
 }
@@ -98,6 +118,7 @@ export function loadApiConfig(
     throw new ConfigError("DATABASE_PASSWORD_FILE is empty (see .env.example)");
   }
   const media = loadMediaConfig(values, readSecret);
+  const smtp = loadSmtpConfig(values, readSecret);
   return {
     nodeEnv: values.NODE_ENV,
     logLevel: values.LOG_LEVEL,
@@ -122,6 +143,55 @@ export function loadApiConfig(
       password,
     },
     ...(media === undefined ? {} : { media }),
+    ...(smtp === undefined ? {} : { smtp }),
+  };
+}
+
+/** Secret lu depuis un fichier hors dépôt : jamais passé en clair dans l'environnement. */
+function readSecretFile(readSecret: (path: string) => string, name: string, path: string): string {
+  let value: string;
+  try {
+    value = readSecret(path).trim();
+  } catch {
+    throw new ConfigError(`${name} is not readable (see .env.example)`);
+  }
+  if (value === "") {
+    throw new ConfigError(`${name} is empty (see .env.example)`);
+  }
+  return value;
+}
+
+/** SMTP : tout ou rien ; en production, jamais sans chiffrement. */
+function loadSmtpConfig(
+  values: z.output<typeof apiSchema>,
+  readSecret: (path: string) => string,
+): SmtpConfig | undefined {
+  const host = values.SMTP_HOST;
+  if (host === undefined) {
+    return undefined;
+  }
+  if (values.SMTP_FROM === undefined) {
+    throw new ConfigError("SMTP_FROM is required with SMTP_HOST (see .env.example)");
+  }
+  if ((values.SMTP_USER === undefined) !== (values.SMTP_PASSWORD_FILE === undefined)) {
+    throw new ConfigError("SMTP_USER and SMTP_PASSWORD_FILE go together (see .env.example)");
+  }
+  if (values.NODE_ENV === "production" && values.SMTP_TLS === "none") {
+    throw new ConfigError("SMTP_TLS=none is refused in production (see .env.example)");
+  }
+  return {
+    host,
+    port: values.SMTP_PORT ?? (values.SMTP_TLS === "implicit" ? 465 : 587),
+    tls: values.SMTP_TLS,
+    from: values.SMTP_FROM,
+    ...(values.SMTP_USER === undefined || values.SMTP_PASSWORD_FILE === undefined
+      ? {}
+      : {
+          auth: {
+            user: values.SMTP_USER,
+            pass: readSecretFile(readSecret, "SMTP_PASSWORD_FILE", values.SMTP_PASSWORD_FILE),
+          },
+        }),
   };
 }
 
@@ -144,18 +214,7 @@ function loadMediaConfig(
       "MEDIA_S3_BUCKET, MEDIA_S3_ACCESS_KEY_FILE and MEDIA_S3_SECRET_KEY_FILE are required with MEDIA_S3_ENDPOINT (see .env.example)",
     );
   }
-  const secret = (name: string, path: string) => {
-    let value: string;
-    try {
-      value = readSecret(path).trim();
-    } catch {
-      throw new ConfigError(`${name} is not readable (see .env.example)`);
-    }
-    if (value === "") {
-      throw new ConfigError(`${name} is empty (see .env.example)`);
-    }
-    return value;
-  };
+  const secret = (name: string, path: string) => readSecretFile(readSecret, name, path);
   return {
     endpoint,
     region: values.MEDIA_S3_REGION,

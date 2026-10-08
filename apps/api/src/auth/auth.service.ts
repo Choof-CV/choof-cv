@@ -99,7 +99,7 @@ export class AuthService {
     language?: "fr" | "ar" | undefined;
     consentDocuments?: ConsentDocuments | undefined;
   }): Promise<VerificationPending> {
-    this.sender.ensureAvailable();
+    this.sender.ensureAvailable(channelOf(input.identifier));
     const passwordHash = await hashPassword(input.password);
     const code = generateVerificationCode();
 
@@ -148,7 +148,7 @@ export class AuthService {
 
   /** Nouvel envoi du code d'inscription. Réponse identique si le compte n'existe pas (pas d'énumération). */
   async resendCode(identifier: Identifier): Promise<VerificationPending> {
-    this.sender.ensureAvailable();
+    this.sender.ensureAvailable(channelOf(identifier));
     const code = generateVerificationCode();
     const sent = await this.repository.transaction(async (db) => {
       const user = await this.repository.findUser(identifier, db);
@@ -258,7 +258,7 @@ export class AuthService {
    * tous les cas (compte inconnu, non vérifié, suspendu, délai entre deux envois) : aucune énumération des comptes.
    */
   async forgotPassword(identifier: Identifier): Promise<VerificationPending> {
-    this.sender.ensureAvailable();
+    this.sender.ensureAvailable(channelOf(identifier));
     const code = generateVerificationCode();
     const sent = await this.repository.transaction(async (db) => {
       const user = await this.repository.findUser(identifier, db);
