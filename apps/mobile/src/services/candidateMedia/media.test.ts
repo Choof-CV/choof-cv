@@ -359,7 +359,7 @@ describe("sélecteurs et erreurs de l'API", () => {
     }
   });
 
-  it("toutes les clés utilisées existent dans le catalogue français (arabe : repli O-015)", () => {
+  it("toutes les clés utilisées existent dans le catalogue français", () => {
     const keys = new Set(flattenKeys(fr));
     for (const key of [
       "media.errors.permissionDenied",

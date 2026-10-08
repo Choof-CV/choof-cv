@@ -30,12 +30,17 @@ export interface RecruiterJobRow {
   remote_possible: boolean;
   requires_mobility: boolean;
   closes_at: Date | null;
+  starts_on: string | null;
+  education_level: Reference | null;
   skills: RecruiterJobView["skills"];
   languages: RecruiterJobView["languages"];
   application_counts: Partial<Record<ApplicationStatus, number>> | null;
   published_at: Date | null;
   closed_at: Date | null;
   archived_at: Date | null;
+  /** Retrait par l'administration (Lot 10, §10) : motif communiqué à l'entreprise. */
+  removed_at: Date | null;
+  removal_reason: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -52,6 +57,7 @@ const select = (
     CASE WHEN ci.id IS NULL THEN NULL ELSE json_build_object('id', ci.id, 'code', ci.code, 'labelFr', ci.label_fr,
       'labelAr', ci.label_ar, 'regionId', ci.region_id) END AS city,
     ${reference("ct")} AS contract_type, j.min_experience_years, j.remote_possible, j.requires_mobility, j.closes_at,
+    to_char(j.starts_on, 'YYYY-MM-DD') AS starts_on, ${reference("el")} AS education_level,
     COALESCE((SELECT json_agg(json_build_object('id', s.id, 'code', s.code, 'labelFr', s.label_fr,
                 'labelAr', s.label_ar, 'required', js.is_required) ORDER BY js.is_required DESC, s.label_fr, s.code)
               FROM job_offer_skills js JOIN skills s ON s.id = js.skill_id WHERE js.job_offer_id = j.id),
@@ -64,10 +70,12 @@ const select = (
     (SELECT json_object_agg(counts.status, counts.n) FROM (
        SELECT a.status, count(*)::int AS n FROM applications a WHERE a.job_offer_id = j.id GROUP BY a.status
      ) AS counts) AS application_counts,
-    j.published_at, j.closed_at, j.archived_at, j.created_at, j.updated_at${extra}
+    j.published_at, j.closed_at, j.archived_at, j.removed_at, j.removal_reason, j.created_at,
+    j.updated_at${extra}
   FROM job_offers j
     LEFT JOIN occupations o ON o.id = j.occupation_id LEFT JOIN sectors se ON se.id = j.sector_id
-    LEFT JOIN cities ci ON ci.id = j.city_id LEFT JOIN contract_types ct ON ct.id = j.contract_type_id`;
+    LEFT JOIN cities ci ON ci.id = j.city_id LEFT JOIN contract_types ct ON ct.id = j.contract_type_id
+    LEFT JOIN education_levels el ON el.id = j.education_level_id`;
 
 type Paged<Row> = Row & { cursor_at: string; cursor_id: string };
 
@@ -120,6 +128,7 @@ export class RecruiterJobsRepository {
         city_id: string | null;
         contract_type_id: string | null;
         closes_at: Date | null;
+        removed: boolean;
       }
     | undefined
   > {
@@ -129,8 +138,10 @@ export class RecruiterJobsRepository {
       city_id: string | null;
       contract_type_id: string | null;
       closes_at: Date | null;
+      removed: boolean;
     }>(
-      `SELECT status, occupation_id, city_id, contract_type_id, closes_at FROM job_offers
+      `SELECT status, occupation_id, city_id, contract_type_id, closes_at, removed_at IS NOT NULL AS removed
+       FROM job_offers
        WHERE id = $1 AND company_id = $2 FOR UPDATE`,
       [jobId, companyId],
     );
@@ -140,9 +151,10 @@ export class RecruiterJobsRepository {
   async insert(db: Queryable, companyId: string, input: JobOfferInput): Promise<string> {
     const { rows } = await db.query<{ id: string }>(
       `INSERT INTO job_offers (company_id, title, description, missions, occupation_id, sector_id, city_id,
-         contract_type_id, min_experience_years, remote_possible, requires_mobility, closes_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
-      [companyId, ...fieldValues(input)],
+         contract_type_id, min_experience_years, remote_possible, requires_mobility, closes_at, starts_on,
+         education_level_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+      [companyId, ...fieldValues(input), input.startDate ?? null, input.educationLevelId ?? null],
     );
     const id = rows[0]?.id ?? "";
     await this.replaceCriteria(db, id, input);
@@ -158,9 +170,19 @@ export class RecruiterJobsRepository {
     await db.query(
       `UPDATE job_offers SET title = $3, description = $4, missions = $5, occupation_id = $6, sector_id = $7,
          city_id = $8, contract_type_id = $9, min_experience_years = $10, remote_possible = $11,
-         requires_mobility = $12, closes_at = $13
+         requires_mobility = $12, closes_at = $13,
+         starts_on = CASE WHEN $14::boolean THEN $15::date ELSE starts_on END,
+         education_level_id = CASE WHEN $16::boolean THEN $17::uuid ELSE education_level_id END
        WHERE id = $1 AND company_id = $2`,
-      [jobId, companyId, ...fieldValues(input)],
+      [
+        jobId,
+        companyId,
+        ...fieldValues(input),
+        input.startDate !== undefined,
+        input.startDate ?? null,
+        input.educationLevelId !== undefined,
+        input.educationLevelId ?? null,
+      ],
     );
     await this.replaceCriteria(db, jobId, input);
   }
@@ -188,10 +210,10 @@ export class RecruiterJobsRepository {
   async duplicate(db: Queryable, companyId: string, jobId: string): Promise<string | undefined> {
     const { rows } = await db.query<{ id: string }>(
       `INSERT INTO job_offers (company_id, title, description, missions, occupation_id, sector_id, city_id,
-         contract_type_id, min_experience_years, remote_possible, requires_mobility)
+         contract_type_id, min_experience_years, remote_possible, requires_mobility, education_level_id)
        SELECT company_id, title, description, missions, occupation_id, sector_id, city_id, contract_type_id,
-         min_experience_years, remote_possible, requires_mobility
-       FROM job_offers WHERE id = $1 AND company_id = $2 RETURNING id`,
+         min_experience_years, remote_possible, requires_mobility, education_level_id
+       FROM job_offers WHERE id = $1 AND company_id = $2 AND removed_at IS NULL RETURNING id`,
       [jobId, companyId],
     );
     const copy = rows[0]?.id;
@@ -254,6 +276,11 @@ export class RecruiterJobsRepository {
       "contractTypeId",
       input.contractTypeId,
       "SELECT 1 FROM contract_types WHERE id = $1 AND is_active",
+    );
+    await check(
+      "educationLevelId",
+      input.educationLevelId ?? null,
+      "SELECT 1 FROM education_levels WHERE id = $1 AND is_active",
     );
     for (const [index, item] of input.skills.entries()) {
       await check(

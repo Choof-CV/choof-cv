@@ -42,6 +42,7 @@ const VIDEO_CV: VideoCv = {
   mimeType: "video/mp4",
   thumbnail: { mimeType: "image/jpeg", width: 540, height: 960 },
   refusalReason: null,
+  moderationReason: null,
   missingForPublication: ["title", "occupation", "skills"],
   processedAt: "2026-09-30T09:00:00.000Z",
   publishedAt: null,
@@ -229,6 +230,18 @@ describe("CV vidéo : règles de l'interface", () => {
       checkVideo(video({ name: "film.avi", mimeType: "video/x-msvideo" }), SETTINGS),
       "videoCv.errors.unsupportedFormat",
     );
+    for (const [width, height] of [
+      [1080, 1440],
+      [720, 1600],
+      [1080, 1921],
+    ])
+      assert.equal(checkVideo(video({ width, height }), SETTINGS), "videoCv.errors.landscape");
+    for (const [width, height] of [
+      [720, 1280],
+      [1080, 1920],
+      [1920, 1080],
+    ])
+      assert.equal(checkVideo(video({ width, height }), SETTINGS), undefined);
     // Durée inconnue ou dimensions sans rotation : l'API tranche sur le contenu réel.
     assert.equal(
       checkVideo(video({ durationMs: null, width: 1920, height: 1080 }), SETTINGS),
@@ -376,7 +389,7 @@ describe("CV vidéo : règles de l'interface", () => {
     }
   });
 
-  it("textes FR : guide en 5 points, statuts du CDC, erreurs (arabe : repli O-015)", () => {
+  it("textes FR : guide en 5 points, statuts du CDC, erreurs", () => {
     const keys = new Set(flattenKeys(fr));
     for (const step of VIDEO_GUIDE_STEPS) {
       assert.ok(keys.has(`videoCv.guide.steps.${step}.title`), step);

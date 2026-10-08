@@ -1,20 +1,24 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, type TextProps } from "react-native";
+import { I18nManager, StyleSheet, Text, type TextProps } from "react-native";
 import { colors, typography, type TypographyVariant } from "../theme/tokens.ts";
 
-type Tone = "default" | "muted" | "danger" | "success" | "inverse";
+export type TextTone =
+  "default" | "muted" | "subtle" | "primary" | "danger" | "success" | "warning" | "inverse";
 
-const toneColors: Record<Tone, string> = {
+const toneColors: Record<TextTone, string> = {
   default: colors.text,
-  muted: colors.textMuted,
-  danger: colors.danger,
+  muted: colors.textSecondary,
+  subtle: colors.textTertiary,
+  primary: colors.primary,
+  danger: colors.error,
   success: colors.success,
+  warning: colors.warning,
   inverse: colors.onPrimary,
 };
 
 export interface AppTextProps extends TextProps {
   variant?: TypographyVariant;
-  tone?: Tone;
+  tone?: TextTone;
   children: ReactNode;
 }
 
@@ -22,7 +26,12 @@ export interface AppTextProps extends TextProps {
 export function AppText({ variant = "body", tone = "default", style, ...props }: AppTextProps) {
   return (
     <Text
-      style={[styles.base, typography[variant], { color: toneColors[tone] }, style]}
+      style={[
+        styles.base,
+        typography[variant],
+        { color: toneColors[tone], textAlign: I18nManager.isRTL ? "right" : "left" },
+        style,
+      ]}
       {...props}
     />
   );

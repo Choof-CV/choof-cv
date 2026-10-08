@@ -13,6 +13,9 @@ export type VideoCvErrorKey =
   | "videoCv.errors.typeMismatch"
   | "videoCv.errors.invalidFile"
   | "videoCv.errors.thumbnailFailed"
+  | "videoCv.errors.pickerFailed"
+  | "videoCv.errors.uploadInterrupted"
+  | "videoCv.errors.unavailable"
   | "videoCv.errors.empty"
   | "videoCv.errors.profileRequired"
   | "videoCv.errors.alreadyExists"
@@ -81,15 +84,90 @@ export function describeVideoCvError(error: ApiError): VideoCvErrorView {
     case 503:
       return view("videoCv.errors.storageUnavailable");
     default:
-      return view("videoCv.errors.unexpected");
+      // API indisponible (500, 502/504 d'un relais) : un nouvel essai a du sens.
+      return view(error.status >= 500 ? "videoCv.errors.unavailable" : "videoCv.errors.unexpected");
   }
+}
+
+/**
+ * Suite possible après un envoi échoué, affichée sous le message : renvoyer la même vidéo (conservée en aperçu),
+ * la renvoyer plus tard, en choisir une autre (fichier refusé), ou se reconnecter.
+ */
+export type UploadRetry = "same" | "later" | "other" | "signIn";
+
+export interface UploadErrorView extends VideoCvErrorView {
+  retry: UploadRetry;
+  /**
+   * Issue inconnue : le serveur a pu recevoir la vidéo (coupure ou délai après l'envoi, réponse illisible, erreur
+   * 5xx, conflit d'état) ; l'écran relit le CV vidéo avant de proposer un nouvel envoi.
+   */
+  uncertain: boolean;
+}
+
+/** Clé i18n de l'indication affichée pour chaque suite possible (`videoCv.retry.*`). */
+export const UPLOAD_RETRY_HINTS = {
+  same: "videoCv.retry.same",
+  later: "videoCv.retry.later",
+  other: "videoCv.retry.other",
+  signIn: "videoCv.retry.signIn",
+} as const satisfies Record<UploadRetry, string>;
+
+/**
+ * Erreur pendant l'envoi de la vidéo : une coupure réseau ou un délai dépassé est présenté comme un envoi
+ * interrompu (l'aperçu est conservé pour réessayer) ; les autres erreurs comme pour tout appel, avec la suite
+ * possible. Un envoi ne publie jamais : la vidéo reçue est en traitement, la publication reste une action distincte.
+ */
+export function describeUploadError(error: ApiError): UploadErrorView {
+  if (error.kind === "network" || error.kind === "timeout") {
+    return {
+      key: "videoCv.errors.uploadInterrupted",
+      sessionExpired: false,
+      retry: "same",
+      uncertain: true,
+    };
+  }
+  const view = describeVideoCvError(error);
+  const result = (retry: UploadRetry, uncertain: boolean): UploadErrorView => ({
+    ...view,
+    retry,
+    uncertain,
+  });
+  if (error.kind === "parse") return result("same", true);
+  if (error.kind === "config") return result("later", false);
+  if (error.kind !== "http") return result("same", true);
+  if (error.status === 401) return result("signIn", false);
+  if (error.status === 503) return result("later", false);
+  if (error.status >= 500) return result("same", true);
+  // 404 (vidéo remplacée disparue), 409 (vidéo déjà créée, statut changé) : l'état a changé, relire.
+  if (error.status === 404 || error.status === 409) return result("other", true);
+  return result("other", false);
+}
+
+/**
+ * Après un envoi à l'issue inconnue : la vidéo est-elle bien arrivée ? Création : un CV vidéo existe désormais ;
+ * remplacement : le même CV vidéo a été modifié depuis l'envoi. Aucun statut n'est déduit : il est relu de l'API.
+ */
+export function uploadReceived(
+  before: VideoCv | null,
+  after: VideoCv | null,
+  replaceId: string | null,
+): boolean {
+  if (after === null) return false;
+  if (replaceId === null) return before === null || after.id !== before.id;
+  return (
+    before !== null &&
+    after.id === replaceId &&
+    before.id === replaceId &&
+    after.updatedAt !== before.updatedAt
+  );
 }
 
 const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/x-m4v", "application/octet-stream"];
 
 /**
  * Contrôles avant envoi, d'après le sélecteur (l'API revérifie le contenu réel) : durée dans les limites
- * réglées par l'administration, taille, type. L'orientation n'est contrôlée que par l'API : les dimensions
+ * réglées par l'administration, taille, type et proportions dans les deux sens. L'orientation finale est
+ * contrôlée par l'API : les dimensions
  * annoncées par certains sélecteurs ne tiennent pas compte de la rotation de la vidéo.
  */
 export function checkVideo(
@@ -107,6 +185,17 @@ export function checkVideo(
     if (video.durationMs > settings.maxDurationSeconds * 1000 + 1000)
       return "videoCv.errors.tooLong";
   }
+  // Selectors can expose stored dimensions before rotation; the API verifies display dimensions.
+  if (
+    video.width !== null &&
+    video.height !== null &&
+    (!Number.isInteger(video.width) ||
+      !Number.isInteger(video.height) ||
+      video.width <= 0 ||
+      video.height <= 0 ||
+      (video.width * 16 !== video.height * 9 && video.height * 16 !== video.width * 9))
+  )
+    return "videoCv.errors.landscape";
   return undefined;
 }
 

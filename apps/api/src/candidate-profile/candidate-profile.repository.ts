@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type pg from "pg";
 import { DATABASE_POOL } from "../database/database.module.js";
 import type { ProfileInput } from "./candidate-profile.schemas.js";
+import type { SearchPreferences } from "./search-preferences.schemas.js";
 
 export interface ProfileRow {
   user_id: string;
@@ -27,6 +28,39 @@ type Queryable = pg.Pool | pg.PoolClient;
 @Injectable()
 export class CandidateProfileRepository {
   constructor(@Inject(DATABASE_POOL) private readonly pool: pg.Pool) {}
+
+  async preferences(userId: string, db: Queryable = this.pool): Promise<SearchPreferences> {
+    const { rows } = await db.query<SearchPreferences>(
+      `SELECT sector_id AS "sectorId", remote_work AS "remoteWork", responsibility_level_id AS "responsibilityLevelId", education_domain_id AS "educationDomainId",
+         ARRAY(SELECT contract_type_id::text FROM candidate_contract_preferences c WHERE c.user_id = p.user_id ORDER BY 1) AS "contractTypeIds"
+       FROM candidate_search_preferences p WHERE user_id = $1`,
+      [userId],
+    );
+    return rows[0] ?? { sectorId: null, remoteWork: null, contractTypeIds: [], responsibilityLevelId: null, educationDomainId: null };
+  }
+
+  async savePreferences(db: Queryable, userId: string, input: SearchPreferences): Promise<void> {
+    await db.query(
+      "INSERT INTO candidate_search_preferences(user_id, sector_id, remote_work, responsibility_level_id, education_domain_id) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(user_id) DO UPDATE SET sector_id = EXCLUDED.sector_id, remote_work = EXCLUDED.remote_work, responsibility_level_id = EXCLUDED.responsibility_level_id, education_domain_id = EXCLUDED.education_domain_id",
+      [userId, input.sectorId, input.remoteWork, input.responsibilityLevelId, input.educationDomainId],
+    );
+    await db.query("DELETE FROM candidate_contract_preferences WHERE user_id = $1", [userId]);
+    await db.query(
+      "INSERT INTO candidate_contract_preferences(user_id, contract_type_id) SELECT $1, id FROM unnest($2::uuid[]) id",
+      [userId, input.contractTypeIds],
+    );
+  }
+
+  async invalidPreferences(db: Queryable, input: SearchPreferences): Promise<boolean> {
+    const { rows } = await db.query<{ invalid: boolean }>(
+      `SELECT ($1::uuid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM sectors WHERE id = $1 AND is_active))
+         OR EXISTS(SELECT 1 FROM unnest($2::uuid[]) AS requested(id) WHERE NOT EXISTS(SELECT 1 FROM contract_types t WHERE t.id = requested.id AND t.is_active))
+         OR ($3::uuid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM responsibility_levels WHERE id=$3 AND is_active))
+         OR ($4::uuid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM education_domains WHERE id=$4 AND is_active)) AS invalid`,
+        [input.sectorId, input.contractTypeIds, input.responsibilityLevelId, input.educationDomainId],
+    );
+    return rows[0]?.invalid ?? true;
+  }
 
   async transaction<T>(work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
     const client = await this.pool.connect();

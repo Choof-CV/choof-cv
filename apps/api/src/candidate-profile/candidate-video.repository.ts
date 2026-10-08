@@ -23,7 +23,8 @@ export interface VideoCvRow {
   thumbnail_mime: string;
   thumbnail_width: number;
   thumbnail_height: number;
-  refusal_reason: "PROCESSING_FAILED" | null;
+  refusal_reason: "PROCESSING_FAILED" | "MODERATION" | null;
+  moderation_reason: string | null;
   processing_attempts: number;
   processed_at: Date | null;
   published_at: Date | null;
@@ -58,7 +59,8 @@ const SELECT = `SELECT v.id, v.user_id, v.status, v.title,
               WHERE vs.video_cv_id = v.id), '[]'::json) AS skills,
     v.video_key, v.video_mime, v.video_size_bytes, v.duration_ms, v.width, v.height,
     v.thumbnail_key, v.thumbnail_mime, v.thumbnail_width, v.thumbnail_height,
-    v.refusal_reason, v.processing_attempts, v.processed_at, v.published_at, v.archived_at,
+    v.refusal_reason, v.moderation_reason, v.processing_attempts, v.processed_at, v.published_at,
+    v.archived_at,
     v.created_at, v.updated_at
   FROM video_cvs v LEFT JOIN occupations o ON o.id = v.occupation_id`;
 
@@ -105,13 +107,17 @@ export class CandidateVideoRepository {
     ownerUserId: string,
     id: string,
   ): Promise<
-    | (Pick<VideoCvRow, "user_id" | "status" | "title"> & { occupation_id: string | null })
+    | (Pick<VideoCvRow, "user_id" | "status" | "title" | "width" | "height"> & {
+        occupation_id: string | null;
+      })
     | undefined
   > {
     const { rows } = await db.query<
-      Pick<VideoCvRow, "user_id" | "status" | "title"> & { occupation_id: string | null }
+      Pick<VideoCvRow, "user_id" | "status" | "title" | "width" | "height"> & {
+        occupation_id: string | null;
+      }
     >(
-      "SELECT user_id, status, title, occupation_id FROM video_cvs WHERE id = $1 AND user_id = $2 FOR UPDATE",
+      "SELECT user_id, status, title, occupation_id, width, height FROM video_cvs WHERE id = $1 AND user_id = $2 FOR UPDATE",
       [id, ownerUserId],
     );
     return rows[0];
@@ -231,16 +237,25 @@ export class CandidateVideoRepository {
 
   async forProcessing(
     id: string,
-  ): Promise<{ id: string; video_key: string; processing_attempts: number } | undefined> {
+  ): Promise<{ id: string; user_id: string; video_key: string; processing_attempts: number } | undefined> {
     const { rows } = await this.pool.query<{
       id: string;
+      user_id: string;
       video_key: string;
       processing_attempts: number;
     }>(
-      "SELECT id, video_key, processing_attempts FROM video_cvs WHERE id = $1 AND status = 'PROCESSING'",
+      "SELECT id, user_id, video_key, processing_attempts FROM video_cvs WHERE id = $1 AND status = 'PROCESSING'",
       [id],
     );
     return rows[0];
+  }
+
+  async replaceProcessed(db: Queryable, userId: string, id: string, originalKey: string, media: VideoCvMedia): Promise<boolean> {
+    const locked = await db.query("SELECT id FROM video_cvs WHERE id=$1 AND user_id=$2 AND video_key=$3 AND status='PROCESSING' FOR UPDATE", [id,userId,originalKey]);
+    if (locked.rowCount !== 1) return false;
+    await this.replaceMedia(db, userId, id, media);
+    await db.query("UPDATE video_cvs SET status='DRAFT',processed_at=now(),processing_attempts=processing_attempts+1 WHERE id=$1", [id]);
+    return true;
   }
 
   /** Traitement réussi : brouillon, uniquement si la vidéo traitée est toujours celle de la ligne. */

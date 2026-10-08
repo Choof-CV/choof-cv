@@ -3,7 +3,10 @@
 import "./src/i18n/index.ts";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { RootNavigator } from "./src/navigation/RootNavigator.tsx";
+import { errorReporter, installGlobalErrorHandler } from "./src/services/errorReporting/index.ts";
 import { AppProviders } from "./src/state/AppProviders.tsx";
+
+installGlobalErrorHandler(errorReporter);
 
 export default function App() {
   return (

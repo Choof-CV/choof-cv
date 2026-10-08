@@ -18,7 +18,7 @@ export class WorkerLifecycleService implements OnApplicationBootstrap, OnApplica
 
   onApplicationBootstrap(): void {
     this.heartbeat = setInterval(() => this.logger.debug("worker heartbeat"), WORKER_HEARTBEAT_MS);
-    this.logger.log("worker ready (no job processor at LOT 03)");
+    this.logger.log("worker ready");
   }
 
   onApplicationShutdown(signal?: string): void {

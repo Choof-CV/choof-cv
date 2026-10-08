@@ -232,7 +232,7 @@ describe("invitations : règles des écrans", () => {
     });
   });
 
-  it("textes FR de chaque type, statut et erreur ; arabe : repli O-015 (aucun texte inventé)", () => {
+  it("textes FR de chaque type, statut et erreur ; catalogue AR complet", () => {
     const keys = new Set(flattenKeys(fr));
     for (const kind of INVITATION_KINDS) assert.ok(keys.has(`invitations.kinds.${kind}`), kind);
     for (const status of [...INVITATION_STATUSES, "ANSWERED"]) {
@@ -250,6 +250,6 @@ describe("invitations : règles des écrans", () => {
     ]) {
       assert.ok(keys.has(key), key);
     }
-    assert.equal("invitations" in ar, false);
+    assert.deepEqual(flattenKeys(ar.invitations), flattenKeys(fr.invitations));
   });
 });

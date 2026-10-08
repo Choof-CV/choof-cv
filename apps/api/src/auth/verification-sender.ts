@@ -10,6 +10,8 @@ export interface VerificationMessage {
   /** Destinataire masqué, utilisable dans les journaux. */
   maskedTo: string;
   code: string;
+  /** Usage du code (texte du message) ; inscription par défaut. */
+  purpose?: "REGISTRATION" | "PASSWORD_RESET";
 }
 
 /** Envoi des codes de vérification (interface interne, D-022) ; fournisseur SMS/e-mail : O-005, O-006. */
@@ -43,8 +45,9 @@ export class JournalVerificationSender implements VerificationSender {
   send(message: VerificationMessage): Promise<void> {
     this.ensureAvailable();
     this.logger.warn(
-      `[pilote journal, développement uniquement] code de vérification ${message.code} ` +
-        `pour ${message.maskedTo} (${message.channel})`,
+      `[pilote journal, développement uniquement] ${
+        message.purpose === "PASSWORD_RESET" ? "code de réinitialisation" : "code de vérification"
+      } ${message.code} ` + `pour ${message.maskedTo} (${message.channel})`,
     );
     return Promise.resolve();
   }

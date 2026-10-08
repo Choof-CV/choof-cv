@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { AppText, Button, Input, Loading } from "../../components/index.ts";
+import {
+  AppText,
+  Badge,
+  IconButton,
+  Input,
+  Loading,
+  OptionChip,
+  OptionGroup,
+} from "../../components/index.ts";
 import type { Language } from "../../i18n/languages.ts";
 import type { LabelledRef } from "../../services/candidateProfile/index.ts";
 import {
@@ -9,9 +17,9 @@ import {
   referentialsApi,
   type CityItem,
 } from "../../services/referentials/index.ts";
-import { spacing } from "../../theme/tokens.ts";
+import { colors, radius, spacing } from "../../theme/tokens.ts";
 
-/** Groupe de choix (unique ou multiple) présenté en boutons ; l'ordre suit le sens d'écriture. */
+/** Groupe de choix (unique ou multiple) présenté en options ; l'ordre suit le sens d'écriture. */
 export function ChoiceChips<T extends string>({
   options,
   selected,
@@ -24,17 +32,16 @@ export function ChoiceChips<T extends string>({
   labelOf: (value: T) => string;
 }) {
   return (
-    <View style={styles.chips}>
+    <OptionGroup>
       {options.map((option) => (
-        <Button
+        <OptionChip
           key={option}
           label={labelOf(option)}
-          variant="secondary"
           selected={selected.includes(option)}
           onPress={() => onToggle(option)}
         />
       ))}
-    </View>
+    </OptionGroup>
   );
 }
 
@@ -50,99 +57,115 @@ export function CityPicker({
   value,
   onChange,
   error,
+  browse = false,
 }: {
   token: string;
   language: Language;
   value: SelectedCity | null;
   onChange: (city: SelectedCity | null) => void;
   error?: string;
+  /** List available cities before typing, above the search field. */
+  browse?: boolean;
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CityItem[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
   const term = query.trim();
 
   useEffect(() => {
-    if (term.length < 2) {
+    setSearchFailed(false);
+    if (term.length < 2 && !browse) {
       setResults(null);
+      setSearching(false);
       return;
     }
     let cancelled = false;
     setSearching(true);
     // Petite attente : une requête par pause de saisie, pas à chaque lettre.
     const timer = setTimeout(() => {
-      void referentialsApi.cities(token, { q: term, limit: 20 }).then((result) => {
+      void referentialsApi.cities(token, { q: term.length >= 2 ? term : undefined, limit: 20 }).then((result) => {
         if (!cancelled) {
-          setResults(result.ok ? result.data.items : []);
+          setResults(result.ok ? result.data.items : null);
+          setSearchFailed(!result.ok);
           setSearching(false);
         }
       });
-    }, 300);
+    }, term.length >= 2 ? 300 : 0);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [term, token]);
+  }, [term, token, browse]);
+
+  const choices = !searching && results !== null && results.length > 0 ? (
+    <OptionGroup>
+      {results.map((city) => (
+        <OptionChip
+          key={city.id}
+          label={referentialLabel(city, language)}
+          selected={value?.id === city.id}
+          onPress={() => {
+            onChange(city);
+            setQuery("");
+          }}
+        />
+      ))}
+    </OptionGroup>
+  ) : null;
 
   return (
     <View style={styles.block}>
       <AppText variant="label">{t("profile.fields.city")}</AppText>
       {value === null ? (
-        <AppText tone="muted">{t("profile.cityNone")}</AppText>
+        <AppText variant="bodySmall" tone="muted">
+          {t("profile.cityNone")}
+        </AppText>
       ) : (
-        <View style={styles.block}>
-          <AppText>{referentialLabel(value, language)}</AppText>
-          <Button
+        <View style={styles.selected}>
+          <Badge label={referentialLabel(value, language)} tone="primary" icon="mapPin" />
+          <IconButton
+            icon="x"
+            size={36}
             label={t("profile.cityClear")}
-            variant="secondary"
             onPress={() => onChange(null)}
           />
         </View>
       )}
+      {browse ? choices : null}
       <Input
         label={t("profile.fields.citySearch")}
+        icon="search"
         value={query}
         onChangeText={setQuery}
         autoCorrect={false}
         error={error}
+        helper={term.length > 0 && term.length < 2 ? t("profile.citySearchHint") : undefined}
       />
-      {term.length > 0 && term.length < 2 ? (
-        <AppText variant="caption" tone="muted">
-          {t("profile.citySearchHint")}
-        </AppText>
-      ) : null}
+      {searchFailed ? <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText> : null}
       {searching ? <Loading label={t("profile.citySearching")} /> : null}
       {!searching && results !== null && results.length === 0 ? (
         <AppText variant="caption" tone="muted">
           {t("profile.cityNoResults")}
         </AppText>
       ) : null}
-      {!searching && results !== null
-        ? results.map((city) => (
-            <Button
-              key={city.id}
-              label={referentialLabel(city, language)}
-              variant="secondary"
-              selected={value?.id === city.id}
-              onPress={() => {
-                onChange(city);
-                setQuery("");
-              }}
-            />
-          ))
-        : null}
+      {browse ? null : choices}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-  },
   block: {
     gap: spacing.sm,
+  },
+  selected: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    alignSelf: "flex-start",
+    paddingStart: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
   },
 });

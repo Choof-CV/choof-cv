@@ -100,6 +100,11 @@ export class RecruiterDiscoveryController {
     query("maxExperienceYears", { type: "integer", minimum: 0, maximum: 50 }),
     query("immediateOnly", { type: "boolean" }),
     query(
+      "includeSeen",
+      { type: "boolean" },
+      "Inclure les profils déjà vus souvent (anti-répétition, O-051)",
+    ),
+    query(
       "availableBy",
       { type: "string", format: "date" },
       "Disponible au plus tard à cette date",
@@ -235,6 +240,59 @@ export class RecruiterDiscoveryController {
     @Param("videoCvId", ParseUUIDPipe) videoCvId: string,
   ): Promise<void> {
     await this.discovery.removeFavorite(recruiter, videoCvId);
+  }
+
+  /** « Ignorer » (§7.2, Lot 10) : le candidat sort du fil du recruteur ; idempotent (204). */
+  @Post("candidates/:videoCvId/dismiss")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: "Profil ignoré" })
+  @notFound
+  async dismiss(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Param("videoCvId", ParseUUIDPipe) videoCvId: string,
+  ): Promise<void> {
+    await this.discovery.dismiss(recruiter, videoCvId);
+  }
+
+  /** Rétablit un profil ignoré ; idempotent (204). */
+  @Delete("candidates/:videoCvId/dismiss")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: "Profil rétabli (ou non ignoré)" })
+  async undismiss(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Param("videoCvId", ParseUUIDPipe) videoCvId: string,
+  ): Promise<void> {
+    await this.discovery.undismiss(recruiter, videoCvId);
+  }
+
+  /** Vue d'un CV vidéo dans le fil (anti-répétition, O-051). */
+  @Post("candidates/:videoCvId/view")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: "Vue enregistrée" })
+  @notFound
+  async view(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Param("videoCvId", ParseUUIDPipe) videoCvId: string,
+  ): Promise<void> {
+    await this.discovery.recordView(recruiter, videoCvId);
+  }
+
+  @Get("candidate-dismissals")
+  @Header("Cache-Control", NO_STORE)
+  @apply(pageParams)
+  @ok(
+    pageSchema(z.object({ candidate: discoveryCandidateSchema, dismissedAt: z.string() })),
+    "Profils ignorés encore visibles, les plus récents d'abord",
+  )
+  @problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED : paramètre invalide ou inconnu")
+  async dismissals(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Query(new ZodValidationPipe(pageOnlyQuerySchema)) page: z.output<typeof pageOnlyQuerySchema>,
+  ): Promise<{
+    items: { candidate: DiscoveryCandidateView; dismissedAt: string }[];
+    nextCursor: string | null;
+  }> {
+    return this.discovery.dismissals(recruiter, page);
   }
 
   @Get("candidate-favorites")

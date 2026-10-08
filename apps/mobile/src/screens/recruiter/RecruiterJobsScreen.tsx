@@ -3,9 +3,22 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { AppText, Button, Card, ErrorState, Loading } from "../../components/index.ts";
+import {
+  AppText,
+  Badge,
+  Button,
+  Chip,
+  ChipRow,
+  EmptyState,
+  ErrorState,
+  Icon,
+  LargeHeader,
+  Loading,
+  type BadgeTone,
+  IconButton,
+} from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
+import { BannerStrip } from "../account/BannerStrip.tsx";
 import {
   describeRecruiterError,
   JOB_OFFER_STATUSES,
@@ -16,9 +29,7 @@ import {
   type RecruiterJob,
 } from "../../services/recruiter/index.ts";
 import { colors, radius, spacing } from "../../theme/tokens.ts";
-import { ChoiceChips } from "../candidate/ProfileFields.tsx";
 import {
-  jobStyles,
   ListFooter,
   ListStatus,
   useCandidateSession,
@@ -60,7 +71,12 @@ export function RecruiterJobsScreen({ mode }: { mode: "jobs" | "applications" })
     (cursor: string | null) => recruiterApi.jobs(token, { status: status ?? undefined, cursor }),
     [token, status],
   );
-  const { state, reload, refresh, loadMore } = usePagedList(fetchPage, keyOf, onSessionExpired);
+  const { state, reload, refresh, loadMore } = usePagedList(
+    fetchPage,
+    keyOf,
+    onSessionExpired,
+    describeRecruiterError,
+  );
 
   // Au retour sur l'écran : entreprise vérifiée à nouveau, liste rechargée seulement si une offre a changé.
   useFocusEffect(
@@ -74,88 +90,136 @@ export function RecruiterJobsScreen({ mode }: { mode: "jobs" | "applications" })
     }, [checkCompany, refresh, seen]),
   );
 
+  const title = mode === "jobs" ? t("navigation.tabs.jobs") : t("navigation.tabs.applications");
+  // Offres : création, et accès aux Speed Meetings de l'entreprise (Lot 9, §9.4).
+  const createButton =
+    mode === "jobs" && company.status === "ready" ? (
+      <View style={styles.headerActions}>
+        <IconButton
+          icon="calendar"
+          variant="tinted"
+          label={t("speedMeetings.recruiter.title")}
+          onPress={() => navigation.navigate("RecruiterSpeedMeetings")}
+        />
+        <Button
+          label={t("recruiter.jobs.createShort")}
+          size="sm"
+          icon="plus"
+          onPress={() => navigation.navigate("RecruiterJobEditor", {})}
+        />
+      </View>
+    ) : undefined;
+
   if (company.status === "loading") return <Loading fullScreen label={t("common.loading")} />;
-  if (company.status === "error") {
+  if (company.status === "error" || company.status === "none") {
     return (
-      <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
-        <View style={jobStyles.list}>
-          <ErrorState
-            title={t(company.key)}
-            retryLabel={t("common.retry")}
-            onRetry={() => void checkCompany()}
-          />
+      <View style={styles.screen}>
+        <LargeHeader title={title} />
+        <View style={styles.pad}>
+          {company.status === "error" ? (
+            <ErrorState
+              title={t(company.key)}
+              retryLabel={t("common.retry")}
+              onRetry={() => void checkCompany()}
+            />
+          ) : (
+            <EmptyState
+              icon="building"
+              title={t("recruiter.company.createTitle")}
+              message={t("recruiter.jobs.companyFirst")}
+              actionLabel={t("recruiter.jobs.toCompany")}
+              onAction={() => navigation.navigate("Recruiter", { screen: "Profile" })}
+            />
+          )}
         </View>
-      </SafeAreaView>
-    );
-  }
-  if (company.status === "none") {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
-        <View style={jobStyles.list}>
-          <Card title={t("recruiter.company.createTitle")}>
-            <AppText>{t("recruiter.jobs.companyFirst")}</AppText>
-          </Card>
-        </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   const header = (
-    <View style={jobStyles.header}>
-      <AppText variant="caption" tone="muted">
-        {mode === "jobs" ? t("recruiter.jobs.hint") : t("recruiter.applications.hint")}
-      </AppText>
-      {mode === "jobs" ? (
-        <Button
-          label={t("recruiter.jobs.create")}
-          onPress={() => navigation.navigate("RecruiterJobEditor", {})}
+    <View style={styles.header}>
+      <LargeHeader
+        title={title}
+        eyebrow={mode === "jobs" ? undefined : t("recruiter.applications.hint")}
+        right={createButton}
+      />
+      {mode === "jobs" ? <BannerStrip /> : null}
+      <ChipRow>
+        {(["", ...JOB_OFFER_STATUSES] as const).map((value) => (
+          <Chip
+            key={value === "" ? "all" : value}
+            label={value === "" ? t("recruiter.jobs.all") : t(`recruiter.jobs.status.${value}`)}
+            active={(status ?? "") === value}
+            onPress={() => setStatus(value === "" ? null : value)}
+          />
+        ))}
+      </ChipRow>
+      <View style={styles.pad}>
+        <ListStatus
+          state={state}
+          loadingLabel={t("recruiter.jobs.loading")}
+          emptyLabel={t("recruiter.jobs.empty")}
+          emptyIcon="briefcase"
+          emptyActionLabel={mode === "jobs" ? t("recruiter.jobs.create") : undefined}
+          onEmptyAction={
+            mode === "jobs" ? () => navigation.navigate("RecruiterJobEditor", {}) : undefined
+          }
+          onRetry={() => void reload()}
         />
-      ) : null}
-      <ChoiceChips
-        options={["", ...JOB_OFFER_STATUSES]}
-        selected={[status ?? ""]}
-        onToggle={(value) => setStatus(value === "" ? null : value)}
-        labelOf={(value) =>
-          value === "" ? t("recruiter.jobs.all") : t(`recruiter.jobs.status.${value}`)
-        }
-      />
-      <ListStatus
-        state={state}
-        loadingLabel={t("recruiter.jobs.loading")}
-        emptyLabel={t("recruiter.jobs.empty")}
-        onRetry={() => void reload()}
-      />
+      </View>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
+    <View style={styles.screen}>
       <FlatList
         data={state.status === "ready" ? state.page.items : []}
         keyExtractor={keyOf}
         renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={item.title}
-            onPress={() =>
-              mode === "jobs"
-                ? navigation.navigate("RecruiterJobDetail", { jobId: item.id })
-                : navigation.navigate("ReceivedApplications", { jobId: item.id, title: item.title })
-            }
-            style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-          >
-            <AppText variant="subtitle">{item.title}</AppText>
-            <AppText variant="label" tone={item.open ? "success" : "muted"}>
-              {t(`recruiter.jobs.status.${item.status}`)}
-              {item.status === "PUBLISHED" && !item.open ? ` · ${t("recruiter.jobs.expired")}` : ""}
-            </AppText>
-            <AppText variant="caption" tone="muted">
-              {t("recruiter.jobs.applicationsCount", {
-                total: item.applications.total,
-                unread: item.applications.byStatus.SENT,
-              })}
-            </AppText>
-          </Pressable>
+          <View style={styles.item}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+              onPress={() =>
+                mode === "jobs"
+                  ? navigation.navigate("RecruiterJobDetail", { jobId: item.id })
+                  : navigation.navigate("ReceivedApplications", {
+                      jobId: item.id,
+                      title: item.title,
+                    })
+              }
+              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+            >
+              <View style={styles.cardTop}>
+                <AppText variant="h3" style={styles.flex}>
+                  {item.title}
+                </AppText>
+                <Icon name="chevronRight" size={20} color={colors.textTertiary} flipRtl />
+              </View>
+              <View style={styles.cardMeta}>
+                <Badge
+                  label={`${t(`recruiter.jobs.status.${item.status}`)}${
+                    item.status === "PUBLISHED" && !item.open
+                      ? ` · ${t("recruiter.jobs.expired")}`
+                      : ""
+                  }`}
+                  tone={JOB_STATUS_TONES[item.status]}
+                />
+                <View style={styles.count}>
+                  <Icon name="inbox" size={16} color={colors.textSecondary} />
+                  <AppText variant="caption" tone="muted" style={styles.countText}>
+                    {t("recruiter.jobs.applicationsShort", { total: item.applications.total })}
+                  </AppText>
+                </View>
+                {item.applications.byStatus.SENT > 0 ? (
+                  <Badge
+                    label={t("recruiter.jobs.newCount", { count: item.applications.byStatus.SENT })}
+                    tone="primary"
+                  />
+                ) : null}
+              </View>
+            </Pressable>
+          </View>
         )}
         ListHeaderComponent={header}
         ListFooterComponent={<ListFooter state={state} onRetry={() => void loadMore()} />}
@@ -168,16 +232,44 @@ export function RecruiterJobsScreen({ mode }: { mode: "jobs" | "applications" })
             tintColor={colors.primary}
           />
         }
-        contentContainerStyle={jobStyles.list}
+        contentContainerStyle={styles.content}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
+/** Teinte du badge de chaque statut d'offre. */
+const JOB_STATUS_TONES = {
+  DRAFT: "neutral",
+  PUBLISHED: "success",
+  PAUSED: "warning",
+  CLOSED: "neutral",
+  ARCHIVED: "neutral",
+} as const satisfies Record<JobOfferStatus, BadgeTone>;
+
 const styles = StyleSheet.create({
-  safeArea: {
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  screen: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  content: {
+    paddingBottom: spacing.lg,
+  },
+  header: {
+    paddingBottom: spacing.ms,
+    gap: spacing.ms,
+  },
+  pad: {
+    paddingHorizontal: spacing.ml,
+  },
+  item: {
+    paddingHorizontal: spacing.ml,
+    paddingBottom: spacing.ms,
   },
   card: {
     backgroundColor: colors.surface,
@@ -185,9 +277,31 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.md,
     padding: spacing.md,
-    gap: spacing.xs,
+    gap: spacing.ms,
   },
   pressed: {
-    opacity: 0.7,
+    backgroundColor: colors.background,
+  },
+  cardTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+  },
+  flex: {
+    flex: 1,
+  },
+  cardMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  count: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  countText: {
+    fontSize: 13,
   },
 });

@@ -1,18 +1,39 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, StyleSheet, View } from "react-native";
-import { AppText, Button, Card, ErrorState, Loading, Screen } from "../../../components/index.ts";
+import { StyleSheet, View } from "react-native";
+import {
+  AppText,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  Icon,
+  IconButton,
+  Loading,
+  Screen,
+  Tag,
+  TagList,
+  type IconName,
+} from "../../../components/index.ts";
 import type { RootStackParamList } from "../../../navigation/types.ts";
-import { type DiscoveryCandidateDetail, discoveryApi } from "../../../services/discovery/index.ts";
+import {
+  type DiscoveryCandidateDetail,
+  discoveryApi,
+  rememberFavorite,
+} from "../../../services/discovery/index.ts";
 import {
   describeRecruiterError,
   type RecruiterErrorKey,
 } from "../../../services/recruiter/index.ts";
 import { referentialLabel } from "../../../services/referentials/index.ts";
 import { formatDuration } from "../../../services/videoCv/index.ts";
+import { ReportSheet } from "../../messaging/MessagingParts.tsx";
+import { InviteToSpeedMeeting } from "../../speedMeetings/InviteToSpeedMeeting.tsx";
 import { useLanguage } from "../../../state/LanguageProvider.tsx";
-import { Fact, jobStyles, useCandidateSession } from "../../candidate/jobs/JobParts.tsx";
+import { colors, spacing } from "../../../theme/tokens.ts";
+import { FactChip, useCandidateSession } from "../../candidate/jobs/JobParts.tsx";
 import { VideoPlayer } from "../../candidate/video/VideoCvParts.tsx";
 import { candidateAvailability, candidateExperience } from "./CandidateParts.tsx";
 
@@ -34,6 +55,23 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<RecruiterErrorKey | null>(null);
+  const [reporting, setReporting] = useState(false);
+
+  // Signalement du CV vidéo (§7.2 « signaler », §10) : enregistré par l'API avec une preuve figée.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight:
+        load.status === "ready"
+          ? () => (
+              <IconButton
+                icon="flag"
+                label={t("messaging.report.profile")}
+                onPress={() => setReporting(true)}
+              />
+            )
+          : undefined,
+    });
+  }, [navigation, load.status, t]);
 
   const fail = useCallback(
     (apiError: Parameters<typeof describeRecruiterError>[0]) => {
@@ -59,6 +97,19 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
   }, [fetchCandidate]);
 
   if (load.status === "loading") return <Loading fullScreen label={t("common.loading")} />;
+  if (load.status === "error" && load.key === "recruiter.errors.notFound") {
+    // Profil masqué, vidéo archivée ou supprimée depuis le chargement du fil : l'API ne le montre plus.
+    return (
+      <Screen>
+        <ErrorState
+          title={t("discovery.profileUnavailable")}
+          message={t("discovery.profileUnavailableHint")}
+          retryLabel={t("discovery.backToFeed")}
+          onRetry={() => navigation.goBack()}
+        />
+      </Screen>
+    );
+  }
   if (load.status === "error") {
     return (
       <Screen>
@@ -84,43 +135,77 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
       setError(fail(result.error));
       return;
     }
+    rememberFavorite(item.id, !item.isFavorite);
     setLoad({ status: "ready", candidate: { ...item, isFavorite: !item.isFavorite } });
   };
 
   const videoUrl = discoveryApi.mediaUrl(item.id, "video");
   const photoUrl = discoveryApi.mediaUrl(item.id, "photo");
   const label = (ref: { labelFr: string; labelAr: string }) => referentialLabel(ref, language);
+  const name = `${candidate.firstName} ${candidate.lastName}`;
+  const availability = candidateAvailability(t, candidate.availability, candidate.availableFrom);
+  const skills = [...item.video.skills, ...candidate.skills].filter(
+    (skill, index, all) => all.findIndex((other) => other.id === skill.id) === index,
+  );
+  const notSpecified = t("jobs.detail.notSpecified");
 
   return (
-    <Screen>
-      <Card title={`${candidate.firstName} ${candidate.lastName}`}>
-        {candidate.hasPhoto && photoUrl !== null ? (
-          <Image
-            source={{ uri: photoUrl, headers: { Authorization: `Bearer ${token}` } }}
-            style={styles.photo}
-            accessibilityLabel={t("recruiter.application.photo")}
-          />
-        ) : null}
-        {candidate.headline === null ? null : (
-          <AppText variant="label">{candidate.headline}</AppText>
-        )}
-        <View style={jobStyles.actions}>
+    <Screen
+      footer={
+        <>
           <Button
-            label={item.isFavorite ? t("discovery.saved") : t("discovery.save")}
-            variant="secondary"
+            label={item.isFavorite ? t("discovery.savedShort") : t("discovery.saveShort")}
+            size="md"
+            icon="bookmark"
             selected={item.isFavorite}
             loading={busy}
             onPress={() => void toggleFavorite()}
           />
           <Button
             label={t("invitations.invite.action")}
-            onPress={() =>
-              navigation.navigate("InviteToApply", {
-                videoCvId: item.id,
-                name: `${candidate.firstName} ${candidate.lastName}`,
-              })
-            }
+            icon="send"
+            style={styles.flex}
+            onPress={() => navigation.navigate("InviteToApply", { videoCvId: item.id, name })}
           />
+        </>
+      }
+    >
+      <Card style={styles.hero}>
+        <Avatar
+          name={name}
+          size={88}
+          source={
+            candidate.hasPhoto && photoUrl !== null
+              ? { uri: photoUrl, headers: { Authorization: `Bearer ${token}` } }
+              : undefined
+          }
+        />
+        <AppText variant="h2" style={styles.center}>
+          {name}
+        </AppText>
+        <AppText style={[styles.center, styles.strong]}>
+          {item.video.occupation === null
+            ? (candidate.headline ?? item.video.title)
+            : label(item.video.occupation)}
+        </AppText>
+        <View style={styles.meta}>
+          {candidate.city === null ? null : (
+            <FactChip icon="mapPin" label={label(candidate.city)} />
+          )}
+          <FactChip icon="briefcase" label={candidateExperience(t, candidate.experienceYears)} />
+        </View>
+        {availability === null ? null : (
+          <Badge
+            label={availability}
+            tone={candidate.availability === "IMMEDIATE" ? "accent" : "neutral"}
+            style={styles.selfCenter}
+          />
+        )}
+        <View style={styles.private}>
+          <Icon name="lock" size={14} color={colors.textSecondary} />
+          <AppText variant="caption" tone="muted">
+            {t("discovery.noContact")}
+          </AppText>
         </View>
         {error === null ? null : (
           <AppText tone="danger" accessibilityRole="alert">
@@ -129,107 +214,202 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
         )}
       </Card>
 
-      <Card title={t("discovery.video")}>
-        <AppText>{`${item.video.title} (${formatDuration(item.video.durationMs)})`}</AppText>
+      <Card title={t("discovery.video")} icon="video">
         {videoUrl === null ? null : <VideoPlayer uri={videoUrl} token={token} />}
+        <View>
+          <AppText variant="label">{item.video.title}</AppText>
+          <AppText variant="caption" tone="muted">
+            {formatDuration(item.video.durationMs)}
+          </AppText>
+        </View>
       </Card>
 
-      <Card>
-        <Fact
-          label={t("jobs.detail.occupation")}
-          value={
-            item.video.occupation === null
-              ? t("jobs.detail.notSpecified")
-              : label(item.video.occupation)
-          }
-        />
-        <Fact
-          label={t("jobs.detail.location")}
-          value={candidate.city === null ? t("jobs.detail.notSpecified") : label(candidate.city)}
-        />
-        {candidate.mobilityRegions.length === 0 ? null : (
-          <Fact
+      <Card padded={false}>
+        <View style={styles.grid}>
+          <Cell
+            icon="globe"
             label={t("profile.fields.mobility")}
-            value={candidate.mobilityRegions.map(label).join(", ")}
+            value={
+              candidate.mobilityRegions.length === 0
+                ? notSpecified
+                : candidate.mobilityRegions.map(label).join(", ")
+            }
           />
-        )}
-        <Fact
-          label={t("profile.sections.availability")}
-          value={
-            candidateAvailability(t, candidate.availability, candidate.availableFrom) ??
-            t("jobs.detail.notSpecified")
-          }
-        />
-        <Fact
-          label={t("jobs.detail.experience")}
-          value={candidateExperience(t, candidate.experienceYears)}
-        />
-        {candidate.workTypes.length === 0 ? null : (
-          <Fact
+          <Cell
+            icon="clock"
             label={t("profile.fields.workTypes")}
-            value={candidate.workTypes.map((type) => t(`profile.workTypes.${type}`)).join(", ")}
+            value={
+              candidate.workTypes.length === 0
+                ? notSpecified
+                : candidate.workTypes.map((type) => t(`profile.workTypes.${type}`)).join(", ")
+            }
           />
-        )}
-        <Fact
-          label={t("jobs.detail.skills")}
-          value={
-            [...item.video.skills, ...candidate.skills]
-              .filter(
-                (skill, index, all) => all.findIndex((other) => other.id === skill.id) === index,
-              )
-              .map(label)
-              .join(", ") || t("jobs.detail.notSpecified")
-          }
-        />
-        <Fact
-          label={t("jobs.detail.languages")}
-          value={
-            candidate.languages
-              .map(
-                (entry) =>
-                  `${label(entry.language)} (${t(`sections.languages.levels.${entry.level}`)})`,
-              )
-              .join(", ") || t("jobs.detail.notSpecified")
-          }
-        />
+          <Cell
+            icon="languages"
+            label={t("jobs.detail.languages")}
+            value={
+              candidate.languages.length === 0
+                ? notSpecified
+                : candidate.languages
+                    .map(
+                      (entry) =>
+                        `${label(entry.language)} (${t(`sections.languages.levels.${entry.level}`)})`,
+                    )
+                    .join(", ")
+            }
+          />
+          <Cell
+            icon="calendar"
+            label={t("profile.sections.availability")}
+            value={availability ?? notSpecified}
+          />
+        </View>
       </Card>
 
-      <Card title={t("sections.experiences.title")}>
+      <View style={styles.section}>
+        <AppText variant="h3" accessibilityRole="header">
+          {t("jobs.detail.skills")}
+        </AppText>
+        {skills.length === 0 ? (
+          <AppText tone="muted">{notSpecified}</AppText>
+        ) : (
+          <TagList>
+            {skills.map((skill) => (
+              <Tag key={skill.id} label={label(skill)} />
+            ))}
+          </TagList>
+        )}
+      </View>
+
+      <Card title={t("sections.experiences.title")} icon="briefcase">
         {item.experiences.length === 0 ? (
-          <AppText tone="muted">{t("jobs.detail.notSpecified")}</AppText>
+          <AppText tone="muted">{notSpecified}</AppText>
         ) : (
           item.experiences.map((experience, index) => (
-            <AppText key={`e-${String(index)}`}>
-              {`${experience.jobTitle}${experience.companyName === null ? "" : ` — ${experience.companyName}`} (${experience.startMonth} → ${experience.isCurrent ? t("recruiter.application.now") : (experience.endMonth ?? "")})`}
-            </AppText>
+            <View
+              key={`e-${String(index)}`}
+              style={[styles.entry, index > 0 && styles.entryBorder]}
+            >
+              <AppText variant="label">{experience.jobTitle}</AppText>
+              <AppText variant="caption" tone="muted">
+                {[
+                  experience.companyName,
+                  `${experience.startMonth} → ${experience.isCurrent ? t("recruiter.application.now") : (experience.endMonth ?? "")}`,
+                ]
+                  .filter((part): part is string => part !== null)
+                  .join(" · ")}
+              </AppText>
+              {experience.description === null ? null : (
+                <AppText variant="bodySmall">{experience.description}</AppText>
+              )}
+            </View>
           ))
         )}
       </Card>
-      <Card title={t("sections.educations.title")}>
+      <Card title={t("sections.educations.title")} icon="grad">
         {item.educations.length === 0 ? (
-          <AppText tone="muted">{t("jobs.detail.notSpecified")}</AppText>
+          <AppText tone="muted">{notSpecified}</AppText>
         ) : (
           item.educations.map((education, index) => (
-            <AppText key={`f-${String(index)}`}>
-              {[
-                education.title,
-                education.institution,
-                education.educationLevel === null ? null : label(education.educationLevel),
-              ]
-                .filter((part): part is string => part !== null)
-                .join(" — ")}
-            </AppText>
+            <View
+              key={`f-${String(index)}`}
+              style={[styles.entry, index > 0 && styles.entryBorder]}
+            >
+              <AppText variant="label">{education.title}</AppText>
+              <AppText variant="caption" tone="muted">
+                {[
+                  education.institution,
+                  education.educationLevel === null ? null : label(education.educationLevel),
+                ]
+                  .filter((part): part is string => part !== null)
+                  .join(" · ")}
+              </AppText>
+            </View>
           ))
         )}
       </Card>
+      <InviteToSpeedMeeting videoCvId={item.id} />
+      <ReportSheet
+        visible={reporting}
+        onClose={() => setReporting(false)}
+        target={{ type: "VIDEO_CV", id: item.id }}
+      />
     </Screen>
   );
 }
 
+function Cell({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+  return (
+    <View style={styles.cell}>
+      <View style={styles.cellLabel}>
+        <Icon name={icon} size={14} color={colors.textSecondary} />
+        <AppText variant="caption" tone="muted">
+          {label}
+        </AppText>
+      </View>
+      <AppText variant="bodySmall" style={styles.strong}>
+        {value}
+      </AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  photo: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+  flex: {
+    flex: 1,
+  },
+  hero: {
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+  },
+  center: {
+    textAlign: "center",
+  },
+  strong: {
+    fontWeight: "600",
+  },
+  selfCenter: {
+    alignSelf: "center",
+  },
+  meta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    columnGap: 14,
+    rowGap: 4,
+  },
+  private: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: spacing.xs,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  cell: {
+    width: "50%",
+    gap: spacing.xs,
+    padding: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  cellLabel: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  section: {
+    gap: spacing.ms,
+  },
+  entry: {
+    gap: 2,
+    paddingVertical: spacing.sm,
+  },
+  entryBorder: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
 });

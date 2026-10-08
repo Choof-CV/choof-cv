@@ -307,6 +307,47 @@ describe("CV vidéo du candidat (API + PostgreSQL + S3, Testcontainers)", () => 
   describe("création, traitement, métadonnées, publication", () => {
     let id = "";
 
+    it("failed initial storage upload cannot create or publish a video", async () => {
+      store().failPut = true;
+      try {
+        await upload("alice", "post", "video-cvs", valid()).expect(503);
+        const list = await api("alice", "get", "video-cvs").expect(200);
+        expect(list.body.items).toEqual([]);
+        const result = await sql().query<{ count: string }>(
+          "SELECT count(*)::text AS count FROM video_cvs WHERE user_id = $1",
+          [accounts.alice.userId],
+        );
+        expect(result.rows[0]?.count).toBe("0");
+        await api("alice", "post", `video-cvs/${UNKNOWN}/publish`).expect(404);
+        expect(await queue()).toEqual([]);
+      } finally {
+        store().failPut = false;
+      }
+    });
+
+    it("portrait non 9:16 refusé avant stockage et création de ligne", async () => {
+      const before = (
+        await sql().query("SELECT count(*)::int AS count FROM video_cvs WHERE user_id = $1", [
+          accounts.alice.userId,
+        ])
+      ).rows;
+      const result = await upload(
+        "alice",
+        "post",
+        "video-cvs",
+        valid({ width: 1080, height: 1440 }),
+      ).expect(422);
+      expect(result.body.errors).toContainEqual({ path: "video", code: "orientation" });
+      expect(
+        (
+          await sql().query("SELECT count(*)::int AS count FROM video_cvs WHERE user_id = $1", [
+            accounts.alice.userId,
+          ])
+        ).rows,
+      ).toEqual(before);
+      expect(await queue()).toEqual([]);
+    });
+
     it("envoi : 201 en traitement (PROCESSING), vidéo et miniature en stockage privé", async () => {
       processor?.pause();
       const created = await upload("alice", "post", "video-cvs", {
@@ -383,6 +424,10 @@ describe("CV vidéo du candidat (API + PostgreSQL + S3, Testcontainers)", () => 
         { path: "skillIds", code: "required" },
       ]);
       await complete("alice", id);
+      await sql().query("UPDATE video_cvs SET width = 1080, height = 1440 WHERE id = $1", [id]);
+      const wrongAspect = await api("alice", "post", `video-cvs/${id}/publish`).expect(409);
+      expect(errorsOf(wrongAspect)).toEqual([{ path: "video", code: "orientation" }]);
+      await sql().query("UPDATE video_cvs SET width = 1080, height = 1920 WHERE id = $1", [id]);
       const published = await api("alice", "post", `video-cvs/${id}/publish`).expect(200);
       expect(published.body.videoCv).toMatchObject({
         status: "PUBLISHED",
@@ -795,7 +840,18 @@ describe("CV vidéo du candidat (API + PostgreSQL + S3, Testcontainers)", () => 
       );
       expect(post?.security).toEqual([{ bearer: [] }]);
       const videoRoutes = Object.keys(document.paths).filter((path) => path.includes("video-cv"));
-      expect(videoRoutes.every((path) => path.startsWith("/v1/candidate/"))).toBe(true);
+      // Aucune route publique : espace du candidat, ou modération (Lot 3.K, réservée à l'administration).
+      expect(
+        videoRoutes.every(
+          (path) => path.startsWith("/v1/candidate/") || path.startsWith("/v1/admin/video-cvs"),
+        ),
+      ).toBe(true);
+      for (const path of videoRoutes.filter((path) => path.startsWith("/v1/admin/"))) {
+        for (const operation of Object.values(document.paths[path] ?? {})) {
+          expect(operation.security).toEqual([{ bearer: [] }]);
+          expect(Object.keys(operation.responses)).toEqual(expect.arrayContaining(["401", "403"]));
+        }
+      }
       expect(
         document.paths["/v1/candidate/video-cvs/{id}/video"]?.["get"]?.responses,
       ).toHaveProperty("206");

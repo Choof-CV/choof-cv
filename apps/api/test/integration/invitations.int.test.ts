@@ -195,6 +195,8 @@ describe("invitations recruteur → candidat (API + PostgreSQL + S3)", () => {
       database: connectionConfig(postgres),
     });
     db = await connect(postgres);
+    // Synthetic fixture limit only; no default business/production limit is selected.
+    await db.query("UPDATE recruiter_settings SET unverified_max_open_offers = 100 WHERE id");
     storage = new ObservedStorage(new S3MediaStorage(s3.config));
     app = await createTestApp({
       config: testConfig({

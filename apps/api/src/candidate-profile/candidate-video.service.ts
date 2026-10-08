@@ -1,3 +1,5 @@
+import { APP_CONFIG, type ApiConfig } from "../config/app-config.js";
+import { redactText } from "../common/errors/redaction.js";
 import { createHash, randomUUID } from "node:crypto";
 import {
   HttpStatus,
@@ -8,6 +10,7 @@ import {
   type OnApplicationShutdown,
 } from "@nestjs/common";
 import { type CandidateIdentity, ownedByCandidate } from "../auth/candidate-ownership.js";
+import { reportError } from "../common/errors/error-reporter.js";
 import { ErrorCode, type ValidationIssue } from "../common/errors/problem-details.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
 import {
@@ -72,6 +75,8 @@ function view(row: VideoCvRow): VideoCvView {
       height: row.thumbnail_height,
     },
     refusalReason: row.refusal_reason,
+    // Motif d'un refus par la modération (Lot 3.K), communiqué au candidat.
+    moderationReason: row.moderation_reason,
     missingForPublication: missingForPublication(row),
     processedAt: row.processed_at?.toISOString() ?? null,
     publishedAt: row.published_at?.toISOString() ?? null,
@@ -95,6 +100,7 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
   private sweeper: NodeJS.Timeout | undefined;
 
   constructor(
+    @Inject(APP_CONFIG) private readonly config: ApiConfig,
     @Inject(CandidateProfileRepository) private readonly profiles: CandidateProfileRepository,
     @Inject(CandidateSectionsRepository) private readonly sections: CandidateSectionsRepository,
     @Inject(CandidateMediaRepository) private readonly mediaRepository: CandidateMediaRepository,
@@ -106,10 +112,10 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
 
   /** Reprise des traitements interrompus, puis vérification périodique (échecs transitoires). */
   onApplicationBootstrap(): void {
-    if (this.processor === null) return;
+    if (this.processor === null || this.config.backgroundJobsEnabled === false) return;
     const sweep = () => {
       void this.processPending().catch((error: unknown) => {
-        this.logger.error(`reprise des traitements impossible (${String(error)})`);
+        reportError(error, { source: "worker:video", step: "sweep" });
       });
     };
     this.sweeper = setInterval(sweep, PROCESSING_RETRY_SECONDS * 1000);
@@ -245,6 +251,8 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
         ownerOf,
       );
       requireStatus(locked.status, ["DRAFT"]);
+      if (locked.width * 16 !== locked.height * 9)
+        throw conflict([{ path: "video", code: "orientation" }]);
       const missing = [
         ...(locked.title === null ? [{ path: "title", code: "required" }] : []),
         ...(locked.occupation_id === null ? [{ path: "occupationId", code: "required" }] : []),
@@ -332,10 +340,10 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
 
   /** Lance le traitement sans attendre (la réponse HTTP renvoie le statut « en traitement »). */
   schedule(id: string): void {
-    if (this.processor === null || this.running.has(id)) return;
+    if (this.processor === null || this.config.backgroundJobsEnabled === false || this.running.has(id)) return;
     const run = this.process(id)
       .catch((error: unknown) => {
-        this.logger.error(`traitement vidéo interrompu (${String(error)})`);
+        reportError(error, { source: "worker:video", step: "process" });
       })
       .finally(() => this.running.delete(id));
     this.running.set(id, run);
@@ -353,16 +361,28 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
     if (row === undefined) return; // supprimée, remplacée ou déjà traitée
     try {
       const processed = await this.processor.process({ videoKey: row.video_key });
-      await this.videos.markProcessed(id, row.video_key, processed);
+      if (processed.media === undefined) {
+        await this.videos.markProcessed(id, row.video_key, processed);
+      } else {
+        const generated = processed.media;
+        await this.store(this.requireStorage(), { video: generated.video, thumbnail: generated.thumbnail,
+          info: { videoMime: "video/mp4", durationMs: processed.durationMs, width: processed.width, height: processed.height,
+            thumbnailMime: "image/jpeg", thumbnailWidth: generated.thumbnailWidth, thumbnailHeight: generated.thumbnailHeight } },
+          async (db, media) => {
+            if (!(await this.videos.replaceProcessed(db, row.user_id, id, row.video_key, media))) throw new Error("traitement devenu obsolète");
+          });
+        await this.media.purgeReleased();
+      }
     } catch (error) {
-      const transient = error instanceof VideoProcessingError && error.transient;
+      const transient = (error instanceof VideoProcessingError && error.transient) ||
+        (error instanceof ProblemException && error.getStatus() === HttpStatus.SERVICE_UNAVAILABLE);
       if (transient && row.processing_attempts + 1 < MAX_PROCESSING_ATTEMPTS) {
-        this.logger.warn(`traitement vidéo reporté (${error.message})`);
+        this.logger.warn(`traitement vidéo reporté (${error instanceof Error ? redactText(error.message) : "stockage indisponible"})`);
         await this.videos.recordAttempt(id, row.video_key);
         return;
       }
       this.logger.warn(
-        `traitement vidéo en échec (${error instanceof Error ? error.message : "erreur"})`,
+        `traitement vidéo en échec (${error instanceof Error ? redactText(error.message) : "erreur"})`,
       );
       await this.videos.markRefused(id, row.video_key);
     }
@@ -447,7 +467,7 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
     } catch (error) {
       for (const key of keys) await this.media.discard(key);
       this.logger.error(
-        `stockage indisponible (${error instanceof Error ? error.message : "erreur"})`,
+        `stockage indisponible (${error instanceof Error ? redactText(error.message) : "erreur"})`,
       );
       throw storageUnavailable();
     }
@@ -489,7 +509,7 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
       return await work();
     } catch (error) {
       this.logger.error(
-        `stockage indisponible (${error instanceof Error ? error.message : "erreur"})`,
+        `stockage indisponible (${error instanceof Error ? redactText(error.message) : "erreur"})`,
       );
       throw storageUnavailable();
     }

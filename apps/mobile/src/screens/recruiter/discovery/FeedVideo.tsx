@@ -1,39 +1,72 @@
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { AppText, Loading } from "../../../components/index.ts";
+import { AppText, Button, Icon, Loading } from "../../../components/index.ts";
 import { colors, spacing } from "../../../theme/tokens.ts";
 
 /**
- * Vidéo verticale plein écran du fil recruteur, lue avec la session. `state` : « play » (à l'écran, lecture),
- * « preload » (suivante : chargée, en pause), « idle » (aucun chargement).
+ * Vidéo verticale plein écran du fil recruteur, lue avec la session. `state` : « play » (à l'écran), « preload »
+ * (suivante : chargée, en pause), « idle » (aucun chargement). Pause et son pilotés par le fil (§7.2
+ * « lecture, pause, son ») ; la progression de la vidéo à l'écran est remontée au fil.
  */
 export function FeedVideo({
   uri,
   token,
   state,
+  paused,
+  muted,
   label,
+  onProgress,
 }: {
   uri: string;
   token: string;
   state: "play" | "preload" | "idle";
+  paused: boolean;
+  muted: boolean;
   label: string;
+  /** Position et durée (secondes) de la vidéo à l'écran. */
+  onProgress?: (currentTime: number, duration: number) => void;
 }) {
   const { t } = useTranslation();
-  const player = useVideoPlayer(
-    state === "idle" ? null : { uri, headers: { Authorization: `Bearer ${token}` } },
-    (instance) => {
-      instance.loop = true;
-    },
-  );
+  const retrying = useRef(false);
+  const retryGeneration = useRef(0);
+  const [retryFailed, setRetryFailed] = useState(false);
+  const source = state === "idle" ? null : { uri, headers: { Authorization: `Bearer ${token}` } };
+  const player = useVideoPlayer(source, (instance) => {
+    instance.loop = true;
+    instance.timeUpdateEventInterval = 0.25;
+  });
   const { status } = useEvent(player, "statusChange", { status: player.status });
 
   useEffect(() => {
-    if (state === "play") player.play();
+    retryGeneration.current += 1;
+    retrying.current = false;
+    setRetryFailed(false);
+    return () => { retryGeneration.current += 1; };
+  }, [player]);
+
+  useEffect(() => {
+    if (status === "readyToPlay") setRetryFailed(false);
+  }, [status]);
+
+  useEffect(() => {
+    player.muted = muted;
+  }, [player, muted]);
+
+  useEffect(() => {
+    if (state === "play" && !paused) player.play();
     else player.pause();
-  }, [player, state]);
+  }, [player, state, paused, status]);
+
+  useEffect(() => {
+    if (state !== "play" || onProgress === undefined) return;
+    const subscription = player.addListener("timeUpdate", ({ currentTime }) => {
+      onProgress(currentTime, player.duration);
+    });
+    return () => subscription.remove();
+  }, [player, state, onProgress]);
 
   return (
     <View style={styles.container}>
@@ -48,12 +81,34 @@ export function FeedVideo({
       )}
       {state === "play" && status === "loading" ? (
         <View style={styles.center}>
-          <Loading label={t("discovery.loadingVideo")} />
+          <Loading inverse label={t("discovery.loadingVideo")} />
         </View>
       ) : null}
-      {state === "play" && status === "error" ? (
-        <View style={styles.center}>
-          <AppText tone="inverse">{t("videoCv.playbackFailed")}</AppText>
+      {state === "play" && (status === "error" || retryFailed) ? (
+        <View style={[styles.center, styles.veil]}>
+          <Icon name="alert" size={34} color={colors.onPrimary} />
+          <AppText tone="inverse" variant="label" style={styles.text}>
+            {t("videoCv.playbackFailed")}
+          </AppText>
+          {source === null ? null : (
+            <Button
+              label={t("common.retry")}
+              variant="light"
+              size="sm"
+              icon="refresh"
+              onPress={() => {
+                if (retrying.current) return;
+                const generation = retryGeneration.current;
+                retrying.current = true;
+                setRetryFailed(false);
+                void player.replaceAsync(source).catch(() => {
+                  if (generation === retryGeneration.current) setRetryFailed(true);
+                }).finally(() => {
+                  if (generation === retryGeneration.current) retrying.current = false;
+                });
+              }}
+            />
+          )}
         </View>
       ) : null}
     </View>
@@ -62,21 +117,21 @@ export function FeedVideo({
 
 const styles = StyleSheet.create({
   container: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    start: 0,
-    end: 0,
-    backgroundColor: colors.text,
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.video,
   },
   center: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    start: 0,
-    end: 0,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
-    padding: spacing.md,
+    gap: spacing.ms,
+    padding: spacing.xl,
+    paddingBottom: 160,
+  },
+  veil: {
+    backgroundColor: "rgba(11, 13, 20, 0.45)",
+  },
+  text: {
+    textAlign: "center",
   },
 });

@@ -58,6 +58,11 @@ before(async () => {
   routes.set("/slow", (_request, response) => {
     setTimeout(() => response.end("{}"), 500);
   });
+  routes.set("/slow-body", (_request, response) => {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.flushHeaders();
+    setTimeout(() => response.end("{}"), 500);
+  });
   routes.set("/not-json", (_request, response) => {
     response.writeHead(200, { "content-type": "text/html" });
     response.end("<html></html>");
@@ -135,6 +140,11 @@ describe("client API", () => {
     assert.deepEqual(!result.ok && result.error, { kind: "timeout", timeoutMs: 100 });
   });
 
+  it("times out while reading a response body after headers arrive", async () => {
+    const result = await createApiClient({ baseUrl, timeoutMs: 100 }).get("/slow-body");
+    assert.deepEqual(!result.ok && result.error, { kind: "timeout", timeoutMs: 100 });
+  });
+
   it("API injoignable : erreur « network », sans exception", async () => {
     const closed = createServer();
     await new Promise<void>((resolve) => closed.listen(0, "127.0.0.1", resolve));
@@ -177,4 +187,19 @@ describe("GET /health", () => {
     const health = await checkHealth({ ...client, get: () => client.get("/inconnu") });
     assert.equal(!health.ok && health.error.kind, "http");
   });
+});
+
+it("device configuration refuses phone-local addresses without making network requests", async () => {
+  let calls = 0;
+  const doFetch: typeof fetch = async () => { calls += 1; return new Response("{}"); };
+  for (const host of ["localhost", "localhost.", "app.localhost", "127.0.0.1", "127.1", "0.0.0.0", "[::1]", "[::]"]) {
+    const client = createApiClient({ baseUrl: `http://${host}:3000`, requireRemoteHost: true, fetch: doFetch });
+    const result = await client.get("/health");
+    assert.equal(!result.ok && result.error.kind, "config", host);
+    assert.equal(client.baseUrl, undefined);
+  }
+  assert.equal(calls, 0);
+  const client = createApiClient({ baseUrl: "http://192.168.1.6:3000", requireRemoteHost: true, fetch: doFetch });
+  assert.equal((await client.get("/health")).ok, true);
+  assert.equal(calls, 1);
 });

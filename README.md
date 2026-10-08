@@ -2,7 +2,8 @@
 
 Application mobile de recrutement par CV vidéo — monorepo du projet.
 
-> **État : LOT 01 — socle technique.** Le dépôt ne contient encore aucune application ni logique métier.
+> **État : MVP local en cours de recette ; livraison non validée.**
+> [Pré-livraison V1](docs/FINAL-V1-MVP-PRE-DELIVERY-REPORT.md) · [Lancement iPhone / Expo Go](apps/mobile/README.md)
 > Cadrage : [`docs/`](docs/) — périmètre, décisions et roadmap.
 
 ## Prérequis

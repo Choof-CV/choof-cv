@@ -17,7 +17,8 @@
     "test": "vitest run --config vitest.config.mts",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "db:migrate": "node --env-file-if-exists=../../.env db/cli.ts up",
-    "db:rollback": "node --env-file-if-exists=../../.env db/cli.ts down"
+    "db:rollback": "node --env-file-if-exists=../../.env db/cli.ts down",
+    "staff": "node --env-file-if-exists=../../.env db/staff.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.1.0",

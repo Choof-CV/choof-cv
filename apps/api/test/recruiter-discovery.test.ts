@@ -78,7 +78,9 @@ describe("OpenAPI : routes du fil de découverte", () => {
         >;
       };
       const routes = Object.entries(document.paths)
-        .filter(([path]) => /^\/v1\/recruiter\/(candidates|candidate-favorites)/.test(path))
+        .filter(([path]) =>
+          /^\/v1\/recruiter\/(candidates|candidate-favorites|candidate-dismissals)/.test(path),
+        )
         .flatMap(([path, operations]) =>
           Object.entries(operations).map(([method, operation]) => {
             expect("401" in operation.responses && "403" in operation.responses, path).toBe(true);
@@ -92,14 +94,19 @@ describe("OpenAPI : routes du fil de découverte", () => {
         )
         .sort();
       expect(routes).toEqual([
+        // Lot 10 : « ignorer » et vues (anti-répétition, §7.2).
+        "DELETE /v1/recruiter/candidates/{videoCvId}/dismiss",
         "DELETE /v1/recruiter/candidates/{videoCvId}/favorite",
+        "GET /v1/recruiter/candidate-dismissals",
         "GET /v1/recruiter/candidate-favorites",
         "GET /v1/recruiter/candidates",
         "GET /v1/recruiter/candidates/{videoCvId}",
         "GET /v1/recruiter/candidates/{videoCvId}/photo",
         "GET /v1/recruiter/candidates/{videoCvId}/thumbnail",
         "GET /v1/recruiter/candidates/{videoCvId}/video",
+        "POST /v1/recruiter/candidates/{videoCvId}/dismiss",
         "POST /v1/recruiter/candidates/{videoCvId}/favorite",
+        "POST /v1/recruiter/candidates/{videoCvId}/view",
       ]);
     } finally {
       await app.close();

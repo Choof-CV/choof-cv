@@ -7,6 +7,7 @@ import { pageQuery } from "../candidate-jobs/pagination.js";
 import { labelled, line } from "../candidate-profile/candidate-profile.schemas.js";
 import { LANGUAGE_LEVELS } from "../candidate-profile/candidate-sections.schemas.js";
 import { paragraph } from "./company.schemas.js";
+import { calendarDate } from "./recruiter-discovery.schemas.js";
 
 export type JobOfferStatus = (typeof JOB_OFFER_STATUSES)[number];
 
@@ -33,6 +34,12 @@ export const jobOfferInputSchema = z.strictObject({
   requiresMobility: z.boolean().default(false),
   /** Date limite de candidature (§6.4) : instant ISO 8601 ; doit être future pour une offre publiée. */
   closesAt: z.iso.datetime({ offset: true }).nullable().default(null),
+  /**
+   * Critères du matching (§8, Lot 8) : date de prise de poste (`AAAA-MM-JJ`) et niveau de formation minimal.
+   * Facultatifs ; ABSENTS d'une modification (PUT) : valeurs actuelles conservées (clients antérieurs au Lot 8).
+   */
+  startDate: calendarDate.nullable().optional(),
+  educationLevelId: z.uuid().nullable().optional(),
   skills: z
     .array(z.strictObject({ skillId: z.uuid(), required: z.boolean() }))
     .max(JOB_MAX_SKILLS)
@@ -80,6 +87,10 @@ export const recruiterJobSchema = z.object({
   remotePossible: z.boolean(),
   requiresMobility: z.boolean(),
   closesAt: z.string().nullable(),
+  /** Date de prise de poste (`AAAA-MM-JJ`, §8 « Disponibilité »). */
+  startDate: z.string().nullable(),
+  /** Niveau de formation minimal (§8 « Langues et formation »). */
+  educationLevel: reference.nullable(),
   skills: z.array(reference.extend({ required: z.boolean() })),
   languages: z.array(
     reference.extend({ minLevel: z.enum(LANGUAGE_LEVELS).nullable(), required: z.boolean() }),
@@ -93,6 +104,8 @@ export const recruiterJobSchema = z.object({
   publishedAt: z.string().nullable(),
   closedAt: z.string().nullable(),
   archivedAt: z.string().nullable(),
+  /** Retrait par l'administration (Lot 10, §10) : offre clôturée, non republiable, motif. */
+  removal: z.object({ reason: z.string(), removedAt: z.string() }).nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

@@ -131,8 +131,8 @@
 ### 2.10 Matching (§8)
 | Fonctionnalité | Classement |
 |---|---|
-| Score explicable sur critères structurés, pondérations initiales | MVP |
-| Pondérations administrables et testables | MVP |
+| Score explicable sur critères structurés, pondérations initiales | MVP — Lot 8 (D-056, règles provisoires O-049) |
+| Pondérations administrables et testables | MVP — API du Lot 8 (D-056) ; console : D-020 |
 | Tri par pertinence sans masquer les autres profils | MVP |
 | Recommandations d'offres au candidat | MVP |
 | Exclusion des données sensibles | MVP |
@@ -146,7 +146,7 @@
 | Texte, pièces jointes limitées, messages système | MVP | |
 | Blocage, signalement, archivage, anti-spam, conservation des preuves | MVP | |
 | Notifications in-app, push, e-mail/SMS selon §9.2 | MVP | |
-| Speed Meeting (création, diffusion, notification urgente, invitation, inscription, rappels, salle d'attente, entretien vidéo court, absences, décisions, tableau de bord) | MVP | « Fonction centrale du MVP, chiffrage séparé si nécessaire — à confirmer techniquement » (§19) |
+| Speed Meeting (création, diffusion, notification urgente, invitation, inscription, rappels, salle d'attente, entretien vidéo court, absences, décisions, tableau de bord) | MVP | « Fonction centrale du MVP, chiffrage séparé si nécessaire — à confirmer techniquement » (§19) — Lot 9 (D-057) : livré par l'API et l'application, entretien à distance par lien de visio ; visio intégrée : D-013 / O-004 |
 | Recrutement urgent en direct | MVP | Speed Meeting marqué urgent |
 | Mode présentiel du Speed Meeting | MVP | |
 | **Entretien vidéo privé planifié** (hors Speed Meeting) | **DÉCISION OUVERTE — A2** | Proposition : inclusion |
@@ -156,7 +156,7 @@
 | Module | Classement | Remarque |
 |---|---|---|
 | Utilisateurs (rechercher, vérifier, suspendre, réactiver, historique) | MVP | |
-| Vidéos (file, motif de refus, retrait, journal) | MVP | Moment : A7 |
+| Vidéos (file, motif de refus, retrait, journal) | MVP | Moment : A7 (V1 : après publication, D-055) |
 | Entreprises (vérification, validation, offres, restrictions) | MVP | |
 | Signalements (catégorie, urgence, pièces, traitement, décision, notification) | MVP | |
 | Référentiels (métiers, secteurs, villes, compétences, contrats, langues) | MVP | |
@@ -239,7 +239,7 @@ Statut de tous les arbitrages : **PROPOSITION — DÉCISION OUVERTE** (aucun n'e
 | A4 | **Partager dans l'équipe** (§7.2) | Suppose plusieurs collaborateurs, post-MVP (§4, §7.1) | **Post-MVP** | Dépend du multi-collaborateurs | — |
 | A5 | **Espace recruteur web** | §12.1 « recommandé » ; §19 proposition de départ « Web responsive et accès mobile », statut « à arbitrer » | **Pas de proposition tranchée** : option (a) mobile seul au MVP, web ensuite ; option (b) web recruteur responsive au MVP, conformément à la proposition de départ du §19. L'API le permet dans les deux cas | Option (b) : +2 à 4 lots non planifiés à ce jour | LOT 22 (fil) et suivants côté recruteur |
 | A6 | **Sous-titres manuels** | §6.3 « souhaitable » | **Post-MVP** | Faible à moyen | — |
-| A7 | **Modération avant ou après publication** (source autoritaire) | §10 exige file, motif, retrait, journal, sans préciser le moment | **Avant publication** (pré-modération) | Charge et délai de publication (organisation : O-011) | LOT 17 |
+| A7 | **Modération avant ou après publication** (source autoritaire) | §10 exige file, motif, retrait, journal, sans préciser le moment | **Avant publication** (pré-modération). **Choix de l'utilisateur du 04/10/2026 pour la V1 (Lot 3.K) : après publication** — file des CV publiés non examinés ou signalés, refus motivé, jamais de suppression (D-055) | Charge et délai de publication (organisation : O-011) | LOT 17 |
 | A8 | **Coût de campagne** (§7.5) | « si une facturation est activée » | **Post-MVP** | — | — |
 | A9 | **Accès recruteur** (§19) | « Test gratuit puis formule entreprise — à définir » | MVP **sans aucun paiement** ; limites d'usage paramétrables | — | — |
 | A10 | **Âge minimal** des candidats | Non traité | Fixer un âge minimal et son contrôle à l'inscription (avis juridique) | Juridique | LOT 09 |

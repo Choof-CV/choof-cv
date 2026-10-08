@@ -1,9 +1,16 @@
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { AppText, Button, Input, Loading } from "../../../components/index.ts";
+import {
+  AppText,
+  Button,
+  Input,
+  Loading,
+  OptionChip,
+  OptionGroup,
+} from "../../../components/index.ts";
 import type { Language } from "../../../i18n/languages.ts";
 import type { LabelledRef } from "../../../services/candidateProfile/types.ts";
 import {
@@ -28,9 +35,11 @@ export function VideoGuide({ settings }: { settings: VideoCvSettings }) {
       <AppText variant="label">{t("videoCv.guide.title")}</AppText>
       {VIDEO_GUIDE_STEPS.map((step, index) => (
         <View key={step} style={styles.guideStep}>
-          <AppText variant="label" tone="muted">
-            {String(index + 1)}.
-          </AppText>
+          <View style={styles.guideNumber}>
+            <AppText variant="caption" style={styles.guideNumberText}>
+              {String(index + 1)}
+            </AppText>
+          </View>
           <View style={styles.guideText}>
             <AppText variant="label">{t(`videoCv.guide.steps.${step}.title`)}</AppText>
             <AppText variant="caption" tone="muted">
@@ -60,20 +69,22 @@ export function VideoPlayer({ uri, token }: { uri: string; token?: string }) {
   );
   const { status } = useEvent(player, "statusChange", { status: player.status });
   return (
-    <View style={styles.player}>
-      <VideoView
-        player={player}
-        style={StyleSheet.absoluteFill}
-        nativeControls
-        contentFit="contain"
-        accessibilityLabel={t("videoCv.player")}
-      />
-      {status === "loading" ? <Loading label={t("sections.loading")} /> : null}
-      {status === "error" ? (
-        <AppText tone="danger" style={styles.playerError}>
-          {t("videoCv.playbackFailed")}
-        </AppText>
-      ) : null}
+    <View style={styles.stage}>
+      <View style={styles.player}>
+        <VideoView
+          player={player}
+          style={StyleSheet.absoluteFill}
+          nativeControls
+          contentFit="contain"
+          accessibilityLabel={t("videoCv.player")}
+        />
+        {status === "loading" ? <Loading inverse label={t("sections.loading")} /> : null}
+        {status === "error" ? (
+          <AppText tone="inverse" style={styles.playerError}>
+            {t("videoCv.playbackFailed")}
+          </AppText>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -81,12 +92,14 @@ export function VideoPlayer({ uri, token }: { uri: string; token?: string }) {
 /** Recherche serveur dans un référentiel (2 lettres au moins, pause de saisie). */
 function useSearch(
   search: (q: string) => Promise<ReferentialItem[]>,
-): [string, (q: string) => void, ReferentialItem[] | null, boolean] {
+): [string, (q: string) => void, ReferentialItem[] | null, boolean, boolean] {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ReferentialItem[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [failed, setFailed] = useState(false);
   const term = query.trim();
   useEffect(() => {
+    setFailed(false);
     if (term.length < 2) {
       setResults(null);
       setSearching(false);
@@ -100,6 +113,12 @@ function useSearch(
           setResults(items);
           setSearching(false);
         }
+      }).catch(() => {
+        if (!cancelled) {
+          setResults(null);
+          setFailed(true);
+          setSearching(false);
+        }
       });
     }, 300);
     return () => {
@@ -107,7 +126,7 @@ function useSearch(
       clearTimeout(timer);
     };
   }, [term, search]);
-  return [query, setQuery, results, searching];
+  return [query, setQuery, results, searching, failed];
 }
 
 /**
@@ -131,16 +150,18 @@ export function VideoMetadataEditor({
   const [title, setTitle] = useState(videoCv.title ?? "");
   const [occupation, setOccupation] = useState<LabelledRef | null>(videoCv.occupation);
   const [skills, setSkills] = useState<LabelledRef[]>(videoCv.skills);
-  const [occupationQuery, setOccupationQuery, occupations, searchingOccupations] = useSearch(
-    async (q) => {
+  const [occupationQuery, setOccupationQuery, occupations, searchingOccupations, occupationsFailed] = useSearch(
+    useCallback(async (q: string) => {
       const result = await referentialsApi.occupations(token, { q, limit: 20 });
-      return result.ok ? result.data.items : [];
-    },
+      if (!result.ok) throw new Error("Referential search failed");
+      return result.data.items;
+    }, [token]),
   );
-  const [skillQuery, setSkillQuery, skillResults, searchingSkills] = useSearch(async (q) => {
+  const [skillQuery, setSkillQuery, skillResults, searchingSkills, skillsFailed] = useSearch(useCallback(async (q: string) => {
     const result = await referentialsApi.skills(token, { q, limit: 20 });
-    return result.ok ? result.data.items : [];
-  });
+    if (!result.ok) throw new Error("Referential search failed");
+    return result.data.items;
+  }, [token]));
 
   const chosen = new Set(skills.map((skill) => skill.id));
   return (
@@ -165,11 +186,13 @@ export function VideoMetadataEditor({
       )}
       <Input
         label={t("videoCv.fields.occupationSearch")}
+        icon="search"
         value={occupationQuery}
         onChangeText={setOccupationQuery}
         autoCorrect={false}
         maxLength={64}
       />
+      {occupationsFailed ? <AppText tone="danger">{t("videoCv.errors.searchFailed")}</AppText> : null}
       {searchingOccupations ? <Loading label={t("sections.skills.searching")} /> : null}
       {occupations !== null && !searchingOccupations ? (
         occupations.length === 0 ? (
@@ -177,19 +200,19 @@ export function VideoMetadataEditor({
             {t("videoCv.fields.noResults")}
           </AppText>
         ) : (
-          <View style={styles.tags}>
+          <OptionGroup>
             {occupations.map((item) => (
-              <Button
+              <OptionChip
                 key={item.id}
                 label={referentialLabel(item, language)}
-                variant="secondary"
+                selected={occupation?.id === item.id}
                 onPress={() => {
                   setOccupation(item);
                   setOccupationQuery("");
                 }}
               />
             ))}
-          </View>
+          </OptionGroup>
         )
       ) : null}
       <AppText variant="label">{t("videoCv.fields.skills")}</AppText>
@@ -212,33 +235,36 @@ export function VideoMetadataEditor({
       )}
       <Input
         label={t("videoCv.fields.skillSearch")}
+        icon="search"
         value={skillQuery}
         onChangeText={setSkillQuery}
         autoCorrect={false}
         maxLength={64}
       />
+      {skillsFailed ? <AppText tone="danger">{t("videoCv.errors.searchFailed")}</AppText> : null}
       {searchingSkills ? <Loading label={t("sections.skills.searching")} /> : null}
       {skillResults !== null && !searchingSkills ? (
-        <View style={styles.tags}>
+        <OptionGroup>
           {skillResults
-            .filter((item) => !chosen.has(item.id))
+            .filter((item) => !chosen.has(item.id) && skills.length < 10)
             .map((item) => (
-              <Button
+              <OptionChip
                 key={item.id}
                 label={referentialLabel(item, language)}
-                variant="secondary"
-                disabled={skills.length >= 10}
+                selected={false}
                 onPress={() => {
                   setSkills([...skills, item]);
                   setSkillQuery("");
                 }}
               />
             ))}
-        </View>
+        </OptionGroup>
       ) : null}
       <Button
         label={t("videoCv.saveMetadata")}
         variant="secondary"
+        size="md"
+        icon="check"
         loading={busy}
         onPress={() =>
           onSave({
@@ -254,24 +280,42 @@ export function VideoMetadataEditor({
 
 const styles = StyleSheet.create({
   guide: {
-    gap: spacing.sm,
+    gap: spacing.ms,
     padding: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.background,
   },
   guideStep: {
     flexDirection: "row",
-    gap: spacing.sm,
+    alignItems: "flex-start",
+    gap: spacing.ms,
+  },
+  guideNumber: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.primaryTint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  guideNumberText: {
+    color: colors.primaryDark,
+    fontWeight: "800",
   },
   guideText: {
     flex: 1,
     gap: spacing.xs,
   },
+  stage: {
+    alignItems: "center",
+    paddingVertical: spacing.ml,
+    borderRadius: radius.md,
+    backgroundColor: colors.video,
+  },
   player: {
-    width: "100%",
-    maxWidth: 320,
+    width: "62%",
+    maxWidth: 240,
     aspectRatio: 9 / 16,
-    alignSelf: "center",
     borderRadius: radius.md,
     overflow: "hidden",
     backgroundColor: "#000000",

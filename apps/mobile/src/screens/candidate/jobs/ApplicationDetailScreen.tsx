@@ -15,6 +15,7 @@ import {
   markJobsChanged,
 } from "../../../services/jobs/index.ts";
 import { formatDuration } from "../../../services/videoCv/index.ts";
+import { useOpenConversation } from "../../messaging/MessagingParts.tsx";
 import { Fact, jobStyles, useCandidateSession } from "./JobParts.tsx";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ApplicationDetail">;
@@ -35,6 +36,7 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const conversation = useOpenConversation();
 
   const fail = useCallback(
     (error: Parameters<typeof describeJobsError>[0]) => {
@@ -114,6 +116,20 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
           variant="secondary"
           onPress={() => navigation.navigate("JobDetail", { jobId: application.job.id })}
         />
+        {/* Messagerie (§9.1) : sur SA candidature non retirée ; l'API contrôle la relation et le blocage. */}
+        {application.status === "WITHDRAWN" ? null : (
+          <Button
+            label={t("messaging.writeToCompany")}
+            icon="message"
+            loading={conversation.opening}
+            onPress={() => void conversation.open({ applicationId: application.id })}
+          />
+        )}
+        {conversation.error === null ? null : (
+          <AppText tone="danger" accessibilityRole="alert">
+            {conversation.error}
+          </AppText>
+        )}
       </Card>
 
       <Card title={t("jobs.applications.status")}>

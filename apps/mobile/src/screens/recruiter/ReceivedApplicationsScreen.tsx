@@ -12,6 +12,7 @@ import {
 } from "../../services/jobs/index.ts";
 import { referentialLabel } from "../../services/referentials/index.ts";
 import {
+  describeRecruiterError,
   recruiterApi,
   recruiterChangeVersion,
   type ReceivedApplication,
@@ -27,9 +28,20 @@ import {
   usePagedList,
 } from "../candidate/jobs/JobParts.tsx";
 import { useFocusEffect } from "@react-navigation/native";
+import { matchingApi } from "../../services/matching/index.ts";
+import { LazyScoreBadge } from "../matching/MatchParts.tsx";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReceivedApplications">;
 const keyOf = (application: ReceivedApplication) => application.id;
+
+/** Score de correspondance du candidat pour l'offre (§8), chargé à l'affichage de la ligne. */
+function ApplicationScore({ token, applicationId }: { token: string; applicationId: string }) {
+  const load = useCallback(
+    () => matchingApi.applicationMatch(token, applicationId),
+    [token, applicationId],
+  );
+  return <LazyScoreBadge load={load} />;
+}
 
 /** Candidatures reçues pour une offre (§7.4) : candidat, date, statut ; filtre par statut ; détail. */
 export function ReceivedApplicationsScreen({ route, navigation }: Props) {
@@ -44,7 +56,12 @@ export function ReceivedApplicationsScreen({ route, navigation }: Props) {
       recruiterApi.applications(token, jobId, { status: status ?? undefined, cursor }),
     [token, jobId, status],
   );
-  const { state, reload, refresh, loadMore } = usePagedList(fetchPage, keyOf, onSessionExpired);
+  const { state, reload, refresh, loadMore } = usePagedList(
+    fetchPage,
+    keyOf,
+    onSessionExpired,
+    describeRecruiterError,
+  );
   useFocusEffect(
     useCallback(() => {
       const version = recruiterChangeVersion();
@@ -80,6 +97,9 @@ export function ReceivedApplicationsScreen({ route, navigation }: Props) {
             <AppText variant="label" tone={item.status === "SENT" ? "success" : "default"}>
               {t(`jobs.status.${item.status}`)}
             </AppText>
+            {item.candidate === null ? null : (
+              <ApplicationScore token={token} applicationId={item.id} />
+            )}
             <AppText variant="caption" tone="muted">
               {t("jobs.applications.sentOn", { date: formatDate(item.createdAt) })}
               {item.hasCv ? ` · ${t("recruiter.applications.withCv")}` : ""}

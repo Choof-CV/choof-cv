@@ -202,6 +202,15 @@ export class InvitationsRepository {
     return rows[0];
   }
 
+  /** Blocage entre ce candidat et cette entreprise, dans un sens ou dans l'autre (Lot 3.J, §9.1). */
+  async isBlocked(db: Queryable, candidateUserId: string, companyId: string): Promise<boolean> {
+    const { rowCount } = await db.query(
+      "SELECT 1 FROM blocks WHERE candidate_user_id = $1 AND company_id = $2 LIMIT 1",
+      [candidateUserId, companyId],
+    );
+    return (rowCount ?? 0) > 0;
+  }
+
   /** Invitation du même type déjà en attente sur cette candidature. */
   async hasPendingForApplication(
     db: Queryable,

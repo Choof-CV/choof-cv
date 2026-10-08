@@ -57,6 +57,19 @@ type Items<T> = { items: T[] };
 @Roles("CANDIDATE", "RECRUITER")
 @problem(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED : session absente, invalide, expirée ou révoquée")
 export class ReferentialsController {
+  @Get("responsibility-levels")
+  @Header("Cache-Control", CACHE)
+  @ok(referentialItemSchema, "Niveaux de responsabilité actifs configurés")
+  async responsibilityLevels(): Promise<Items<ReferentialItem>> {
+    return { items: await this.referentials.listSimple("responsibility_levels") };
+  }
+
+  @Get("education-domains")
+  @Header("Cache-Control", CACHE)
+  @ok(referentialItemSchema, "Domaines de formation actifs configurés")
+  async educationDomains(): Promise<Items<ReferentialItem>> {
+    return { items: await this.referentials.listSimple("education_domains") };
+  }
   constructor(
     @Inject(ReferentialsRepository) private readonly referentials: ReferentialsRepository,
   ) {}

@@ -11,8 +11,8 @@ export const VIDEO_CV_STATUSES = [
 ] as const;
 export type VideoCvStatus = (typeof VIDEO_CV_STATUSES)[number];
 
-/** Motifs codés d'un refus (refus de modération : lot ultérieur, A7). */
-export const VIDEO_CV_REFUSAL_REASONS = ["PROCESSING_FAILED"] as const;
+/** Motifs codés d'un refus : échec du traitement, ou modération après publication (Lot 3.K, A7). */
+export const VIDEO_CV_REFUSAL_REASONS = ["PROCESSING_FAILED", "MODERATION"] as const;
 
 /** Compétences mises en avant par vidéo (liste lisible, référentiel `skills`). */
 export const VIDEO_CV_MAX_SKILLS = 10;
@@ -47,6 +47,8 @@ export const videoCvSchema = z.object({
   mimeType: z.string(),
   thumbnail: z.object({ mimeType: z.string(), width: z.int(), height: z.int() }),
   refusalReason: z.enum(VIDEO_CV_REFUSAL_REASONS).nullable(),
+  /** Motif écrit par la modération (refus MODERATION) ; `null` sinon. */
+  moderationReason: z.string().nullable(),
   /** Conditions de publication encore manquantes (vide : publiable si le statut le permet). */
   missingForPublication: z.array(z.enum(["title", "occupation", "skills"])),
   processedAt: z.string().nullable(),

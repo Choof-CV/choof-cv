@@ -21,6 +21,7 @@ export interface CompanyRow {
   logo_height: number | null;
   verification_status: VerificationStatus;
   verified_at: Date | null;
+  verification_reason: string | null;
   first_name: string | null;
   last_name: string | null;
   job_title: string | null;
@@ -80,13 +81,26 @@ export class CompanyRepository {
     return rows[0]?.company_id;
   }
 
+  /** Statut de vérification de l'entreprise (Lot 3.K : refus et restriction bloquent les actions sortantes). */
+  async verificationStatusOf(
+    companyId: string,
+    db: Queryable = this.pool,
+  ): Promise<string | undefined> {
+    const { rows } = await db.query<{ verification_status: string }>(
+      "SELECT verification_status FROM companies WHERE id = $1",
+      [companyId],
+    );
+    return rows[0]?.verification_status;
+  }
+
   async find(recruiterUserId: string, db: Queryable = this.pool): Promise<CompanyRow | undefined> {
     const { rows } = await db.query<CompanyRow>(
       `SELECT c.id, c.name, ${reference("s")} AS sector,
          CASE WHEN ci.id IS NULL THEN NULL ELSE json_build_object('id', ci.id, 'code', ci.code,
            'labelFr', ci.label_fr, 'labelAr', ci.label_ar, 'regionId', ci.region_id) END AS city,
          c.size_range, c.description, c.website_url, c.social_urls, c.logo_key, c.logo_mime, c.logo_width,
-         c.logo_height, c.verification_status, c.verified_at, m.first_name, m.last_name, m.job_title,
+         c.logo_height, c.verification_status, c.verified_at, c.verification_reason, m.first_name, m.last_name,
+         m.job_title,
          m.professional_email, m.professional_phone,
          (SELECT count(*)::int FROM job_offers j WHERE j.company_id = c.id AND j.status = 'PUBLISHED'
            AND (j.closes_at IS NULL OR j.closes_at > now())) AS open_offers,

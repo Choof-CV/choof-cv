@@ -330,6 +330,8 @@ describe("fil recruteur de découverte des candidats (API + PostgreSQL + S3)", (
         contractTypeId: ref["TEST_CDI"],
       })
       .expect(201);
+    // This suite tests discovery; its fixture explicitly configures the unrelated finite publication cap.
+    await sql().query("UPDATE recruiter_settings SET unverified_max_open_offers = 10");
     await as("recruiterA", "post", `recruiter/jobs/${job.body.job.id as string}/publish`).expect(
       200,
     );
@@ -342,6 +344,67 @@ describe("fil recruteur de découverte des candidats (API + PostgreSQL + S3)", (
     await app?.close();
     await db?.end();
     await Promise.all([postgres?.stop(), s3?.container.stop()]);
+  });
+
+  it("préférences déclarées : secteur, télétravail et contrats du référentiel filtrent réellement, sans fuite de propriétaire", async () => {
+    const baseline = (await names("recruiterA")).length;
+    expect(baseline).toBeGreaterThan(0);
+    const input = {
+      sectorId: ref["TEST_SECTOR"],
+      remoteWork: true,
+      contractTypeIds: [ref["TEST_CDI"]],
+    };
+    for (const code of ["TEST_CDD", "TEST_ALTERNANCE"]) {
+      await insert("contract_types", {
+        code,
+        label_fr: `Test-only ${code}`,
+        label_ar: "test-only supplied label",
+      });
+      input.contractTypeIds.push(ref[code]);
+    }
+    await as("alice", "put", "candidate/profile/preferences").send(input).expect(200);
+    expect(
+      (await as("alice", "get", "candidate/profile/preferences").expect(200)).body.preferences,
+    ).toMatchObject({ sectorId: input.sectorId, remoteWork: true });
+    expect(
+      (await as("bob", "get", "candidate/profile/preferences").expect(200)).body.preferences,
+    ).toEqual({ sectorId: null, remoteWork: null, contractTypeIds: [], responsibilityLevelId: null, educationDomainId: null });
+    expect(
+      (await as("alice", "get", "account/data-export").expect(200)).body.searchPreferences,
+    ).toMatchObject({
+      sectorId: input.sectorId,
+      remoteWork: true,
+      contractTypeIds: expect.arrayContaining(input.contractTypeIds),
+    });
+    expect(
+      (await as("bob", "get", "account/data-export").expect(200)).body.searchPreferences,
+    ).toBeNull();
+    expect(await names("recruiterA", `?sectorId=${ref["TEST_SECTOR"]}&remoteWork=true`)).toEqual([
+      "alice",
+    ]);
+    for (const contractTypeId of input.contractTypeIds)
+      expect(await names("recruiterA", `?contractTypeId=${contractTypeId}`)).toEqual(["alice"]);
+    expect(await names("recruiterA", "?remoteWork=false")).toEqual([]);
+    await as("alice", "put", "candidate/profile/preferences")
+      .send({ ...input, remoteWork: false })
+      .expect(200);
+    expect(await names("recruiterA", "?remoteWork=false")).toEqual(["alice"]);
+    await as("alice", "put", "candidate/profile/preferences")
+      .send({ ...input, userId: accounts.bob.userId })
+      .expect(400);
+    await as("alice", "put", "candidate/profile/preferences")
+      .send({ ...input, sectorId: UNKNOWN })
+      .expect(400);
+    await as("alice", "put", "candidate/profile/preferences")
+      .send({ ...input, contractTypeIds: [UNKNOWN] })
+      .expect(400);
+    await as("alice", "put", "candidate/profile/preferences")
+      .send({ ...input, contractTypeIds: [input.contractTypeIds[0], input.contractTypeIds[0]] })
+      .expect(400);
+    await as("recruiterA", "put", "candidate/profile/preferences").send(input).expect(403);
+    await request(server()).get("/v1/candidate/profile/preferences").expect(401);
+    expect(await names("recruiterA", "?educationQuery=Diplome")).toContain("alice");
+    expect(await names("recruiterA", "?certificationQuery=Diplome")).toEqual([]);
   });
 
   describe("accès", () => {
@@ -630,6 +693,22 @@ describe("fil recruteur de découverte des candidats (API + PostgreSQL + S3)", (
         (await as("recruiterA", "get", "recruiter/candidate-favorites").expect(200)).body.items,
       ).toEqual([]);
     });
+  });
+
+  it("responsibility and education domain persist and constrain actual discovery results", async () => {
+    await insert("responsibility_levels", {code:"TEST_RESP",label_fr:"Test responsibility",label_ar:"test"});
+    await insert("education_domains", {code:"TEST_DOMAIN",label_fr:"Test domain",label_ar:"test"});
+    const input={sectorId:null,remoteWork:null,contractTypeIds:[],responsibilityLevelId:ref["TEST_RESP"],educationDomainId:ref["TEST_DOMAIN"]};
+    await as("alice","put","candidate/profile/preferences").send(input).expect(200);
+    expect((await as("alice","get","candidate/profile/preferences").expect(200)).body.preferences).toEqual(input);
+    expect(await names("recruiterB",`?responsibilityLevelId=${input.responsibilityLevelId}`)).toEqual(["alice"]);
+    expect(await names("recruiterB",`?educationDomainId=${input.educationDomainId}`)).toEqual(["alice"]);
+    expect(await names("recruiterB",`?responsibilityLevelId=${input.responsibilityLevelId}&educationDomainId=${UNKNOWN}`)).toEqual([]);
+    await as("alice","put","candidate/profile/preferences").send({...input,educationDomainId:UNKNOWN}).expect(400);
+    await sql().query("UPDATE responsibility_levels SET is_active=false WHERE id=$1",[input.responsibilityLevelId]);
+    await as("alice","put","candidate/profile/preferences").send(input).expect(400);
+    await sql().query("UPDATE responsibility_levels SET is_active=true WHERE id=$1",[input.responsibilityLevelId]);
+    await as("alice","put","candidate/profile/preferences").send({sectorId:null,remoteWork:null,contractTypeIds:[]}).expect(200);
   });
 
   describe("lecture des CV vidéo", () => {

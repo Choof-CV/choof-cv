@@ -15,6 +15,7 @@ import {
 } from "../../../services/invitations/index.ts";
 import { formatDate } from "../../../services/jobs/index.ts";
 import { colors } from "../../../theme/tokens.ts";
+import { useOpenConversation } from "../../messaging/MessagingParts.tsx";
 import {
   InterviewFacts,
   TextBlock,
@@ -41,6 +42,7 @@ export function SentInvitationsScreen({ route, navigation }: Props) {
   const applicationId = route.params?.applicationId;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<InvitationErrorKey | null>(null);
+  const conversation = useOpenConversation();
   const fetchPage = useCallback(
     (cursor: string | null) => invitationsApi.sent(token, { applicationId, cursor }),
     [token, applicationId],
@@ -104,6 +106,15 @@ export function SentInvitationsScreen({ route, navigation }: Props) {
               <TextBlock label={t("invitations.answerOf")} text={item.answer} />
             )}
             <View style={jobStyles.actions}>
+              {/* Messagerie (§9.1) : invitation en cours ; l'API contrôle la relation et le blocage. */}
+              {item.status === "PENDING" || item.status === "ACCEPTED" ? (
+                <Button
+                  label={t("messaging.writeToCandidate")}
+                  icon="message"
+                  loading={conversation.opening}
+                  onPress={() => void conversation.open({ invitationId: item.id })}
+                />
+              ) : null}
               {item.canCancel ? (
                 <Button
                   label={t("invitations.cancel")}
@@ -143,6 +154,11 @@ export function SentInvitationsScreen({ route, navigation }: Props) {
             {error === null ? null : (
               <AppText tone="danger" accessibilityRole="alert">
                 {t(error)}
+              </AppText>
+            )}
+            {conversation.error === null ? null : (
+              <AppText tone="danger" accessibilityRole="alert">
+                {conversation.error}
               </AppText>
             )}
             <ListStatus

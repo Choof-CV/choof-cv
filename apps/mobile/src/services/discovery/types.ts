@@ -58,12 +58,27 @@ export interface CandidateFavorite {
   favoritedAt: string;
 }
 
+/** Profil ignoré par le recruteur (§7.2 « ignorer », Lot 10). */
+export interface DismissedCandidate {
+  candidate: DiscoveryCandidate;
+  dismissedAt: string;
+}
+
 /** Choix d'expérience proposés : débutant (0 an), ou au moins N années. */
 export const EXPERIENCE_FILTERS = ["beginner", "1", "3", "5", "10"] as const;
 export type ExperienceFilter = (typeof EXPERIENCE_FILTERS)[number];
 
 /** Critères du fil (CDC §7.3, champs disponibles dans le profil candidat). */
 export interface DiscoveryFilters {
+  /** Explicitly include recently viewed profiles; visibility remains enforced by the API. */
+  includeSeen?: boolean;
+  sectorId?: string | null;
+  responsibilityLevelId?: string | null;
+  educationDomainId?: string | null;
+  remoteWork?: boolean | null;
+  contractTypeId?: string | null;
+  educationQuery?: string;
+  certificationQuery?: string;
   q: string;
   occupation: LabelledRef | null;
   /** Toutes exigées ; 5 au plus. */

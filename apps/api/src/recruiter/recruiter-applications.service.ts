@@ -1,3 +1,4 @@
+import { redactText } from "../common/errors/redaction.js";
 import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
 import type { RecruiterIdentity } from "../auth/recruiter-identity.js";
 import { toPage } from "../candidate-jobs/pagination.js";
@@ -352,7 +353,7 @@ export class RecruiterApplicationsService {
       return await work();
     } catch (error) {
       this.logger.error(
-        `stockage indisponible (${error instanceof Error ? error.message : "erreur"})`,
+        `stockage indisponible (${error instanceof Error ? redactText(error.message) : "erreur"})`,
       );
       throw new ProblemException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVICE_UNAVAILABLE, {
         errors: [{ path: "", code: "storage_unavailable" }],

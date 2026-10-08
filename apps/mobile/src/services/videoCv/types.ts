@@ -33,7 +33,10 @@ export interface VideoCv {
   sizeBytes: number;
   mimeType: string;
   thumbnail: { mimeType: string; width: number; height: number };
-  refusalReason: "PROCESSING_FAILED" | null;
+  /** Échec du traitement, ou refus par la modération après publication (Lot 3.K, A7). */
+  refusalReason: "PROCESSING_FAILED" | "MODERATION" | null;
+  /** Motif écrit par la modération (refus MODERATION). */
+  moderationReason: string | null;
   missingForPublication: ("title" | "occupation" | "skills")[];
   processedAt: string | null;
   publishedAt: string | null;

@@ -61,6 +61,7 @@ const video = (patch: Partial<VideoCv>): VideoCv => ({
   mimeType: "video/mp4",
   thumbnail: { mimeType: "image/jpeg", width: 540, height: 960 },
   refusalReason: null,
+  moderationReason: null,
   missingForPublication: [],
   processedAt: null,
   publishedAt: null,
@@ -237,7 +238,8 @@ describe("offres, favoris, candidatures : règles de l'interface", () => {
       [http(400, [{ path: "videoCvId", code: "not_found" }]), "jobs.errors.videoNotFound"],
       [http(400, [{ path: "jobOfferId", code: "not_found" }]), "jobs.errors.notFound"],
       [http(400, [{ path: "limit", code: "too_big" }]), "jobs.errors.invalidRequest"],
-      [http(500), "jobs.errors.unexpected"],
+      // API indisponible : message distinct de l'erreur inattendue.
+      [http(500), "jobs.errors.unavailable"],
     ];
     for (const [error, key] of cases) {
       assert.deepEqual(describeJobsError(error), { key, sessionExpired: false }, key);
@@ -329,7 +331,7 @@ describe("offres, favoris, candidatures : règles de l'interface", () => {
     assert.equal(jobsChangeVersion(), before + 1);
   });
 
-  it("textes FR : statuts, disponibilités, étapes, erreurs ; arabe : repli sur le français (O-015)", () => {
+  it("textes FR : statuts, disponibilités, étapes, erreurs ; catalogue AR complet", () => {
     const keys = new Set(flattenKeys(fr));
     for (const status of APPLICATION_STATUSES) assert.ok(keys.has(`jobs.status.${status}`), status);
     for (const availability of JOB_AVAILABILITIES) {
@@ -359,10 +361,14 @@ describe("offres, favoris, candidatures : règles de l'interface", () => {
       "jobs.errors.network",
       "jobs.errors.timeout",
       "jobs.errors.config",
+      "jobs.errors.forbidden",
+      "jobs.errors.tooManyRequests",
+      "jobs.errors.listOutdated",
+      "jobs.errors.unavailable",
       "jobs.errors.unexpected",
     ];
     for (const key of errorKeys) assert.ok(keys.has(key), key);
     assert.equal(Object.keys(fr.jobs.errors).length, errorKeys.length);
-    assert.equal("jobs" in ar, false);
+    assert.deepEqual(flattenKeys(ar.jobs), flattenKeys(fr.jobs));
   });
 });

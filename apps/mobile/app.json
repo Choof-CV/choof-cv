@@ -17,7 +17,8 @@
           "cameraPermission": "CHOOF CV utilise l'appareil photo pour votre photo de profil et votre CV vidéo.",
           "microphonePermission": "CHOOF CV utilise le micro pour enregistrer le son de votre CV vidéo."
         }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }

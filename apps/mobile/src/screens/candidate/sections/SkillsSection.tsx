@@ -31,18 +31,30 @@ type Message = { key: SectionErrorKey | "sections.saved" | "sections.deleted"; o
  * référentiel (compétences validées et actives uniquement, normalisation 3.A.2), ajout d'une étiquette,
  * retrait ; proposition d'une compétence absente du catalogue (en attente de validation, jamais un tag).
  */
-export function SkillsSection({ token, language, profileExists, onSessionExpired }: SectionProps) {
+export function SkillsSection({
+  token,
+  language,
+  profileExists,
+  onSessionExpired,
+  onCount,
+}: SectionProps) {
   const { t } = useTranslation();
   const fetch = useCallback(() => sectionsApi.skills.list(token), [token]);
-  const { state, setState, reload } = useSectionList<CandidateSkill>(fetch, onSessionExpired);
+  const { state, setState, reload } = useSectionList<CandidateSkill>(
+    fetch,
+    onSessionExpired,
+    onCount,
+  );
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ReferentialItem[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const term = query.trim();
 
   useEffect(() => {
+    setSearchFailed(false);
     if (term.length < 2) {
       setResults(null);
       setSearching(false);
@@ -54,7 +66,8 @@ export function SkillsSection({ token, language, profileExists, onSessionExpired
     const timer = setTimeout(() => {
       void referentialsApi.skills(token, { q: term, limit: 20 }).then((result) => {
         if (!cancelled) {
-          setResults(result.ok ? result.data.items : []);
+          setResults(result.ok ? result.data.items : null);
+          setSearchFailed(!result.ok);
           setSearching(false);
         }
       });
@@ -111,7 +124,13 @@ export function SkillsSection({ token, language, profileExists, onSessionExpired
 
   if (!profileExists || state.status !== "ready") {
     return (
-      <Card title={t("sections.skills.title")}>
+      <Card
+        title={t("sections.skills.title")}
+        icon="tag"
+        collapsible
+        defaultOpen
+        count={state.status === "ready" ? state.items.length : undefined}
+      >
         {!profileExists ? (
           <AppText tone="muted">{t("sections.profileFirst")}</AppText>
         ) : (
@@ -125,7 +144,13 @@ export function SkillsSection({ token, language, profileExists, onSessionExpired
   const available = results?.filter((item) => !owned.has(item.id)) ?? null;
 
   return (
-    <Card title={t("sections.skills.title")}>
+    <Card
+      title={t("sections.skills.title")}
+      icon="tag"
+      collapsible
+      defaultOpen
+      count={state.status === "ready" ? state.items.length : undefined}
+    >
       {state.items.length === 0 ? (
         <AppText tone="muted">{t("sections.skills.empty")}</AppText>
       ) : (
@@ -156,6 +181,7 @@ export function SkillsSection({ token, language, profileExists, onSessionExpired
           {t("sections.skills.searchHint")}
         </AppText>
       ) : null}
+      {searchFailed ? <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText> : null}
       {searching ? <Loading label={t("sections.skills.searching")} /> : null}
       {!searching && available !== null && available.length === 0 ? (
         <AppText variant="caption" tone="muted">

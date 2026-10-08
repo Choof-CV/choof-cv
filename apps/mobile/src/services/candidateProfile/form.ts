@@ -46,6 +46,7 @@ export type ProfileErrorKey =
   | "profile.errors.sessionExpired"
   | "profile.errors.network"
   | "profile.errors.timeout"
+  | "profile.errors.unavailable"
   | "profile.errors.config"
   | "profile.errors.unexpected";
 

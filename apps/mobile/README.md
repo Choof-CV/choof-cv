@@ -1,25 +1,54 @@
 # Application mobile CHOOF CV
 
-Expo SDK 57 (React Native 0.86.3, React 19.2.3). Navigation (React Navigation 7, D-052), i18n FR/AR avec RTL natif
-(i18next, `I18nManager` + rechargement, D-021), client API, primitives d'interface, et authentification MVP
-(inscription, code de vérification, connexion, session persistante, déconnexion ; section 4 decies des décisions).
-Les onglets des espaces candidat et recruteur restent des emplacements réservés.
+Expo SDK 57 (React Native 0.86.3, React 19.2.3). Les espaces candidat et recruteur
+communiquent avec l’API réelle : authentification, profil, CV vidéo, découverte,
+offres, candidatures, messagerie et Speed Meetings. Les limites de recette sont
+consignées dans [le rapport de pré-livraison](../../docs/FINAL-V1-MVP-PRE-DELIVERY-REPORT.md).
+Le catalogue arabe MVP couvre toutes les clés françaises et conserve leurs variables. Voir la limite RTL d’Expo Go ci-dessous.
 
 ## Tester sur iPhone avec Expo Go (API réelle)
 
-L'API doit tourner **dans WSL** (elle y joint PostgreSQL) ; WSL (réseau NAT) n'étant pas joignable depuis le Wi-Fi,
-un relais de développement sous Windows (`tools/lan-proxy.mjs`) transmet les requêtes de l'iPhone.
+L’iPhone et Windows doivent partager le même Wi-Fi. Consulter d’abord
+[le runbook local](../../docs/LOCAL-RUNBOOK.md) pour PostgreSQL, stockage et migrations.
+Si l’API répond déjà, conserver cette instance. Pour le traitement vidéo réel,
+configurer `MEDIA_S3_*` et `VIDEO_FFMPEG_PATH` selon le `.env.example` racine ;
+le seul adaptateur de vérification ne prouve pas un encodage.
 
-1. Services démarrés (`docs/LOCAL-RUNBOOK.md`, section 5), migrations appliquées (section 14.6).
-2. Ubuntu (WSL), depuis `apps/api` : compiler puis lancer l'API sur toutes les interfaces de WSL :
-   `node node_modules/typescript/bin/tsc -p tsconfig.build.json`, puis
-   `HOST=0.0.0.0 node --env-file=<chemin du .env contenant DATABASE_PASSWORD_FILE> dist/main.js`.
-   Les codes de vérification s'affichent dans ce terminal (« pilote journal », développement uniquement).
-3. Windows, depuis `apps/mobile` : `node tools/lan-proxy.mjs 3001 3000` (relais Wi-Fi → API).
-4. `apps/mobile/.env` : `EXPO_PUBLIC_API_URL=http://<adresse IP Wi-Fi du PC>:3001`.
-5. Windows, depuis `apps/mobile` : `corepack pnpm exec expo start --lan`, puis scanner le QR code avec l'iPhone.
+1. À la racine du dépôt, compiler l’API avec `pnpm --filter @choofcv/api build`.
+   Dans WSL, avec Node 24.12.0 et les variables locales du runbook, lancer
+   `node --env-file=.env apps/api/dist/main.js` depuis la racine du dépôt.
+   Vérifier `http://127.0.0.1:3000/health` sous Windows. Les codes de vérification
+   sont disponibles dans le journal de développement de l’API, pas par SMS réel.
+2. Sous Windows, utiliser `ipconfig` pour identifier l’adresse IPv4 Wi-Fi actuelle.
+   Depuis `apps/mobile`, lancer `node tools/lan-proxy.mjs 3000 3000 <IP-Wi-Fi>`.
+   Ce relais écoute uniquement sur cette adresse et transmet à l’API accessible
+   sur le localhost de Windows, notamment via le transfert WSL.
+   Ne pas lancer un second relais si le port répond déjà.
+3. Dans `apps/mobile/.env` (ignoré par Git), définir
+   `EXPO_PUBLIC_API_URL=http://<IP-Wi-Fi>:3000`. Cette URL est publique dans le
+   bundle ; elle ne doit contenir aucun secret. Ne pas utiliser localhost,
+   `127.0.0.1` ou `0.0.0.0` comme destination mobile.
+4. Depuis `apps/mobile`, lancer `pnpm exec expo start --lan --port 8081`.
+   **Après toute modification du `.env`, arrêter puis redémarrer Metro** : un
+   serveur déjà démarré peut continuer à servir l’ancienne adresse dans le bundle.
+5. Sur l’iPhone, ouvrir `http://<IP-Wi-Fi>:3000/health` dans Safari. Ensuite scanner
+   le QR Expo et autoriser l’accès au réseau local. Si Safari échoue malgré une
+   réponse sous Windows, vérifier le Wi-Fi, l’isolation des clients et les règles
+   entrantes du pare-feu pour Node ; leur modification peut nécessiter un administrateur.
 
-Le port 3000 de Windows doit être libre (aucune autre API lancée sous Windows), sinon la redirection de WSL échoue.
+Le relais accepte aussi les ports personnalisés :
+`node tools/lan-proxy.mjs <port-LAN> <port-API> <IP-Wi-Fi>`.
+Le localhost est sa destination interne, jamais celle du téléphone. Si l’API tourne
+nativement sous Windows et écoute déjà sur le LAN, le relais n’est pas nécessaire.
+HTTP est réservé à cette recette locale ; le déploiement exige HTTPS.
+
+## Exports de recette
+
+Après un changement d’environnement, produire les deux plateformes avec un cache
+renouvelé et un répertoire temporaire neuf, depuis `apps/mobile` :
+`pnpm exec expo export --platform all --clear --output-dir <répertoire-temporaire-neuf>`.
+Vérifier l’URL effectivement incluse dans les exports ; le succès de la commande
+ne prouve ni la bonne configuration réseau ni une validation native iPhone.
 
 ## Tests
 
@@ -27,35 +56,47 @@ Le port 3000 de Windows doit être libre (aucune autre API lancée sous Windows)
 client API et appels d'authentification contre un serveur HTTP local, messages d'erreur) exécutés par Node.
 `typecheck` et `lint` couvrent aussi les écrans.
 
-## Sens d'écriture (RTL) et limite d'Expo Go
+## Sens d'écriture natif FR/AR
 
-**Mécanisme** (`src/state/LanguageProvider.tsx`, règle pure `src/i18n/direction.ts`) :
+La langue est enregistrée dans AsyncStorage avant i18next et les préférences natives.
+À chaque sélection et lancement, FR demande allowRTL(false) / forceRTL(false) ;
+AR demande allowRTL(true) / forceRTL(true), indépendamment de la langue du téléphone.
+La configuration Expo existante produit déjà android:supportsRtl="true".
 
-| Choix                    | Demande à `I18nManager`              | Ensuite                                                                                           |
-| ------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| العربية (affichage LTR)  | `allowRTL(true)`, `forceRTL(true)`   | Rechargement du JavaScript en développement ; en production, message « Redémarrez l'application » |
-| Français (affichage RTL) | `allowRTL(false)`, `forceRTL(false)` | Idem                                                                                              |
-| Sens déjà correct        | Aucune                               | Aucun rechargement                                                                                |
+React Native 0.86 conserve ces préférences (SharedPreferences Android, NSUserDefaults iOS).
+I18nManager.isRTL est lu au démarrage du runtime : les setters ne changent pas le sens
+actif. Quand il diffère du choix, les paramètres demandent de fermer complètement
+l'application puis de la rouvrir. Ce mécanisme est identique en développement et en production ;
+aucun reload JavaScript automatique ni boucle de redémarrage. Choisir AR puis FR avant fermeture
+réapplique les flags FR et annule le RTL en attente. Textes et navigation suivent le sens natif.
 
-La langue est enregistrée (AsyncStorage) et réappliquée au démarrage. Si le sens affiché ne correspond pas
-à la langue, la carte Langue affiche « Redémarrez l'application pour appliquer le sens d'écriture ».
+**Expo Go** réinitialise les préférences RTL au chargement du projet et peut imposer le sens de
+la langue du téléphone. Il ne valide donc pas le basculement du build CHOOF CV.
+L'avertissement spécifique Expo Go apparaît uniquement dans Expo Go.
+Voir [Expo : localisation](https://docs.expo.dev/guides/localization/) et
+[React Native : I18nManager](https://reactnative.dev/docs/i18nmanager).
 
-**Limite d'Expo Go — constat vérifié dans son code source (branche `sdk-57` de `expo/expo`)** :
+**Validation correcte** : utiliser un build natif autonome CHOOF CV. Tester aussi avec
+le téléphone en arabe puis en français. Pour garantir un nouveau processus natif : Android,
+Paramètres système > Applications > CHOOF CV > Forcer l'arrêt ; iOS, fermer depuis le sélecteur
+d'applications, puis rouvrir. Une simple mise en arrière-plan ne suffit pas :
 
-- iOS : `apps/expo-go/ios/Exponent/Kernel/Views/EXAppViewController.mm` appelle
-  `EXTextDirectionController.setRTLPreferences` à **chaque chargement du projet** (`didFinishLoadingManifest`) et à
-  **chaque retour au premier plan** (`appStateDidBecomeActive`). Ce code réécrit `RCTI18nUtil_allowRTL` et
-  `RCTI18nUtil_forceRTL` d'après le manifeste : `forceRTL` vaut `extra.forcesRTL` s'il est vrai, sinon
-  « la langue du téléphone s'écrit de droite à gauche » (si `extra.supportsRTL` est vrai).
-- Android : `ExperienceActivity.kt` appelle `ExperienceRTLManager.setRTLPreferencesFromManifest` au chargement.
+1. Sélectionner FR, fermer complètement, rouvrir : FR/LTR conservés.
+2. Sélectionner AR, suivre le redémarrage demandé, vérifier AR/RTL ; fermer et rouvrir à nouveau.
+3. Depuis AR/RTL, sélectionner FR et redémarrer : FR/LTR, sans RTL résiduel.
+4. En AR/RTL, vérifier navigation principale, paramètres, profil, liste, formulaire, messaging,
+   Speed Meeting et bouton retour, y compris l'ordre visuel et les éléments directionnels.
 
-Conséquence : dans Expo Go, le `forceRTL` demandé par l'application est écrasé ; le RTL suit la **langue du
-téléphone**, pas le choix fait dans l'application. Le basculement à chaud **ne peut pas être validé dans Expo Go**.
+Les tests Node couvrent persistance, ordre des opérations, transitions et contrat de redémarrage
+avec un modèle des flags natifs ; ils ne constituent pas une exécution native. Les tests du catalogue
+contrôlent les 1 465 clés AR, les placeholders et l'absence de fallback FR.
+Commandes : node --test "src/i18n/*.test.ts" src/services/languagePreferences.test.ts,
+pnpm test, pnpm typecheck, pnpm lint.
 
-**Validation possible** :
-
-1. Rendu RTL dans Expo Go (sans modifier le code) : choisir « العربية » dans l'application, régler la langue de
-   l'iPhone sur l'arabe, rouvrir le projet. `extra.supportsRTL` étant vrai, Expo Go applique le RTL : l'interface,
-   l'en-tête, le bouton retour et l'ordre des onglets doivent être inversés, sans message « Redémarrez ».
-2. Basculement dans l'application (mécanisme complet) : uniquement dans un build de développement
-   (`expo-dev-client`) ou un build de production, où Expo Go n'intervient pas.
+Sur cet environnement Windows, le prebuild Android isolé confirme le manifeste RTL généré.
+La compilation Android isolée a passé Java/Kotlin et la fusion du manifeste RTL, puis échoué
+dans Ninja : chemin de dépendance AsyncStorage de plus de 260 caractères sous Windows.
+La première tentative hors ligne manquait aussi du plugin KSP dans le cache ; la tentative réseau
+a résolu cet artefact. Aucun APK final ni succès sur runtime natif ne sont revendiqués.
+Aucun appareil ADB, émulateur ou environnement iOS n'est disponible : les quatre scénarios visuels
+ci-dessus restent à valider physiquement. Le catalogue et les fonctionnalités métier sont inchangés.

@@ -1,5 +1,6 @@
+import { createSingleFlight } from "../../services/singleFlight.ts";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import {
@@ -42,16 +43,23 @@ type Props = NativeStackScreenProps<RootStackParamList, "RecruiterJobEditor">;
 type Load =
   | { status: "loading" }
   | { status: "error"; key: RecruiterErrorKey }
-  | { status: "ready"; contracts: ReferentialItem[]; languages: ReferentialItem[] };
+  | {
+      status: "ready";
+      contracts: ReferentialItem[];
+      languages: ReferentialItem[];
+      educationLevels: ReferentialItem[];
+    };
 
 const LEVELS: readonly LanguageLevel[] = ["BASIC", "INTERMEDIATE", "FLUENT", "NATIVE"];
 
 /** Recherche serveur dans un référentiel (2 lettres au moins, une requête par pause de saisie). */
-function useSearch(search: (q: string) => Promise<ReferentialItem[]>) {
+export function useSearch(search: (q: string) => Promise<ReferentialItem[]>) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ReferentialItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const term = query.trim();
   useEffect(() => {
+    setFailed(false);
     if (term.length < 2) {
       setResults(null);
       return;
@@ -60,6 +68,8 @@ function useSearch(search: (q: string) => Promise<ReferentialItem[]>) {
     const timer = setTimeout(() => {
       void search(term).then((items) => {
         if (!cancelled) setResults(items);
+      }).catch(() => {
+        if (!cancelled) { setResults(null); setFailed(true); }
       });
     }, 300);
     return () => {
@@ -67,11 +77,11 @@ function useSearch(search: (q: string) => Promise<ReferentialItem[]>) {
       clearTimeout(timer);
     };
   }, [term, search]);
-  return { query, setQuery, results };
+  return { query, setQuery, results, failed };
 }
 
 /** Choix dans un référentiel par recherche (métier, compétence). */
-function SearchPicker({
+export function SearchPicker({
   label,
   results,
   query,
@@ -121,11 +131,12 @@ function SearchPicker({
 
 /**
  * Création (brouillon) ou modification d'une offre (CDC §7.4) : intitulé, description, missions, métier, ville,
- * type de contrat, expérience, télétravail, mobilité, date limite, critères obligatoires et souhaités (compétences,
- * langues). Le statut change par les actions du détail de l'offre.
+ * type de contrat, expérience, télétravail, mobilité, date limite, date de prise de poste et niveau de formation
+ * (critères du matching, §8), critères obligatoires et souhaités (compétences, langues). Le statut change par les actions du détail de l'offre.
  */
 export function RecruiterJobEditorScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
+  const mutation = useRef(createSingleFlight());
   const { language } = useLanguage();
   const { token, onSessionExpired } = useCandidateSession();
   const jobId = route.params.jobId;
@@ -139,7 +150,8 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
     useCallback(
       async (q: string) => {
         const result = await referentialsApi.occupations(token, { q, limit: 20 });
-        return result.ok ? result.data.items : [];
+        if (!result.ok) throw new Error("Referential search failed");
+        return result.data.items;
       },
       [token],
     ),
@@ -148,7 +160,8 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
     useCallback(
       async (q: string) => {
         const result = await referentialsApi.skills(token, { q, limit: 20 });
-        return result.ok ? result.data.items : [];
+        if (!result.ok) throw new Error("Referential search failed");
+        return result.data.items;
       },
       [token],
     ),
@@ -156,13 +169,21 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
 
   const fetchAll = useCallback(async () => {
     setLoad({ status: "loading" });
-    const [contracts, languages, job] = await Promise.all([
+    const [contracts, languages, educationLevels, job] = await Promise.all([
       referentialsApi.contractTypes(token),
       referentialsApi.languages(token),
+      referentialsApi.educationLevels(token),
       jobId === undefined ? Promise.resolve(null) : recruiterApi.job(token, jobId),
     ]);
     if (job !== null && !job.ok) {
       const view = describeRecruiterError(job.error);
+      if (view.sessionExpired) onSessionExpired();
+      setLoad({ status: "error", key: view.key });
+      return;
+    }
+    const referenceFailure = [contracts, languages, educationLevels].find((result) => !result.ok);
+    if (referenceFailure !== undefined && !referenceFailure.ok) {
+      const view = describeRecruiterError(referenceFailure.error);
       if (view.sessionExpired) onSessionExpired();
       setLoad({ status: "error", key: view.key });
       return;
@@ -172,6 +193,7 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
       status: "ready",
       contracts: contracts.ok ? contracts.data.items : [],
       languages: languages.ok ? languages.data.items : [],
+      educationLevels: educationLevels.ok ? educationLevels.data.items : [],
     });
   }, [token, jobId, onSessionExpired]);
 
@@ -191,7 +213,7 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
       </Screen>
     );
   }
-  const { contracts, languages } = load;
+  const { contracts, languages, educationLevels } = load;
 
   const edit = (patch: Partial<JobForm>) => setForm((current) => ({ ...current, ...patch }));
   const errorOf = (field: JobField) => {
@@ -199,7 +221,7 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
     return key === undefined ? undefined : t(key);
   };
 
-  const save = async () => {
+  const save = async () => mutation.current.run(async () => {
     const found = validateJobForm(form, localDate(new Date().toISOString()));
     setErrors(found);
     if (Object.keys(found).length > 0) {
@@ -222,7 +244,7 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
     }
     markRecruiterChanged();
     navigation.replace("RecruiterJobDetail", { jobId: result.data.job.id });
-  };
+  });
 
   const chosenSkills = new Set(form.skills.map((item) => item.skill.id));
   const chosenLanguages = new Set(form.languages.map((item) => item.language.id));
@@ -234,6 +256,7 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
           jobId === undefined ? t("recruiter.editor.createTitle") : t("recruiter.editor.editTitle")
         }
       >
+        {occupationSearch.failed || skillSearch.failed ? <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText> : null}
         <Input
           label={t("recruiter.editor.title")}
           value={form.title}
@@ -327,6 +350,29 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
           maxLength={10}
           error={errorOf("closesAt")}
         />
+        <Input
+          label={t("recruiter.editor.startDate")}
+          value={form.startDate}
+          onChangeText={(startDate) => edit({ startDate })}
+          placeholder="AAAA-MM-JJ"
+          maxLength={10}
+          error={errorOf("startDate")}
+        />
+        <AppText variant="label">{t("recruiter.editor.educationLevel")}</AppText>
+        <ChoiceChips
+          options={["", ...educationLevels.map((item) => item.id)]}
+          selected={[form.educationLevelId ?? ""]}
+          onToggle={(id) => edit({ educationLevelId: id === "" ? null : id })}
+          labelOf={(id) => {
+            const item = educationLevels.find((level) => level.id === id);
+            return item === undefined
+              ? t("jobs.detail.notSpecified")
+              : referentialLabel(item, language);
+          }}
+        />
+        <AppText variant="caption" tone="muted">
+          {t("recruiter.editor.matchingHint")}
+        </AppText>
       </Card>
 
       <Card title={t("jobs.detail.skills")}>

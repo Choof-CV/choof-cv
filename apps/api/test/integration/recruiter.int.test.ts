@@ -397,6 +397,10 @@ describe("espace recruteur : entreprise, offres, candidatures reçues (API + Pos
 
   describe("offres", () => {
     let draftId = "";
+    // Explicit finite test setting, not a production/default business value.
+    beforeAll(async () => {
+      await sql().query("UPDATE recruiter_settings SET unverified_max_open_offers = 100");
+    });
 
     it("création en brouillon : invisible des candidats ; critères obligatoires et souhaités", async () => {
       const job = await createJob("recruiterA", "Développeur test");
@@ -532,6 +536,18 @@ describe("espace recruteur : entreprise, offres, candidatures reçues (API + Pos
     });
 
     it("entreprise non vérifiée : plafond réglable des offres ouvertes ; levé une fois vérifiée", async () => {
+      await sql().query("UPDATE recruiter_settings SET unverified_max_open_offers = NULL");
+      const blocked = await createJob("recruiterB", "Unconfigured limit test");
+      const rejected = await recruiter("recruiterB", "post", `jobs/${blocked.id}/publish`).expect(
+        409,
+      );
+      expect(errorsOf(rejected)).toEqual([
+        { path: "company", code: "publication_limit_unconfigured" },
+      ]);
+      await sql().query("UPDATE recruiter_settings SET unverified_max_open_offers = 0");
+      expect(
+        errorsOf(await recruiter("recruiterB", "post", `jobs/${blocked.id}/publish`).expect(409)),
+      ).toEqual([{ path: "company", code: "publication_limit" }]);
       await sql().query("UPDATE recruiter_settings SET unverified_max_open_offers = 1");
       const job = await createJob("recruiterB", "Offre B1");
       await recruiter("recruiterB", "post", `jobs/${job.id}/publish`).expect(200);
@@ -548,6 +564,9 @@ describe("espace recruteur : entreprise, offres, candidatures reçues (API + Pos
       );
       await recruiter("recruiterB", "post", `jobs/${second.id}/publish`).expect(200);
       await sql().query("UPDATE recruiter_settings SET unverified_max_open_offers = NULL");
+      const verified = await createJob("recruiterB", "Verified with unconfigured cap");
+      await recruiter("recruiterB", "post", `jobs/${verified.id}/publish`).expect(200);
+      await sql().query("UPDATE recruiter_settings SET unverified_max_open_offers = 100");
     });
   });
 

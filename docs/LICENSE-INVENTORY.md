@@ -5,7 +5,7 @@
 
 Licences autorisées : MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, PostgreSQL, 0BSD.
 Licences autorisées pour l'outillage de développement uniquement : BlueOak-1.0.0, MPL-2.0, Unlicense, CC-BY-4.0.
-Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D-047 — chaîne argparse → js-yaml → @nestjs/swagger).
+Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D-047 — chaîne argparse → js-yaml → @nestjs/swagger) ; CC0-1.0 : mdn-data (D-053 — chaîne mdn-data → css-tree → react-native-svg (pictogrammes et formes de l'application mobile)).
 Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exécution, dont le sous-arbre n'est pas une dépendance d'exécution des applications, sauf paquet également atteint par un chemin d'exécution : @babel/core, @expo/cli, @expo/config, @expo/config-plugins, @expo/fingerprint, @expo/metro-config, babel-preset-expo.
 
 ## Dépendances npm (toutes, y compris développement)
@@ -213,6 +213,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @types/qs | 6.15.1 | MIT | Autorisée |
 | @types/range-parser | 1.2.7 | MIT | Autorisée |
 | @types/react | 19.2.18 | MIT | Autorisée |
+| @types/react-dom | 19.2.3 | MIT | Autorisée |
 | @types/send | 1.2.1 | MIT | Autorisée |
 | @types/serve-static | 2.2.0 | MIT | Autorisée |
 | @types/ssh2 | 0.5.52, 1.15.6 | MIT | Autorisée |
@@ -267,6 +268,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | babel-plugin-syntax-hermes-parser | 0.36.0, 0.36.1 | MIT | Autorisée |
 | babel-plugin-transform-flow-enums | 0.0.2 | MIT | Autorisée |
 | babel-preset-expo | 57.0.13 | MIT | Autorisée |
+| badgin | 1.2.3 | MIT | Autorisée |
 | balanced-match | 1.0.2, 4.0.4 | MIT | Autorisée |
 | bare-events | 2.9.2 | Apache-2.0 | Autorisée |
 | bare-fs | 4.8.1 | Apache-2.0 | Autorisée |
@@ -279,6 +281,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | big-integer | 1.6.52 | Unlicense | Autorisée (outillage de développement uniquement) |
 | bl | 4.1.0 | MIT | Autorisée |
 | body-parser | 2.3.0 | MIT | Autorisée |
+| boolbase | 1.0.0 | ISC | Autorisée |
 | bplist-creator | 0.1.0 | MIT | Autorisée |
 | bplist-parser | 0.3.1, 0.3.2 | MIT | Autorisée |
 | brace-expansion | 2.1.7, 5.0.12 | MIT | Autorisée |
@@ -331,6 +334,9 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | crc-32 | 1.2.2 | Apache-2.0 | Autorisée |
 | crc32-stream | 6.0.0 | MIT | Autorisée |
 | cross-spawn | 7.0.6 | MIT | Autorisée |
+| css-select | 5.2.2 | BSD-2-Clause | Autorisée |
+| css-tree | 1.1.3 | MIT | Autorisée |
+| css-what | 6.2.2 | BSD-2-Clause | Autorisée |
 | csstype | 3.2.3 | MIT | Autorisée |
 | debug | 2.6.9, 3.2.7, 4.4.3 | MIT | Autorisée |
 | deep-is | 0.1.4 | MIT | Autorisée |
@@ -345,6 +351,10 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | docker-compose | 1.5.0 | MIT | Autorisée |
 | docker-modem | 5.0.7 | Apache-2.0 | Autorisée |
 | dockerode | 5.0.1 | Apache-2.0 | Autorisée |
+| dom-serializer | 2.0.0 | MIT | Autorisée |
+| domelementtype | 2.3.0 | BSD-2-Clause | Autorisée |
+| domhandler | 5.0.3 | BSD-2-Clause | Autorisée |
+| domutils | 3.2.2 | BSD-2-Clause | Autorisée |
 | dunder-proto | 1.0.1 | MIT | Autorisée |
 | eastasianwidth | 0.2.0 | MIT | Autorisée |
 | ee-first | 1.1.1 | MIT | Autorisée |
@@ -352,6 +362,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | emoji-regex | 8.0.0, 9.2.2, 10.6.0 | MIT | Autorisée |
 | encodeurl | 1.0.2, 2.0.0 | MIT | Autorisée |
 | end-of-stream | 1.4.5 | MIT | Autorisée |
+| entities | 4.5.0 | BSD-2-Clause | Autorisée |
 | error-stack-parser | 2.1.4 | MIT | Autorisée |
 | es-define-property | 1.0.1 | MIT | Autorisée |
 | es-errors | 1.3.0 | MIT | Autorisée |
@@ -377,8 +388,9 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | events-universal | 1.0.1 | Apache-2.0 | Autorisée |
 | expect-type | 1.4.0 | Apache-2.0 | Autorisée |
 | expo | 57.0.25 | MIT | Autorisée |
+| expo-application | 57.0.3 | MIT | Autorisée |
 | expo-asset | 57.0.18 | MIT | Autorisée |
-| expo-constants | 57.0.19 | MIT | Autorisée |
+| expo-constants | 57.0.20 | MIT | Autorisée |
 | expo-document-picker | 57.0.2 | MIT | Autorisée |
 | expo-file-system | 57.0.7 | MIT | Autorisée |
 | expo-font | 57.0.4 | MIT | Autorisée |
@@ -388,6 +400,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | expo-modules-autolinking | 57.0.13 | MIT | Autorisée |
 | expo-modules-core | 57.0.19 | MIT | Autorisée |
 | expo-modules-jsi | 57.1.1 | MIT | Autorisée |
+| expo-notifications | 57.0.21 | MIT | Autorisée |
 | expo-secure-store | 57.0.4 | MIT | Autorisée |
 | expo-server | 57.0.3 | MIT | Autorisée |
 | expo-sharing | 57.0.22 | MIT | Autorisée |
@@ -507,6 +520,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | makeerror | 1.0.12 | BSD-3-Clause | Autorisée |
 | marky | 1.3.0 | Apache-2.0 | Autorisée |
 | math-intrinsics | 1.1.0 | MIT | Autorisée |
+| mdn-data | 2.0.14 | CC0-1.0 | Autorisée pour ce seul paquet (exception nominative) |
 | media-typer | 0.3.0, 1.1.1 | MIT | Autorisée |
 | memoize-one | 5.2.1 | MIT | Autorisée |
 | merge-descriptors | 2.0.0 | MIT | Autorisée |
@@ -551,6 +565,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | node-releases | 2.0.57 | MIT | Autorisée |
 | normalize-path | 3.0.0 | MIT | Autorisée |
 | npm-package-arg | 11.0.3 | ISC | Autorisée |
+| nth-check | 2.1.1 | BSD-2-Clause | Autorisée |
 | nullthrows | 1.1.1 | MIT | Autorisée |
 | ob1 | 0.84.5, 0.84.6 | MIT | Autorisée |
 | object-assign | 4.1.1 | MIT | Autorisée |
@@ -588,6 +603,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | pino-abstract-transport | 3.0.0 | MIT | Autorisée |
 | pino-http | 11.0.0 | MIT | Autorisée |
 | pino-std-serializers | 7.1.0 | MIT | Autorisée |
+| playwright-core | 1.58.2 | Apache-2.0 | Autorisée |
 | plist | 3.1.1 | MIT | Autorisée |
 | pngjs | 3.4.0 | MIT | Autorisée |
 | postcss | 8.5.28 | MIT | Autorisée |
@@ -618,12 +634,14 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | raw-body | 3.0.2 | MIT | Autorisée |
 | react | 19.2.3 | MIT | Autorisée |
 | react-devtools-core | 6.1.5 | MIT | Autorisée |
+| react-dom | 19.2.3 | MIT | Autorisée |
 | react-freeze | 1.0.4 | MIT | Autorisée |
 | react-i18next | 17.0.15 | MIT | Autorisée |
 | react-is | 18.3.1, 19.3.0 | MIT | Autorisée |
 | react-native | 0.86.3 | MIT | Autorisée |
 | react-native-safe-area-context | 5.7.0 | MIT | Autorisée |
 | react-native-screens | 4.26.2 | MIT | Autorisée |
+| react-native-svg | 15.15.4 | MIT | Autorisée |
 | react-refresh | 0.14.2 | MIT | Autorisée |
 | readable-stream | 2.3.8, 3.6.2, 4.7.0 | MIT | Autorisée |
 | readdir-glob | 1.1.3 | Apache-2.0 | Autorisée |

@@ -34,6 +34,20 @@ export function discoveryParams(filters: DiscoveryFilters, cursor?: string | nul
   const experience = filters.experience;
   const availableBy = filters.availableBy.trim();
   return {
+    includeSeen: filters.includeSeen === true ? true : undefined,
+    sectorId: filters.sectorId ?? undefined,
+    responsibilityLevelId: filters.responsibilityLevelId ?? undefined,
+    educationDomainId: filters.educationDomainId ?? undefined,
+    remoteWork: filters.remoteWork ?? undefined,
+    contractTypeId: filters.contractTypeId ?? undefined,
+    educationQuery:
+      (filters.educationQuery?.trim().length ?? 0) >= 2
+        ? filters.educationQuery?.trim()
+        : undefined,
+    certificationQuery:
+      (filters.certificationQuery?.trim().length ?? 0) >= 2
+        ? filters.certificationQuery?.trim()
+        : undefined,
     q: q.length >= 2 ? q : undefined,
     occupationId: filters.occupation?.id,
     skillIds:
@@ -63,6 +77,13 @@ export function discoveryParams(filters: DiscoveryFilters, cursor?: string | nul
 /** Nombre de critères actifs (hors mot-clé), affiché sur le bouton des filtres. */
 export function activeDiscoveryFilterCount(filters: DiscoveryFilters): number {
   return [
+    filters.sectorId != null,
+    filters.responsibilityLevelId != null,
+    filters.educationDomainId != null,
+    filters.remoteWork != null,
+    filters.contractTypeId != null,
+    (filters.educationQuery?.trim().length ?? 0) >= 2,
+    (filters.certificationQuery?.trim().length ?? 0) >= 2,
     filters.occupation !== null,
     filters.skills.length > 0,
     filters.city !== null,
@@ -80,6 +101,12 @@ export function activeDiscoveryFilterCount(filters: DiscoveryFilters): number {
 export function availableByError(value: string): boolean {
   const trimmed = value.trim();
   return trimmed !== "" && !validDate(trimmed);
+}
+
+/** Durée de lecture « m:ss » (position et durée d'un CV vidéo) ; 0:00 si la valeur est invalide. */
+export function formatClock(seconds: number): string {
+  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  return `${String(Math.floor(safe / 60))}:${String(safe % 60).padStart(2, "0")}`;
 }
 
 /**
@@ -115,4 +142,24 @@ export function withFavorite<T extends { id: string; isFavorite: boolean }>(
   isFavorite: boolean,
 ): T[] {
   return items.map((item) => (item.id === id ? { ...item, isFavorite } : item));
+}
+
+/**
+ * Dernier état « favori » confirmé par l'API pour chaque candidat modifié (fil, profil, liste des favoris) :
+ * un écran déjà chargé s'aligne au retour, sans recharger le fil (position de lecture conservée).
+ */
+const confirmedFavorites = new Map<string, boolean>();
+let favoriteChanges = 0;
+
+export function rememberFavorite(videoCvId: string, isFavorite: boolean): void {
+  confirmedFavorites.set(videoCvId, isFavorite);
+  favoriteChanges += 1;
+}
+
+export function confirmedFavoriteStates(): Record<string, boolean> {
+  return Object.fromEntries(confirmedFavorites);
+}
+
+export function favoriteChangeVersion(): number {
+  return favoriteChanges;
 }

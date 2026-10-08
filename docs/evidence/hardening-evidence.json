@@ -1,0 +1,865 @@
+{
+  "measuredAt": "2026-10-05T18:02:12.903Z",
+  "node": "v24.12.0",
+  "environment": {
+    "os": "win32",
+    "release": "10.0.19045",
+    "cpu": "Intel(R) Core(TM) i5-6200U CPU @ 2.30GHz",
+    "logicalCpus": 4,
+    "ramBytes": 17053605888,
+    "database": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "dataset": "2 users, 1 company, 1 visible profile/published video, 1 published offer/application/conversation, 1 text message plus system messages, 1 published meeting",
+    "concurrentTestFiles": 1
+  },
+  "performance": {
+    "serverTiming": "pino-http responseTime: request receipt to response finish, including API/DB work; integer ms, excludes client/device/WAN",
+    "scope": "Sequential warm Supertest HTTP round trip, API + disposable PostgreSQL; memory media fixture; no device, WAN, render or load acceptance",
+    "rows": [
+      {
+        "name": "login",
+        "n": 20,
+        "sortedSamplesMs": [
+          526.5059000000037,
+          531.4388999999937,
+          542.9937999999966,
+          546.7301000000007,
+          551.4968000000081,
+          555.2844000000041,
+          557.9340000000084,
+          560.5702999999921,
+          571.7692000000097,
+          580.5134000000107,
+          586.8473000000085,
+          602.9532000000036,
+          605.0854000000108,
+          607.1668000000063,
+          608.641100000008,
+          609.5014000000083,
+          619.1115999999893,
+          634.7762999999977,
+          643.3904999999941,
+          648.5241999999998
+        ],
+        "sortedServerSamplesMs": [
+          521,
+          525,
+          538,
+          541,
+          547,
+          550,
+          550,
+          551,
+          565,
+          572,
+          576,
+          589,
+          594,
+          598,
+          601,
+          603,
+          614,
+          630,
+          639,
+          643
+        ],
+        "medianMs": 583.6803500000096,
+        "p95Ms": 643.3904999999941,
+        "maxMs": 648.5241999999998,
+        "serverMedianMs": 574,
+        "serverP95Ms": 639
+      },
+      {
+        "name": "candidate jobs feed",
+        "n": 20,
+        "sortedSamplesMs": [
+          9.390200000008917,
+          9.603900000001886,
+          9.636899999997695,
+          10.694900000002235,
+          10.774199999999837,
+          11.049300000013318,
+          11.682399999990594,
+          12.11030000000028,
+          12.455399999991641,
+          12.461799999990035,
+          12.866399999998976,
+          12.912400000001071,
+          13.0514000000112,
+          13.061100000006263,
+          13.330100000006496,
+          13.471400000009453,
+          13.576199999995879,
+          13.874499999990803,
+          14.864000000001397,
+          14.955100000006496
+        ],
+        "sortedServerSamplesMs": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          7,
+          7,
+          7,
+          8,
+          8,
+          8,
+          9,
+          9
+        ],
+        "medianMs": 12.664099999994505,
+        "p95Ms": 14.864000000001397,
+        "maxMs": 14.955100000006496,
+        "serverMedianMs": 6,
+        "serverP95Ms": 9
+      },
+      {
+        "name": "recruiter discovery",
+        "n": 20,
+        "sortedSamplesMs": [
+          20.75450000001001,
+          21.044800000003306,
+          21.104899999991176,
+          21.136100000003353,
+          21.31260000000475,
+          21.38430000000517,
+          21.604999999995925,
+          21.85670000000391,
+          22.141400000007707,
+          22.31919999999809,
+          23.907600000005914,
+          23.938799999988987,
+          24.217600000003586,
+          24.74880000000121,
+          25.31020000000717,
+          25.85109999999986,
+          25.878900000010617,
+          28.666500000006636,
+          29.488500000006752,
+          33.34300000000803
+        ],
+        "sortedServerSamplesMs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          17,
+          17,
+          17,
+          18,
+          18,
+          18,
+          19,
+          19,
+          20,
+          20,
+          21,
+          21,
+          23,
+          25,
+          27
+        ],
+        "medianMs": 23.113400000002002,
+        "p95Ms": 29.488500000006752,
+        "maxMs": 33.34300000000803,
+        "serverMedianMs": 18,
+        "serverP95Ms": 25
+      },
+      {
+        "name": "offer detail",
+        "n": 20,
+        "sortedSamplesMs": [
+          11.425400000007357,
+          11.662199999991572,
+          11.74309999999241,
+          11.756000000008498,
+          11.995800000004238,
+          12.038899999999558,
+          12.953099999998813,
+          13.003100000001723,
+          13.095700000005309,
+          13.142699999996694,
+          13.667799999995623,
+          15.00810000000638,
+          15.442499999990105,
+          16.429699999993318,
+          16.670100000003004,
+          17.098500000007334,
+          18.383499999996275,
+          18.89220000000205,
+          20.25920000000042,
+          21.449200000002747
+        ],
+        "sortedServerSamplesMs": [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          8,
+          8,
+          8,
+          8,
+          9,
+          9,
+          10,
+          10,
+          10,
+          10,
+          10,
+          13,
+          14,
+          16
+        ],
+        "medianMs": 13.405249999996158,
+        "p95Ms": 20.25920000000042,
+        "maxMs": 21.449200000002747,
+        "serverMedianMs": 8.5,
+        "serverP95Ms": 14
+      },
+      {
+        "name": "candidate profile",
+        "n": 20,
+        "sortedSamplesMs": [
+          8.503499999991618,
+          9.267200000002049,
+          9.338500000012573,
+          9.767399999996996,
+          9.934500000003027,
+          10.21940000000177,
+          10.411500000001979,
+          10.528100000010454,
+          11.153700000009849,
+          11.52489999998943,
+          11.622399999992922,
+          12.409799999993993,
+          12.49090000000433,
+          12.515500000008615,
+          12.853999999992084,
+          13.080799999996088,
+          15.894899999999325,
+          15.97379999999248,
+          16.1304999999993,
+          20.01009999999951
+        ],
+        "sortedServerSamplesMs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          6,
+          6,
+          7,
+          7,
+          8,
+          8,
+          11
+        ],
+        "medianMs": 11.573649999991176,
+        "p95Ms": 16.1304999999993,
+        "maxMs": 20.01009999999951,
+        "serverMedianMs": 5,
+        "serverP95Ms": 8
+      },
+      {
+        "name": "messaging list",
+        "n": 20,
+        "sortedSamplesMs": [
+          14.073700000008103,
+          14.663799999994808,
+          16.06590000000142,
+          16.437200000000303,
+          16.44340000000375,
+          17.275399999998626,
+          17.343900000007125,
+          17.361699999994016,
+          17.69769999998971,
+          17.70679999999993,
+          17.732600000003004,
+          18.320000000006985,
+          18.65679999999702,
+          18.66250000000582,
+          18.836999999999534,
+          19.378700000001118,
+          20.031100000007427,
+          21.972600000008242,
+          23.434399999998277,
+          24.939099999988684
+        ],
+        "sortedServerSamplesMs": [
+          9,
+          10,
+          10,
+          10,
+          11,
+          11,
+          11,
+          12,
+          12,
+          12,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          14,
+          16,
+          17,
+          18
+        ],
+        "medianMs": 17.719700000001467,
+        "p95Ms": 23.434399999998277,
+        "maxMs": 24.939099999988684,
+        "serverMedianMs": 12.5,
+        "serverP95Ms": 17
+      },
+      {
+        "name": "messaging messages",
+        "n": 20,
+        "sortedSamplesMs": [
+          11.921799999996438,
+          12.178499999994528,
+          12.241200000004028,
+          12.806899999995949,
+          12.965600000010454,
+          13.05909999999858,
+          13.143000000010943,
+          13.292099999991478,
+          13.294800000003306,
+          13.463899999987916,
+          13.65559999999823,
+          13.779100000014296,
+          14.362400000012713,
+          14.60580000000482,
+          15.066200000001118,
+          15.091199999995297,
+          15.428799999994226,
+          16.786699999996927,
+          19.099600000001374,
+          25.487999999997555
+        ],
+        "sortedServerSamplesMs": [
+          7,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          9,
+          9,
+          9,
+          9,
+          9,
+          9,
+          9,
+          9,
+          10,
+          10,
+          12,
+          13,
+          13
+        ],
+        "medianMs": 13.559749999993073,
+        "p95Ms": 19.099600000001374,
+        "maxMs": 25.487999999997555,
+        "serverMedianMs": 9,
+        "serverP95Ms": 13
+      },
+      {
+        "name": "Speed Meeting list",
+        "n": 20,
+        "sortedSamplesMs": [
+          28.74439999999595,
+          29.222000000008848,
+          29.53660000000673,
+          30.265099999989616,
+          30.48859999999695,
+          30.591599999999744,
+          31.879999999990105,
+          32.06110000000626,
+          32.837899999998626,
+          33.69560000000638,
+          33.740299999990384,
+          33.84799999999814,
+          34.223299999997835,
+          34.938099999999395,
+          38.50329999999667,
+          38.920899999997346,
+          39.91470000000845,
+          45.07540000000154,
+          45.55819999999949,
+          51.65189999999711
+        ],
+        "sortedServerSamplesMs": [
+          24,
+          24,
+          25,
+          25,
+          25,
+          26,
+          26,
+          27,
+          27,
+          27,
+          28,
+          29,
+          29,
+          29,
+          32,
+          33,
+          34,
+          34,
+          39,
+          45
+        ],
+        "medianMs": 33.71794999999838,
+        "p95Ms": 45.55819999999949,
+        "maxMs": 51.65189999999711,
+        "serverMedianMs": 27.5,
+        "serverP95Ms": 39
+      },
+      {
+        "name": "Speed Meeting detail",
+        "n": 20,
+        "sortedSamplesMs": [
+          16.86960000000545,
+          17.34649999999965,
+          17.636899999997695,
+          17.680000000007567,
+          17.799700000003213,
+          18.236999999993714,
+          18.250899999999092,
+          18.4319000000105,
+          18.742900000012014,
+          19.07940000000235,
+          19.123200000001816,
+          19.16919999998936,
+          19.37029999999504,
+          20.3521999999939,
+          21.128000000011525,
+          23.145799999998417,
+          24.570300000006682,
+          26.854000000006636,
+          27.166400000001886,
+          29.733399999997346
+        ],
+        "sortedServerSamplesMs": [
+          12,
+          12,
+          12,
+          12,
+          13,
+          13,
+          13,
+          13,
+          14,
+          14,
+          14,
+          14,
+          14,
+          16,
+          16,
+          17,
+          18,
+          19,
+          21,
+          25
+        ],
+        "medianMs": 19.101300000002084,
+        "p95Ms": 27.166400000001886,
+        "maxMs": 29.733399999997346,
+        "serverMedianMs": 14,
+        "serverP95Ms": 21
+      }
+    ]
+  },
+  "backupRestore": {
+    "source": "choofcv_it (new disposable container)",
+    "target": "choofcv_restore_it (separate DB in same disposable container)",
+    "commands": [
+      [
+        "pg_dump",
+        "-U",
+        "choofcv_it",
+        "-d",
+        "choofcv_it",
+        "--format=custom",
+        "--no-owner",
+        "--no-acl",
+        "--file=/tmp/choofcv-test.dump"
+      ],
+      [
+        "createdb",
+        "-U",
+        "choofcv_it",
+        "choofcv_restore_it"
+      ],
+      [
+        "pg_restore",
+        "-U",
+        "choofcv_it",
+        "-d",
+        "choofcv_restore_it",
+        "--exit-on-error",
+        "--single-transaction",
+        "--no-owner",
+        "--no-acl",
+        "/tmp/choofcv-test.dump"
+      ]
+    ],
+    "tables": [
+      {
+        "table": "admin_audit_log",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "app_settings",
+        "count": "1",
+        "hash": "1058d2a88af6ca34b9d773d71805e5fb"
+      },
+      {
+        "table": "application_notes",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "application_status_history",
+        "count": "1",
+        "hash": "3d2327a9182897d76392814e27bccec5"
+      },
+      {
+        "table": "applications",
+        "count": "1",
+        "hash": "43254f43102613492931ea629153c9f9"
+      },
+      {
+        "table": "banners",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "blocks",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "candidate_educations",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "candidate_experiences",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "candidate_job_favorites",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "candidate_languages",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "candidate_media",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "candidate_mobility_regions",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "candidate_profiles",
+        "count": "1",
+        "hash": "ee084d971484fb9dd29311cd1c11d1b8"
+      },
+      {
+        "table": "candidate_skill_proposals",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "candidate_skills",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "cities",
+        "count": "1",
+        "hash": "0392279ca502a14e818e3f4cf0496ba2"
+      },
+      {
+        "table": "companies",
+        "count": "1",
+        "hash": "e60187cd0e9b52f0c832745a97c9b44b"
+      },
+      {
+        "table": "company_members",
+        "count": "1",
+        "hash": "011bdc826cd6b482a5257b915eaccda3"
+      },
+      {
+        "table": "content_page_versions",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "content_pages",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "contract_types",
+        "count": "1",
+        "hash": "2d897276537fffb94e7d9f4530540633"
+      },
+      {
+        "table": "conversation_participants",
+        "count": "1",
+        "hash": "08352ebb0161549e4467e00678a6dd36"
+      },
+      {
+        "table": "conversations",
+        "count": "1",
+        "hash": "c293a06db956fcb870082641782cebd9"
+      },
+      {
+        "table": "data_requests",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "education_levels",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "invitations",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "job_offer_languages",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "job_offer_skills",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "job_offers",
+        "count": "1",
+        "hash": "efa86a941b0d78fdd6d26a8db0abd43a"
+      },
+      {
+        "table": "languages",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "match_scores",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "matching_weights",
+        "count": "1",
+        "hash": "c6c0facb75d158be954fb1ccf0194908"
+      },
+      {
+        "table": "media_storage_deletions",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "messages",
+        "count": "1",
+        "hash": "dbb58cad3220c7a87be7c27214ed01b6"
+      },
+      {
+        "table": "messaging_settings",
+        "count": "1",
+        "hash": "de189571050902a9da27ec0e9986265a"
+      },
+      {
+        "table": "moderation_decisions",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "notifications",
+        "count": "2",
+        "hash": "9f666186398c8deae0f95b3e1ebafb58"
+      },
+      {
+        "table": "occupations",
+        "count": "2",
+        "hash": "93907eb6b6c0d091ab32f8450312d794"
+      },
+      {
+        "table": "push_devices",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "recruiter_candidate_dismissals",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "recruiter_candidate_favorites",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "recruiter_settings",
+        "count": "1",
+        "hash": "e2f620eb94733e250649f915294ecd59"
+      },
+      {
+        "table": "recruiter_video_views",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "regions",
+        "count": "1",
+        "hash": "7495dad264c476cb11c498f728e92e86"
+      },
+      {
+        "table": "reports",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "schema_migrations",
+        "count": "19",
+        "hash": "af85a0288bc54d642b7f2f8f7a05d2f2"
+      },
+      {
+        "table": "sectors",
+        "count": "1",
+        "hash": "b04988be4e4dd925f0bc757dab27909e"
+      },
+      {
+        "table": "sessions",
+        "count": "23",
+        "hash": "4ef4c717305e881e910ce6825070eacd"
+      },
+      {
+        "table": "skills",
+        "count": "1",
+        "hash": "7e65bfe98d7f669e452d98317df95237"
+      },
+      {
+        "table": "speed_meeting_registrations",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "speed_meeting_skills",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "speed_meetings",
+        "count": "1",
+        "hash": "70d7ed443269a7fff778ac2bf3987ad0"
+      },
+      {
+        "table": "user_consents",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "users",
+        "count": "2",
+        "hash": "d8e6c657e04abe402e473fa988f531cf"
+      },
+      {
+        "table": "verification_codes",
+        "count": "0",
+        "hash": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "video_cv_settings",
+        "count": "1",
+        "hash": "1e1c5a6a3858e2b9948a213b19a60949"
+      },
+      {
+        "table": "video_cv_skills",
+        "count": "1",
+        "hash": "1714fc824640a5229e65eb2a06d94ddf"
+      },
+      {
+        "table": "video_cvs",
+        "count": "1",
+        "hash": "8ee11b81478e3eafe53abfc0b01e7926"
+      }
+    ],
+    "allRowsMatch": true,
+    "sequenceStateMatches": true,
+    "sequences": [
+      {
+        "sequencename": "application_status_history_id_seq",
+        "start_value": "1",
+        "min_value": "1",
+        "max_value": "9223372036854775807",
+        "increment_by": "1",
+        "cycle": false,
+        "cache_size": "1",
+        "last_value": "1"
+      },
+      {
+        "sequencename": "matching_weights_id_seq",
+        "start_value": "1",
+        "min_value": "1",
+        "max_value": "2147483647",
+        "increment_by": "1",
+        "cycle": false,
+        "cache_size": "1",
+        "last_value": "1"
+      },
+      {
+        "sequencename": "schema_migrations_id_seq",
+        "start_value": "1",
+        "min_value": "1",
+        "max_value": "2147483647",
+        "increment_by": "1",
+        "cycle": false,
+        "cache_size": "1",
+        "last_value": "19"
+      }
+    ],
+    "pendingMigrations": [],
+    "mediaObjectsBackedUp": false
+  }
+}

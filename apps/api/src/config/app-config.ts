@@ -16,7 +16,9 @@ const commonSchema = z.object({
 const apiSchema = commonSchema.extend({
   HOST: z.string().min(1).default("127.0.0.1"),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+  BACKGROUND_JOBS_ENABLED: z.enum(["true", "false"]).optional(),
   OPENAPI_ENABLED: z.enum(["true", "false"]).optional(),
+  VIDEO_FFMPEG_PATH: z.string().min(1).optional(),
   DATABASE_HOST: z.string().min(1).default("127.0.0.1"),
   DATABASE_PORT: z.coerce.number().int().min(1).max(65_535).default(5432),
   DATABASE_NAME: z.string().min(1).default("choofcv_dev"),
@@ -52,6 +54,9 @@ export interface ApiConfig extends WorkerConfig {
   database: DatabaseConfig;
   /** Stockage des fichiers privés ; absent : fonctionnalités de fichiers indisponibles (503). */
   media?: S3StorageConfig;
+  videoFfmpegPath?: string;
+  /** False on HTTP replicas when a dedicated worker owns background processing. */
+  backgroundJobsEnabled?: boolean;
 }
 
 export class ConfigError extends Error {
@@ -97,7 +102,9 @@ export function loadApiConfig(
     nodeEnv: values.NODE_ENV,
     logLevel: values.LOG_LEVEL,
     host: values.HOST,
+    ...(values.VIDEO_FFMPEG_PATH === undefined ? {} : { videoFfmpegPath: values.VIDEO_FFMPEG_PATH }),
     port: values.PORT,
+    ...(values.BACKGROUND_JOBS_ENABLED === undefined ? {} : { backgroundJobsEnabled: values.BACKGROUND_JOBS_ENABLED === "true" }),
     // Documentation OpenAPI : active par défaut hors production, pilotable explicitement.
     openApiEnabled:
       values.OPENAPI_ENABLED === undefined

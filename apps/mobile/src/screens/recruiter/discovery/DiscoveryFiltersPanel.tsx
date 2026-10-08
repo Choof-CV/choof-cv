@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { AppText, Button, Checkbox, Input } from "../../../components/index.ts";
+import { StyleSheet, View } from "react-native";
+import { AppText, Button, Checkbox, Input, OptionChip, OptionGroup } from "../../../components/index.ts";
 import type { Language } from "../../../i18n/languages.ts";
 import { WORK_TYPES } from "../../../services/candidateProfile/index.ts";
 import {
@@ -16,7 +16,7 @@ import {
   referentialsApi,
   type ReferentialItem,
 } from "../../../services/referentials/index.ts";
-import { colors, spacing } from "../../../theme/tokens.ts";
+import { spacing } from "../../../theme/tokens.ts";
 import { ChoiceChips, CityPicker } from "../../candidate/ProfileFields.tsx";
 import { Tag } from "../../candidate/sections/SectionParts.tsx";
 
@@ -26,8 +26,10 @@ const LEVELS: readonly LanguageLevel[] = ["BASIC", "INTERMEDIATE", "FLUENT", "NA
 function useSearch(search: (q: string) => Promise<ReferentialItem[]>) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ReferentialItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const term = query.trim();
   useEffect(() => {
+    setFailed(false);
     if (term.length < 2) {
       setResults(null);
       return;
@@ -36,6 +38,8 @@ function useSearch(search: (q: string) => Promise<ReferentialItem[]>) {
     const timer = setTimeout(() => {
       void search(term).then((items) => {
         if (!cancelled) setResults(items);
+      }).catch(() => {
+        if (!cancelled) { setResults(null); setFailed(true); }
       });
     }, 300);
     return () => {
@@ -43,35 +47,37 @@ function useSearch(search: (q: string) => Promise<ReferentialItem[]>) {
       clearTimeout(timer);
     };
   }, [term, search]);
-  return { query, setQuery, results };
+  return { query, setQuery, results, failed };
 }
 
 /**
  * Filtres du fil (CDC §7.3) disponibles dans le profil candidat : métier, compétences, ville, région ou zone de
- * mobilité, expérience, disponibilité, type de poste, langue et niveau, niveau de formation. Appliqués avec
- * « Appliquer les filtres ».
+ * mobilité, expérience, disponibilité, type de poste, langue et niveau, niveau de formation. Contenu de la
+ * feuille de filtres : appliqués avec son bouton.
  */
 export function DiscoveryFiltersPanel({
   token,
   language,
   value,
   onChange,
-  onApply,
-  onReset,
 }: {
   token: string;
   language: Language;
   value: DiscoveryFilters;
   onChange: (filters: DiscoveryFilters) => void;
-  onApply: () => void;
-  onReset: () => void;
 }) {
   const { t } = useTranslation();
+  const [referencesFailed, setReferencesFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [lists, setLists] = useState<{
     regions: ReferentialItem[];
     languages: ReferentialItem[];
     educationLevels: ReferentialItem[];
-  }>({ regions: [], languages: [], educationLevels: [] });
+    sectors: ReferentialItem[];
+    contracts: ReferentialItem[];
+    responsibilities: ReferentialItem[];
+    domains: ReferentialItem[];
+  }>({ regions: [], languages: [], educationLevels: [], sectors: [], contracts: [], responsibilities: [], domains: [] });
 
   useEffect(() => {
     let cancelled = false;
@@ -79,24 +85,33 @@ export function DiscoveryFiltersPanel({
       referentialsApi.regions(token),
       referentialsApi.languages(token),
       referentialsApi.educationLevels(token),
-    ]).then(([regions, languages, educationLevels]) => {
+      referentialsApi.sectors(token),
+      referentialsApi.contractTypes(token),
+      referentialsApi.responsibilityLevels(token), referentialsApi.educationDomains(token),
+    ]).then(([regions, languages, educationLevels, sectors, contracts, responsibilities, domains]) => {
       if (cancelled) return;
+      setReferencesFailed([regions, languages, educationLevels, sectors, contracts, responsibilities, domains].some((result) => !result.ok));
       setLists({
         regions: regions.ok ? regions.data.items : [],
         languages: languages.ok ? languages.data.items : [],
         educationLevels: educationLevels.ok ? educationLevels.data.items : [],
+        sectors: sectors.ok ? sectors.data.items : [],
+        contracts: contracts.ok ? contracts.data.items : [],
+        responsibilities: responsibilities.ok ? responsibilities.data.items : [],
+        domains: domains.ok ? domains.data.items : [],
       });
     });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, revision]);
 
   const occupations = useSearch(
     useCallback(
       async (q: string) => {
         const result = await referentialsApi.occupations(token, { q, limit: 20 });
-        return result.ok ? result.data.items : [];
+        if (!result.ok) throw new Error("Referential search failed");
+        return result.data.items;
       },
       [token],
     ),
@@ -105,7 +120,8 @@ export function DiscoveryFiltersPanel({
     useCallback(
       async (q: string) => {
         const result = await referentialsApi.skills(token, { q, limit: 20 });
-        return result.ok ? result.data.items : [];
+        if (!result.ok) throw new Error("Referential search failed");
+        return result.data.items;
       },
       [token],
     ),
@@ -132,12 +148,16 @@ export function DiscoveryFiltersPanel({
   );
 
   return (
-    <ScrollView
-      style={styles.panel}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
-      <AppText variant="label">{t("jobs.filters.occupation")}</AppText>
+    <View style={styles.panel}>
+      {referencesFailed || occupations.failed || skills.failed ? (
+        <View>
+          <AppText tone="danger">{t(referencesFailed ? "searchPreferences.loadFailed" : "searchPreferences.searchFailed")}</AppText>
+          {referencesFailed ? <Button label={t("common.retry")} onPress={() => setRevision((value) => value + 1)} /> : null}
+        </View>
+      ) : null}
+      <AppText variant="h3" style={styles.heading}>
+        {t("jobs.filters.occupation")}
+      </AppText>
       {value.occupation === null ? (
         <AppText tone="muted">{t("jobs.filters.occupationNone")}</AppText>
       ) : (
@@ -151,26 +171,29 @@ export function DiscoveryFiltersPanel({
       )}
       <Input
         label={t("jobs.filters.occupationSearch")}
+        icon="search"
         value={occupations.query}
         onChangeText={occupations.setQuery}
         autoCorrect={false}
         maxLength={64}
       />
-      <View style={styles.row}>
+      <OptionGroup>
         {(occupations.results ?? []).map((item) => (
-          <Button
+          <OptionChip
             key={item.id}
             label={label(item)}
-            variant="secondary"
+            selected={value.occupation?.id === item.id}
             onPress={() => {
               edit({ occupation: item });
               occupations.setQuery("");
             }}
           />
         ))}
-      </View>
+      </OptionGroup>
 
-      <AppText variant="label">{t("discovery.filters.skills", { max: MAX_SKILL_FILTERS })}</AppText>
+      <AppText variant="h3" style={styles.heading}>
+        {t("discovery.filters.skills", { max: MAX_SKILL_FILTERS })}
+      </AppText>
       <View style={styles.row}>
         {value.skills.map((skill) => (
           <Tag
@@ -185,26 +208,27 @@ export function DiscoveryFiltersPanel({
         <>
           <Input
             label={t("videoCv.fields.skillSearch")}
+            icon="search"
             value={skills.query}
             onChangeText={skills.setQuery}
             autoCorrect={false}
             maxLength={64}
           />
-          <View style={styles.row}>
+          <OptionGroup>
             {(skills.results ?? [])
               .filter((item) => !chosenSkills.has(item.id))
               .map((item) => (
-                <Button
+                <OptionChip
                   key={item.id}
                   label={label(item)}
-                  variant="secondary"
+                  selected={false}
                   onPress={() => {
                     edit({ skills: [...value.skills, item] });
                     skills.setQuery("");
                   }}
                 />
               ))}
-          </View>
+          </OptionGroup>
         </>
       ) : null}
 
@@ -214,10 +238,14 @@ export function DiscoveryFiltersPanel({
         value={value.city}
         onChange={(city) => edit({ city })}
       />
-      <AppText variant="label">{t("discovery.filters.region")}</AppText>
+      <AppText variant="h3" style={styles.heading}>
+        {t("discovery.filters.region")}
+      </AppText>
       {choices(lists.regions, value.region?.id ?? null, (region) => edit({ region }))}
 
-      <AppText variant="label">{t("discovery.filters.experience")}</AppText>
+      <AppText variant="h3" style={styles.heading}>
+        {t("discovery.filters.experience")}
+      </AppText>
       <ChoiceChips
         options={["", ...EXPERIENCE_FILTERS]}
         selected={[value.experience ?? ""]}
@@ -231,8 +259,11 @@ export function DiscoveryFiltersPanel({
         }
       />
 
-      <AppText variant="label">{t("discovery.filters.availability")}</AppText>
+      <AppText variant="h3" style={styles.heading}>
+        {t("discovery.filters.availability")}
+      </AppText>
       <Checkbox
+        card
         label={t("discovery.filters.immediateOnly")}
         checked={value.immediateOnly}
         onChange={(immediateOnly) => edit({ immediateOnly })}
@@ -246,7 +277,9 @@ export function DiscoveryFiltersPanel({
         error={availableByError(value.availableBy) ? t("recruiter.form.date") : undefined}
       />
 
-      <AppText variant="label">{t("discovery.filters.workType")}</AppText>
+      <AppText variant="h3" style={styles.heading}>
+        {t("discovery.filters.workType")}
+      </AppText>
       <ChoiceChips
         options={["", ...WORK_TYPES]}
         selected={[value.workType ?? ""]}
@@ -254,7 +287,9 @@ export function DiscoveryFiltersPanel({
         labelOf={(type) => (type === "" ? t("jobs.filters.any") : t(`profile.workTypes.${type}`))}
       />
 
-      <AppText variant="label">{t("jobs.detail.languages")}</AppText>
+      <AppText variant="h3" style={styles.heading}>
+        {t("jobs.detail.languages")}
+      </AppText>
       {choices(lists.languages, value.language?.id ?? null, (item) =>
         edit({ language: item, languageMinLevel: item === null ? null : value.languageMinLevel }),
       )}
@@ -269,34 +304,59 @@ export function DiscoveryFiltersPanel({
         />
       )}
 
-      <AppText variant="label">{t("discovery.filters.education")}</AppText>
+      <AppText variant="h3" style={styles.heading}>
+        {t("discovery.filters.education")}
+      </AppText>
       {choices(lists.educationLevels, value.educationLevelId, (item) =>
         edit({ educationLevelId: item?.id ?? null }),
       )}
 
-      <AppText variant="caption" tone="muted">
+      <AppText variant="caption" tone="muted" style={styles.heading}>
         {t("discovery.filters.unavailable")}
       </AppText>
-      <View style={styles.row}>
-        <Button
-          label={t("jobs.filters.apply")}
-          onPress={onApply}
-          disabled={availableByError(value.availableBy)}
-        />
-        <Button label={t("jobs.filters.reset")} variant="secondary" onPress={onReset} />
-      </View>
-    </ScrollView>
+      <AppText variant="h3">{t("searchPreferences.sector")}</AppText>
+      {choices(lists.sectors, value.sectorId ?? null, (item) =>
+        edit({ sectorId: item?.id ?? null }),
+      )}
+      <AppText variant="h3">{t("searchPreferences.responsibility")}</AppText>
+      {choices(lists.responsibilities, value.responsibilityLevelId ?? null, (item) => edit({responsibilityLevelId: item?.id ?? null}))}
+      <AppText variant="h3">{t("searchPreferences.domain")}</AppText>
+      {choices(lists.domains, value.educationDomainId ?? null, (item) => edit({educationDomainId: item?.id ?? null}))}
+      <AppText variant="h3">{t("searchPreferences.remote")}</AppText>
+      <ChoiceChips
+        options={["", "true", "false"]}
+        selected={[value.remoteWork == null ? "" : String(value.remoteWork)]}
+        labelOf={(id) =>
+          t(id === "" ? "jobs.filters.any" : id === "true" ? "common.yes" : "common.no")
+        }
+        onToggle={(id) => edit({ remoteWork: id === "" ? null : id === "true" })}
+      />
+      <AppText variant="h3">{t("searchPreferences.contracts")}</AppText>
+      {choices(lists.contracts, value.contractTypeId ?? null, (item) =>
+        edit({ contractTypeId: item?.id ?? null }),
+      )}
+      <Input
+        label={t("searchPreferences.education")}
+        value={value.educationQuery ?? ""}
+        onChangeText={(educationQuery) => edit({ educationQuery })}
+        maxLength={64}
+      />
+      <Input
+        label={t("searchPreferences.certification")}
+        value={value.certificationQuery ?? ""}
+        onChangeText={(certificationQuery) => edit({ certificationQuery })}
+        maxLength={64}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   panel: {
-    flex: 1,
-    backgroundColor: colors.background,
+    gap: spacing.ms,
   },
-  content: {
-    padding: spacing.md,
-    gap: spacing.sm,
+  heading: {
+    marginTop: spacing.ms,
   },
   row: {
     flexDirection: "row",

@@ -4,6 +4,7 @@ import { ErrorCode, type ValidationIssue } from "../common/errors/problem-detail
 import { ProblemException } from "../common/errors/problem.exception.js";
 import { CandidateProfileRepository, type ProfileRow } from "./candidate-profile.repository.js";
 import type { ProfileInput, ProfileView } from "./candidate-profile.schemas.js";
+import type { SearchPreferences } from "./search-preferences.schemas.js";
 
 const ownerOf = (row: ProfileRow) => row.user_id;
 
@@ -37,6 +38,18 @@ export class CandidateProfileService {
   constructor(
     @Inject(CandidateProfileRepository) private readonly repository: CandidateProfileRepository,
   ) {}
+
+  preferences(candidate: CandidateIdentity) {
+    return this.repository.preferences(candidate.userId);
+  }
+  async savePreferences(candidate: CandidateIdentity, input: SearchPreferences) {
+    return this.repository.transaction(async (db) => {
+      if (await this.repository.invalidPreferences(db, input))
+        throw invalid([{ path: "preferences", code: "unknown_or_inactive" }]);
+      await this.repository.savePreferences(db, candidate.userId, input);
+      return this.repository.preferences(candidate.userId, db);
+    });
+  }
 
   /** Profil du candidat connecté, ou `null` s'il n'a pas encore été créé. */
   async get(candidate: CandidateIdentity): Promise<ProfileView | null> {

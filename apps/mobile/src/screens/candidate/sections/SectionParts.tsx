@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
-import { AppText, ErrorState, Loading } from "../../../components/index.ts";
+import { AppText, ErrorState, Icon, Loading } from "../../../components/index.ts";
 import type { Language } from "../../../i18n/languages.ts";
 import type { ApiResult } from "../../../services/api/types.ts";
 import {
@@ -18,6 +18,8 @@ export interface SectionProps {
   profileExists: boolean;
   /** Session expirée (401) : retour à la connexion. */
   onSessionExpired: () => void;
+  /** Nombre d'éléments de la rubrique, une fois chargée (indicateur de complétion du profil). */
+  onCount?: (count: number) => void;
 }
 
 export type ListState<T> =
@@ -32,8 +34,13 @@ export type ListState<T> =
 export function useSectionList<T>(
   fetch: () => Promise<ApiResult<{ items: T[] }>>,
   onSessionExpired: () => void,
+  onCount?: (count: number) => void,
 ) {
   const [state, setState] = useState<ListState<T>>({ status: "loading" });
+
+  useEffect(() => {
+    if (state.status === "ready") onCount?.(state.items.length);
+  }, [state, onCount]);
 
   const refresh = useCallback(async () => {
     const result = await fetch();
@@ -138,10 +145,10 @@ export function Tag({
       onPress={onRemove}
       style={({ pressed }) => [styles.tag, pressed && styles.tagPressed, disabled && styles.faded]}
     >
-      <AppText variant="label">{label}</AppText>
-      <AppText variant="label" tone="muted" importantForAccessibility="no">
-        ✕
+      <AppText variant="bodySmall" style={styles.tagLabel}>
+        {label}
       </AppText>
+      <Icon name="x" size={16} color={colors.primaryDark} />
     </Pressable>
   );
 }
@@ -171,24 +178,26 @@ const styles = StyleSheet.create({
   tag: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    minHeight: 40,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: spacing.ms,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primaryTint,
+  },
+  tagLabel: {
+    color: colors.primaryDark,
+    fontWeight: "600",
   },
   tagPressed: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.primaryTintStrong,
   },
   faded: {
     opacity: 0.5,
   },
   item: {
     gap: spacing.xs,
-    paddingVertical: spacing.sm,
-    borderTopWidth: 1,
+    paddingVertical: spacing.ms,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
 });

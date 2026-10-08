@@ -60,6 +60,8 @@ function detailView(row: JobDetailRow): JobDetail {
     missions: row.missions,
     occupation: row.occupation,
     sector: row.sector,
+    startDate: row.starts_on,
+    educationLevel: row.education_level,
     skills: row.skills,
     languages: row.languages,
   };

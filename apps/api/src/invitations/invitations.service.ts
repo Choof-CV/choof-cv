@@ -119,7 +119,7 @@ function isUniqueViolation(error: unknown, constraint: string): boolean {
  * Invitations du recruteur vers le candidat (Lot 3.I, CDC §7.2 « inviter à postuler », §7.4 « invitation à un
  * entretien ou demande d'information »). Propriétaires TOUJOURS issus de la session : l'entreprise du recruteur
  * connecté (`company_members`) ou le candidat connecté ; aucun identifiant de compte n'est lu dans la requête.
- * Ni messagerie, ni notification : le candidat consulte ses invitations dans l'application.
+ * Notifications et messages système : déclencheurs de la base (Lot 3.J) ; blocage : aucune invitation.
  */
 @Injectable()
 export class InvitationsService {
@@ -304,7 +304,8 @@ export class InvitationsService {
    * sérialisés, la limite quotidienne est exacte) et expiration des invitations sans objet.
    */
   private async begin(db: pg.PoolClient, recruiter: RecruiterIdentity): Promise<string> {
-    const companyId = await this.company.requireCompanyId(recruiter, db, true);
+    // Entreprise refusée ou restreinte par l'administration (Lot 3.K) : aucune invitation (403).
+    const companyId = await this.company.requireActiveCompanyId(recruiter, db, true);
     await this.invitations.expire({ companyId }, db);
     return companyId;
   }
@@ -328,6 +329,10 @@ export class InvitationsService {
       if (application === undefined) throw notFound();
       if (CLOSED_APPLICATION_STATUSES.includes(application.status)) {
         throw conflict("application", "application_closed");
+      }
+      // Blocage (Lot 3.J) : plus aucune invitation entre ce candidat et cette entreprise.
+      if (await this.invitations.isBlocked(db, application.user_id, companyId)) {
+        throw conflict("application", "blocked");
       }
       if (await this.invitations.hasPendingForApplication(db, applicationId, kind)) {
         throw alreadyInvited("application");

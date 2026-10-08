@@ -21,6 +21,12 @@
       "packages": ["argparse"],
       "decision": "D-047",
       "reason": "chaîne argparse → js-yaml → @nestjs/swagger"
+    },
+    {
+      "license": "CC0-1.0",
+      "packages": ["mdn-data"],
+      "decision": "D-053",
+      "reason": "chaîne mdn-data → css-tree → react-native-svg (pictogrammes et formes de l'application mobile)"
     }
   ],
   "validations": [
@@ -68,6 +74,11 @@
       "id": "D-051",
       "date": "2026-09-25",
       "scope": "CC-BY-4.0 autorisée uniquement pour l'outillage (caniuse-lite via browserslist, lu par Babel à la compilation), jamais dans les dépendances d'exécution des applications. Validée pour la branche poc/feed-perf (LOT 05) ; reportée sur la branche feat/mobile-expo-go (application apps/mobile) le 2026-09-27."
+    },
+    {
+      "id": "D-053",
+      "date": "2026-10-02",
+      "scope": "CC0-1.0 autorisée uniquement pour le paquet mdn-data (chaîne mdn-data → css-tree → react-native-svg, application mobile) ; aucune généralisation."
     }
   ],
   "nonNpmTools": [

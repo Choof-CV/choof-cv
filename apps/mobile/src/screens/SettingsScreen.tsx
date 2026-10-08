@@ -1,14 +1,28 @@
+import Constants from "expo-constants";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { AppText, Button, Card, ErrorState, Loading, Screen } from "../components/index.ts";
+import {
+  AppText,
+  Button,
+  Card,
+  ErrorState,
+  Loading,
+  Screen,
+  SegmentedControl,
+} from "../components/index.ts";
 import { useApiHealth } from "../hooks/useApiHealth.ts";
-import { LANGUAGE_ENDONYMS, LANGUAGES } from "../i18n/languages.ts";
+import { LANGUAGE_ENDONYMS, LANGUAGES, type Language } from "../i18n/languages.ts";
 import type { ApiError } from "../services/api/index.ts";
 import { useLanguage } from "../state/LanguageProvider.tsx";
 import { useSession } from "../state/SessionProvider.tsx";
 import { spacing } from "../theme/tokens.ts";
+import {
+  DataRightsCard,
+  InformationCard,
+  NotificationPreferencesCard,
+} from "./account/AccountSettings.tsx";
 
 export function SettingsScreen() {
   const { t } = useTranslation();
@@ -18,7 +32,11 @@ export function SettingsScreen() {
       <Card title={t("settings.session.title")}>
         <SessionStatus />
       </Card>
-      <ApiHealthCard />
+      <NotificationPreferencesCard />
+      <DataRightsCard />
+      <InformationCard />
+      {/* Diagnostic de connexion à l'API : réservé au développement (décision de la refonte UI). */}
+      {__DEV__ ? <ApiHealthCard /> : null}
     </Screen>
   );
 }
@@ -26,28 +44,28 @@ export function SettingsScreen() {
 function LanguageCard() {
   const { t } = useTranslation();
   const { language, setLanguage, directionPending } = useLanguage();
+  const [saveFailed, setSaveFailed] = useState(false);
   return (
     <Card title={t("settings.language.title")}>
-      <View style={styles.row}>
-        {LANGUAGES.map((option) => (
-          <View key={option} style={styles.rowItem}>
-            <Button
-              label={LANGUAGE_ENDONYMS[option]}
-              variant="secondary"
-              selected={option === language}
-              onPress={() => void setLanguage(option)}
-            />
-          </View>
-        ))}
-      </View>
-      {language === "ar" ? (
-        <AppText variant="caption" tone="muted">
-          {t("settings.language.arabicPending")}
-        </AppText>
-      ) : null}
+      <SegmentedControl<Language>
+        label={t("settings.language.title")}
+        value={language}
+        onChange={(next) => {
+          setSaveFailed(false);
+          void setLanguage(next).catch(() => setSaveFailed(true));
+        }}
+        options={LANGUAGES.map((code) => ({
+          value: code,
+          label: LANGUAGE_ENDONYMS[code],
+          lang: code,
+        }))}
+      />
+      {saveFailed ? <AppText tone="danger">{t("settings.language.saveFailed")}</AppText> : null}
       {directionPending ? (
         <AppText variant="caption" tone="danger">
           {t("settings.language.restartRequired")}
+          {Constants.appOwnership === "expo" ? "\n" : null}
+          {Constants.appOwnership === "expo" ? t("settings.language.expoGoDirectionHint") : null}
         </AppText>
       ) : null}
     </Card>
@@ -72,7 +90,8 @@ function SessionStatus() {
       </AppText>
       <Button
         label={t("session.logout")}
-        variant="secondary"
+        variant="danger"
+        icon="logOut"
         loading={signingOut}
         onPress={() => {
           setSigningOut(true);
@@ -144,13 +163,6 @@ function errorMessage(t: TFunction, error: ApiError): string {
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  rowItem: {
-    flex: 1,
-  },
   result: {
     gap: spacing.xs,
   },

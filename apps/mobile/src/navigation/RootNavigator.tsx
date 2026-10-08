@@ -1,16 +1,19 @@
+import { CandidateCampaignsScreen, RecruiterCampaignsScreen } from "../screens/campaigns/CampaignsScreen.tsx";
+import { CampaignEditorScreen } from "../screens/campaigns/CampaignEditorScreen.tsx";
 import {
   DefaultTheme,
   NavigationContainer,
-  useNavigation,
   type Theme,
+  useNavigationContainerRef,
 } from "@react-navigation/native";
 import {
   createNativeStackNavigator,
-  type NativeStackNavigationProp,
+  type NativeStackNavigationOptions,
 } from "@react-navigation/native-stack";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StatusBar } from "react-native";
-import { AppText, Loading } from "../components/index.ts";
+import { I18nManager, StatusBar, StyleSheet, View } from "react-native";
+import { Button, ErrorState, Loading, useToast } from "../components/index.ts";
 import { LoginScreen } from "../screens/auth/LoginScreen.tsx";
 import { RegisterScreen } from "../screens/auth/RegisterScreen.tsx";
 import { VerifyScreen } from "../screens/auth/VerifyScreen.tsx";
@@ -20,6 +23,14 @@ import { InvitationDetailScreen } from "../screens/candidate/invitations/Invitat
 import { InvitationsScreen } from "../screens/candidate/invitations/InvitationsScreen.tsx";
 import { FavoritesScreen } from "../screens/candidate/jobs/FavoritesScreen.tsx";
 import { JobDetailScreen } from "../screens/candidate/jobs/JobDetailScreen.tsx";
+import { ConversationScreen } from "../screens/messaging/ConversationScreen.tsx";
+import { NotificationsScreen } from "../screens/notifications/NotificationsScreen.tsx";
+import { CompanySpaceScreen } from "../screens/companySpace/CompanySpaceScreen.tsx";
+import { RecruiterSpeedMeetingScreen } from "../screens/speedMeetings/RecruiterSpeedMeetingScreen.tsx";
+import { RecruiterSpeedMeetingsScreen } from "../screens/speedMeetings/RecruiterSpeedMeetingsScreen.tsx";
+import { SpeedMeetingDetailScreen } from "../screens/speedMeetings/SpeedMeetingDetailScreen.tsx";
+import { SpeedMeetingEditorScreen } from "../screens/speedMeetings/SpeedMeetingEditorScreen.tsx";
+import { usePushNavigation } from "../screens/notifications/usePushNavigation.ts";
 import { CandidateDetailScreen } from "../screens/recruiter/discovery/CandidateDetailScreen.tsx";
 import { CandidateFavoritesScreen } from "../screens/recruiter/discovery/CandidateFavoritesScreen.tsx";
 import { ApplicationInvitationScreen } from "../screens/recruiter/invitations/ApplicationInvitationScreen.tsx";
@@ -29,8 +40,14 @@ import { ReceivedApplicationsScreen } from "../screens/recruiter/ReceivedApplica
 import { RecruiterApplicationDetailScreen } from "../screens/recruiter/RecruiterApplicationDetailScreen.tsx";
 import { RecruiterJobDetailScreen } from "../screens/recruiter/RecruiterJobDetailScreen.tsx";
 import { RecruiterJobEditorScreen } from "../screens/recruiter/RecruiterJobEditorScreen.tsx";
+import { ContentPageScreen } from "../screens/ContentPageScreen.tsx";
+import { useAccountLanguageSync } from "../screens/account/AccountSettings.tsx";
+import { UpdateRequired, useUpdateRequired } from "../screens/UpdateRequired.tsx";
 import { SettingsScreen } from "../screens/SettingsScreen.tsx";
+import { ForgotPasswordScreen } from "../screens/auth/ForgotPasswordScreen.tsx";
+import { CandidateDismissalsScreen } from "../screens/recruiter/discovery/CandidateDismissalsScreen.tsx";
 import { WelcomeScreen } from "../screens/WelcomeScreen.tsx";
+import { sessionAccess } from "../services/auth/session.ts";
 import { useSession } from "../state/SessionProvider.tsx";
 import { colors, spacing } from "../theme/tokens.ts";
 import { CandidateTabs, RecruiterTabs } from "./SpaceTabs.tsx";
@@ -50,20 +67,37 @@ const navigationTheme: Theme = {
   },
 };
 
-/** Accès aux paramètres depuis l'en-tête des espaces. */
-function SettingsHeaderButton() {
+/** En-têtes natifs de la refonte : fond clair sans ombre, titre centré, bouton retour sans libellé. */
+const screenOptions: NativeStackNavigationOptions = {
+  headerStyle: { backgroundColor: colors.background },
+  headerShadowVisible: false,
+  headerTintColor: colors.text,
+  headerTitleStyle: { fontSize: 16, fontWeight: "700", color: colors.text },
+  headerTitleAlign: "center",
+  headerBackButtonDisplayMode: "minimal",
+  contentStyle: { backgroundColor: colors.background },
+};
+
+/** Démarrage sans réponse de l'API : la session enregistrée est conservée, l'utilisateur choisit la suite. */
+function SessionUnreachable() {
   const { t } = useTranslation();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { retryRestore, continueSignedOut } = useSession();
   return (
-    <Pressable
-      accessibilityRole="button"
-      hitSlop={spacing.sm}
-      onPress={() => navigation.navigate("Settings")}
-    >
-      <AppText variant="label" style={{ color: colors.primary }}>
-        {t("navigation.settings")}
-      </AppText>
-    </Pressable>
+    <View style={styles.unreachable}>
+      <StatusBar barStyle="dark-content" />
+      <ErrorState
+        title={t("session.unreachableTitle")}
+        message={t("session.unreachableMessage")}
+        retryLabel={t("common.retry")}
+        onRetry={retryRestore}
+      />
+      <Button
+        label={t("session.continueSignedOut")}
+        variant="tertiary"
+        size="md"
+        onPress={continueSignedOut}
+      />
+    </View>
   );
 }
 
@@ -78,22 +112,48 @@ function SettingsHeaderButton() {
 export function RootNavigator() {
   const { t } = useTranslation();
   const { state } = useSession();
+  const { showToast } = useToast();
+  const access = sessionAccess(state);
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  usePushNavigation(navigationRef, state.status === "signedIn" ? state.user.role : null);
+  // Langue enregistrée sur le compte (Lot 10, §13) ; version minimale de l'application (§10 « Paramètres »).
+  useAccountLanguageSync();
+  const updateRequired = useUpdateRequired();
+  const notified = useRef<typeof state | null>(null);
 
-  if (state.status === "restoring") {
+  // Session refusée par l'API (expirée ou révoquée) : retour à l'accueil avec un message, une seule fois.
+  useEffect(() => {
+    if (state.status === "signedOut" && state.notice === "expired" && notified.current !== state) {
+      notified.current = state;
+      showToast(t("auth.errors.sessionExpired"), { icon: "info" });
+    }
+  }, [state, showToast, t]);
+
+  if (access === "loading") {
     return <Loading fullScreen label={t("session.restoring")} />;
+  }
+  if (access === "unreachable") {
+    return <SessionUnreachable />;
+  }
+  if (updateRequired) {
+    return <UpdateRequired />;
   }
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navigationTheme}
+      direction={I18nManager.isRTL ? "rtl" : "ltr"}
+    >
       <StatusBar barStyle="dark-content" />
-      <Stack.Navigator>
-        {state.status === "signedIn" ? (
-          state.user.role === "CANDIDATE" ? (
+      <Stack.Navigator screenOptions={screenOptions}>
+        {access !== "access" ? (
+          access === "CANDIDATE" ? (
             <>
               <Stack.Screen
                 name="Candidate"
                 component={CandidateTabs}
-                options={{ title: t("navigation.candidate"), headerRight: SettingsHeaderButton }}
+                options={{ title: t("navigation.candidate"), headerShown: false }}
               />
               <Stack.Screen
                 name="JobDetail"
@@ -125,13 +185,34 @@ export function RootNavigator() {
                 component={InvitationDetailScreen}
                 options={{ title: t("navigation.invitationDetail") }}
               />
+              <Stack.Screen
+                name="Conversation"
+                component={ConversationScreen}
+                options={{ title: t("navigation.conversation") }}
+              />
+              <Stack.Screen
+                name="Notifications"
+                component={NotificationsScreen}
+                options={{ title: t("navigation.notifications") }}
+              />
+              <Stack.Screen
+                name="SpeedMeetingDetail"
+                component={SpeedMeetingDetailScreen}
+                options={{ title: t("navigation.speedMeeting") }}
+              />
+              <Stack.Screen
+                name="CandidateCampaigns" component={CandidateCampaignsScreen} options={{title:t("campaigns.title")}} />
+              <Stack.Screen name="CompanySpace"
+                component={CompanySpaceScreen}
+                options={{ title: t("navigation.companySpace") }}
+              />
             </>
           ) : (
             <>
               <Stack.Screen
                 name="Recruiter"
                 component={RecruiterTabs}
-                options={{ title: t("navigation.recruiter"), headerRight: SettingsHeaderButton }}
+                options={{ title: t("navigation.recruiter"), headerShown: false }}
               />
               <Stack.Screen
                 name="RecruiterJobDetail"
@@ -164,6 +245,11 @@ export function RootNavigator() {
                 options={{ title: t("navigation.recruiterCandidateFavorites") }}
               />
               <Stack.Screen
+                name="RecruiterCandidateDismissals"
+                component={CandidateDismissalsScreen}
+                options={{ title: t("navigation.recruiterCandidateDismissals") }}
+              />
+              <Stack.Screen
                 name="RecruiterInvitations"
                 component={SentInvitationsScreen}
                 options={{ title: t("navigation.recruiterInvitations") }}
@@ -177,6 +263,33 @@ export function RootNavigator() {
                 name="ApplicationInvitation"
                 component={ApplicationInvitationScreen}
                 options={{ title: t("navigation.applicationInvitation") }}
+              />
+              <Stack.Screen
+                name="Conversation"
+                component={ConversationScreen}
+                options={{ title: t("navigation.conversation") }}
+              />
+              <Stack.Screen
+                name="Notifications"
+                component={NotificationsScreen}
+                options={{ title: t("navigation.notifications") }}
+              />
+              <Stack.Screen
+                name="RecruiterCampaigns" component={RecruiterCampaignsScreen} options={{title:t("campaigns.title")}} />
+              <Stack.Screen name="CampaignEditor" component={CampaignEditorScreen} options={{title:t("campaigns.create")}} />
+              <Stack.Screen name="RecruiterSpeedMeetings"
+                component={RecruiterSpeedMeetingsScreen}
+                options={{ title: t("navigation.speedMeetings") }}
+              />
+              <Stack.Screen
+                name="RecruiterSpeedMeeting"
+                component={RecruiterSpeedMeetingScreen}
+                options={{ title: t("navigation.speedMeeting") }}
+              />
+              <Stack.Screen
+                name="SpeedMeetingEditor"
+                component={SpeedMeetingEditorScreen}
+                options={{ title: t("navigation.speedMeetingEditor") }}
               />
             </>
           )
@@ -203,6 +316,11 @@ export function RootNavigator() {
               component={VerifyScreen}
               options={{ title: t("navigation.verify") }}
             />
+            <Stack.Screen
+              name="ForgotPassword"
+              component={ForgotPasswordScreen}
+              options={{ title: t("navigation.forgotPassword") }}
+            />
           </>
         )}
         <Stack.Screen
@@ -210,7 +328,22 @@ export function RootNavigator() {
           component={SettingsScreen}
           options={{ title: t("navigation.settings") }}
         />
+        <Stack.Screen
+          name="ContentPage"
+          component={ContentPageScreen}
+          options={{ title: t("navigation.contentPage") }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  unreachable: {
+    flex: 1,
+    justifyContent: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.background,
+  },
+});

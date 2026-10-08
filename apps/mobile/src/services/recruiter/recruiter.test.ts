@@ -202,6 +202,10 @@ describe("espace recruteur : règles de l'interface", () => {
         http(409, [{ path: "company", code: "publication_limit" }]),
         "recruiter.errors.publicationLimit",
       ],
+      [
+        http(409, [{ path: "company", code: "publication_limit_unconfigured" }]),
+        "recruiter.errors.publicationLimitUnconfigured",
+      ],
       [http(409, [{ path: "closesAt", code: "past" }]), "recruiter.errors.deadlinePassed"],
       [http(409, [{ path: "cityId", code: "required" }]), "recruiter.errors.incomplete"],
       [http(409, [{ path: "status", code: "invalid_status" }]), "recruiter.errors.invalidStatus"],
@@ -317,7 +321,7 @@ describe("espace recruteur : règles de l'interface", () => {
     );
   });
 
-  it("textes FR complets (statuts, tailles, vérification, actions) ; arabe : repli O-015", () => {
+  it("textes FR complets (statuts, tailles, vérification, actions) ; catalogue AR complet", () => {
     const keys = new Set(flattenKeys(fr));
     for (const status of JOB_OFFER_STATUSES)
       assert.ok(keys.has(`recruiter.jobs.status.${status}`), status);
@@ -332,6 +336,6 @@ describe("espace recruteur : règles de l'interface", () => {
       assert.ok(keys.has(`recruiter.job.actions.${transition}`), transition);
       assert.ok(keys.has(`recruiter.job.confirm.${transition}`), transition);
     }
-    assert.equal("recruiter" in ar, false);
+    assert.deepEqual(flattenKeys(ar.recruiter), flattenKeys(fr.recruiter));
   });
 });

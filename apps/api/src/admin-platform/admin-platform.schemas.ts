@@ -1,0 +1,361 @@
+import { z } from "zod";
+import { pageQuery } from "../candidate-jobs/pagination.js";
+import { paragraph } from "../recruiter/company.schemas.js";
+
+// Administration de la plateforme (Lot 10, CDC §10) : statistiques, paramètres, référentiels, compétences proposées,
+// gestion des offres, contenus (FAQ, règles, aide, textes légaux, bannières, communications).
+
+// Paramètres (§10 « durée vidéo, limites, pondérations du matching et versions minimales » ; pondérations : Lot 8).
+
+const version = z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/, { message: "invalid_version" });
+const positive = z.int().min(1).max(100_000);
+
+/** Remplacement complet ; `null` : aucune limite (ou aucune version minimale). */
+export const settingsInputSchema = z
+  .strictObject({
+    videoCv: z.strictObject({
+      minDurationSeconds: z.int().min(1).max(600),
+      maxDurationSeconds: z.int().min(1).max(600),
+    }),
+    messaging: z.strictObject({
+      maxMessagesPerMinute: positive.nullable(),
+      maxUnansweredMessages: positive.nullable(),
+      maxNewConversationsPerDay: positive.nullable(),
+      maxReportsPerDay: positive.nullable(),
+    }),
+    recruiter: z.strictObject({
+      unverifiedMaxOpenOffers: positive.nullable(),
+      dailyInvitationLimit: positive.nullable(),
+    }),
+    app: z.strictObject({
+      minVersionIos: version.nullable(),
+      minVersionAndroid: version.nullable(),
+    }),
+  })
+  .superRefine((input, context) => {
+    if (input.videoCv.maxDurationSeconds < input.videoCv.minDurationSeconds) {
+      context.addIssue({
+        code: "custom",
+        path: ["videoCv", "maxDurationSeconds"],
+        message: "below_min",
+      });
+    }
+  });
+export type SettingsInput = z.output<typeof settingsInputSchema>;
+export const settingsSchema = z.object({
+  videoCv: z.object({ minDurationSeconds: z.int(), maxDurationSeconds: z.int() }),
+  messaging: z.object({
+    maxMessagesPerMinute: z.int().nullable(),
+    maxUnansweredMessages: z.int().nullable(),
+    maxNewConversationsPerDay: z.int().nullable(),
+    maxReportsPerDay: z.int().nullable(),
+  }),
+  recruiter: z.object({
+    unverifiedMaxOpenOffers: z.int().nullable(),
+    dailyInvitationLimit: z.int().nullable(),
+  }),
+  app: z.object({ minVersionIos: z.string().nullable(), minVersionAndroid: z.string().nullable() }),
+});
+export type SettingsView = z.infer<typeof settingsSchema>;
+
+/** Configuration publique de l'application (versions minimales) : lue sans session, au démarrage. */
+export const appConfigSchema = z.object({
+  minVersion: z.object({ ios: z.string().nullable(), android: z.string().nullable() }),
+});
+
+// Référentiels (§10 « métiers, secteurs, villes, compétences, contrats, langues »).
+
+export const REFERENTIAL_TYPES = [
+  "regions",
+  "cities",
+  "sectors",
+  "occupations",
+  "skills",
+  "contract-types",
+  "languages",
+  "education-levels",
+  "responsibility-levels",
+  "education-domains",
+] as const;
+export type ReferentialType = (typeof REFERENTIAL_TYPES)[number];
+export const TABLE_OF: Readonly<Record<ReferentialType, string>> = {
+  regions: "regions",
+  cities: "cities",
+  sectors: "sectors",
+  occupations: "occupations",
+  skills: "skills",
+  "contract-types": "contract_types",
+  languages: "languages",
+  "education-levels": "education_levels",
+  "responsibility-levels": "responsibility_levels",
+  "education-domains": "education_domains",
+};
+/** Synonymes : métiers et compétences seulement. */
+export const WITH_SYNONYMS: readonly ReferentialType[] = ["occupations", "skills"];
+
+const label = z.string().trim().min(1).max(200);
+const synonyms = z
+  .array(z.string().trim().min(1).max(200))
+  .max(50)
+  .refine((items) => new Set(items).size === items.length, { message: "duplicates" });
+
+/** Champs modifiables ; le code est stable (jamais modifié) et chaque type a ses champs propres. */
+export const referentialUpdateSchema = z.strictObject({
+  labelFr: label,
+  labelAr: label,
+  sortOrder: z.int().min(0).max(100_000).default(0),
+  isActive: z.boolean().default(true),
+  synonymsFr: synonyms.optional(),
+  synonymsAr: synonyms.optional(),
+  /** Villes. */
+  regionId: z.uuid().optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  /** Métiers : famille parente (un métier) ; absente : famille. */
+  parentId: z.uuid().nullable().optional(),
+  /** Compétences. */
+  status: z.enum(["APPROVED", "PENDING", "REJECTED"]).optional(),
+});
+export type ReferentialUpdate = z.output<typeof referentialUpdateSchema>;
+export const referentialCreateSchema = referentialUpdateSchema.extend({
+  code: z.string().trim().min(1).max(64),
+});
+export type ReferentialCreate = z.output<typeof referentialCreateSchema>;
+
+export const referentialsQuerySchema = z.strictObject({
+  q: z.string().trim().min(1).max(64).optional(),
+  active: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(200),
+});
+
+export const adminReferentialSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  labelFr: z.string(),
+  labelAr: z.string(),
+  sortOrder: z.int(),
+  isActive: z.boolean(),
+  synonymsFr: z.array(z.string()).nullable(),
+  synonymsAr: z.array(z.string()).nullable(),
+  regionId: z.uuid().nullable(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+  kind: z.string().nullable(),
+  parentId: z.uuid().nullable(),
+  status: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type AdminReferentialView = z.infer<typeof adminReferentialSchema>;
+
+// Compétences proposées par les candidats (§6.2 « ajout manuel contrôlé »).
+
+export const skillProposalsQuerySchema = z.strictObject({
+  status: z.enum(["PENDING", "APPROVED", "REJECTED"]).default("PENDING"),
+  ...pageQuery,
+});
+/** Validation : rattachement à une compétence existante, ou création de la compétence (libellés FR et AR). */
+export const approveProposalSchema = z.union([
+  z.strictObject({ skillId: z.uuid() }),
+  z.strictObject({
+    skill: z.strictObject({
+      code: z.string().trim().min(1).max(64),
+      labelFr: label,
+      labelAr: label,
+    }),
+  }),
+]);
+export type ApproveProposal = z.output<typeof approveProposalSchema>;
+export const rejectProposalSchema = z.strictObject({ reason: paragraph(1000) });
+export const skillProposalSchema = z.object({
+  id: z.uuid(),
+  label: z.string(),
+  status: z.enum(["PENDING", "APPROVED", "REJECTED"]),
+  candidate: z.object({ userId: z.uuid(), firstName: z.string(), lastName: z.string() }),
+  createdAt: z.string(),
+});
+export type SkillProposalView = z.infer<typeof skillProposalSchema>;
+
+// Offres (§10 « Entreprises : … gestion des offres »).
+
+export const JOB_STATUSES = ["DRAFT", "PUBLISHED", "PAUSED", "CLOSED", "ARCHIVED"] as const;
+export const adminJobsQuerySchema = z.strictObject({
+  companyId: z.uuid().optional(),
+  status: z.enum(JOB_STATUSES).optional(),
+  q: z.string().trim().min(2).max(64).optional(),
+  ...pageQuery,
+});
+export const removeJobSchema = z.strictObject({ reason: paragraph(1000) });
+export const adminJobSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  status: z.enum(JOB_STATUSES),
+  company: z.object({ id: z.uuid(), name: z.string(), verificationStatus: z.string() }),
+  publishedAt: z.string().nullable(),
+  applications: z.int(),
+  removal: z.object({ reason: z.string(), removedAt: z.string() }).nullable(),
+  createdAt: z.string(),
+});
+export type AdminJobView = z.infer<typeof adminJobSchema>;
+
+// Contenus.
+
+export const CONTENT_KINDS = [
+  "FAQ",
+  "RULES",
+  "HELP",
+  "TERMS",
+  "PRIVACY",
+  "DATA_PROCESSING",
+] as const;
+export type ContentKind = (typeof CONTENT_KINDS)[number];
+export const CONTENT_LANGUAGES = ["fr", "ar"] as const;
+export const AUDIENCES = ["ALL", "CANDIDATE", "RECRUITER"] as const;
+
+export const contentPageInputSchema = z.strictObject({
+  title: z.string().trim().min(1).max(160),
+  body: z.string().trim().min(1).max(100_000),
+  published: z.boolean(),
+});
+export const contentPageSchema = z.object({
+  kind: z.enum(CONTENT_KINDS),
+  language: z.enum(CONTENT_LANGUAGES),
+  title: z.string(),
+  body: z.string(),
+  version: z.int(),
+  published: z.boolean(),
+  publishedAt: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type ContentPageView = z.infer<typeof contentPageSchema>;
+
+/** Version publiée figée d'une page (Lot 10.B) : ce qu'un utilisateur a pu lire et accepter. */
+export const contentVersionSchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(CONTENT_KINDS),
+  language: z.enum(CONTENT_LANGUAGES),
+  version: z.int(),
+  title: z.string(),
+  publishedAt: z.string(),
+  bodySha256: z.string(),
+  /** Consentements qui désignent cette version. */
+  acceptedCount: z.int(),
+});
+export type ContentVersionView = z.infer<typeof contentVersionSchema>;
+export const contentVersionDetailSchema = contentVersionSchema.extend({ body: z.string() });
+export type ContentVersionDetailView = z.infer<typeof contentVersionDetailSchema>;
+export const contentVersionsQuerySchema = z.strictObject({
+  kind: z.enum(CONTENT_KINDS).optional(),
+  language: z.enum(CONTENT_LANGUAGES).optional(),
+});
+
+/** Consentement d'un compte (§11 « preuve de consentement ») : type, version acceptée, date, document lié. */
+export const userConsentSchema = z.object({
+  consentType: z.enum(["TERMS", "PRIVACY", "DATA_PROCESSING"]),
+  /** `fr-v3` si un texte publié a été accepté ; sinon la version provisoire (aucun texte publié à l'inscription). */
+  documentVersion: z.string(),
+  documentLanguage: z.enum(CONTENT_LANGUAGES).nullable(),
+  acceptedAt: z.string(),
+  document: z
+    .object({
+      id: z.uuid(),
+      version: z.int(),
+      publishedAt: z.string(),
+      bodySha256: z.string(),
+    })
+    .nullable(),
+});
+export type UserConsentView = z.infer<typeof userConsentSchema>;
+export const publicPageQuerySchema = z.strictObject({
+  language: z.enum(CONTENT_LANGUAGES).default("fr"),
+});
+
+const instant = z.iso.datetime({ offset: true });
+export const bannerInputSchema = z
+  .strictObject({
+    audience: z.enum(AUDIENCES),
+    language: z.enum(CONTENT_LANGUAGES),
+    title: z.string().trim().min(1).max(120),
+    body: z.string().trim().min(1).max(500).nullable().default(null),
+    startsAt: instant,
+    endsAt: instant,
+    isActive: z.boolean().default(true),
+  })
+  .superRefine((input, context) => {
+    if (new Date(input.endsAt).getTime() <= new Date(input.startsAt).getTime()) {
+      context.addIssue({ code: "custom", path: ["endsAt"], message: "before_start" });
+    }
+  });
+export type BannerInput = z.output<typeof bannerInputSchema>;
+export const bannerSchema = z.object({
+  id: z.uuid(),
+  audience: z.enum(AUDIENCES),
+  language: z.enum(CONTENT_LANGUAGES),
+  title: z.string(),
+  body: z.string().nullable(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  isActive: z.boolean(),
+});
+export type BannerView = z.infer<typeof bannerSchema>;
+export const bannersQuerySchema = z.strictObject({
+  language: z.enum(CONTENT_LANGUAGES).default("fr"),
+});
+
+/** Communication de l'administration (§10 « notifications ») : dans l'application, push facultatif. */
+export const announcementInputSchema = z.strictObject({
+  audience: z.enum(AUDIENCES),
+  title: z.string().trim().min(1).max(120),
+  body: z.string().trim().min(1).max(1000),
+  push: z.boolean().default(false),
+});
+export type AnnouncementInput = z.output<typeof announcementInputSchema>;
+
+// Statistiques (§10 « comptes actifs, vidéos, offres, candidatures, conversion et modération » ; §14).
+
+const counts = z.record(z.string(), z.int());
+export const statsSchema = z.object({
+  generatedAt: z.string(),
+  accounts: z.object({
+    byRoleAndStatus: z.record(z.string(), counts),
+    registeredLast30Days: z.int(),
+    verificationRate: z.number().nullable(),
+  }),
+  activation: z.object({
+    candidatesWithProfile: z.int(),
+    candidatesWithPublishedVideo: z.int(),
+    candidatesWithApplication: z.int(),
+    recruitersWithCompany: z.int(),
+    companiesVerified: z.int(),
+    companiesWithPublishedOffer: z.int(),
+    recruitersWithSavedProfile: z.int(),
+  }),
+  videos: counts,
+  offers: counts,
+  applications: counts,
+  recruitment: z.object({
+    applicationsViewed: z.int(),
+    shortlisted: z.int(),
+    interviews: z.int(),
+    hired: z.int(),
+    speedMeetingDecisions: counts,
+  }),
+  engagement: z.object({
+    messagesLast30Days: z.int(),
+    jobFavorites: z.int(),
+    candidateFavorites: z.int(),
+    videoViewsLast30Days: z.int(),
+  }),
+  moderation: z.object({
+    reports: counts,
+    averageHandlingHours: z.number().nullable(),
+    videosRefused: z.int(),
+    accountsSuspended: z.int(),
+    deletionRequestsPending: z.int(),
+    offersRemoved: z.int(),
+    speedMeetingsRemoved: z.int(),
+  }),
+});
+export type StatsView = z.infer<typeof statsSchema>;

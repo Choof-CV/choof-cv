@@ -39,7 +39,12 @@ describe("fichiers de migration (D-007)", () => {
       expect(ups, file).toHaveLength(1);
       expect(downs, file).toHaveLength(1);
       expect(ups[0]?.index ?? -1).toBeLessThan(downs[0]?.index ?? -1);
-      expect(sql.slice(downs[0]?.index ?? 0), file).toMatch(/DROP TABLE/);
+      const up = sql.slice(ups[0]?.index ?? 0, downs[0]?.index ?? 0);
+      const down = sql.slice(downs[0]?.index ?? 0);
+      // Toute table créée est supprimée au retour arrière ; une migration sans table (contraintes seulement,
+      // ex. Lot 9 consolidation) doit tout de même défaire ses changements.
+      if (/CREATE TABLE/i.test(up)) expect(down, file).toMatch(/DROP TABLE/);
+      expect(/\S/.test(down.replace(/--.*$/gm, "")), file).toBe(true);
     }
   });
 

@@ -12,6 +12,7 @@ import {
   availableByError,
   discoveryParams,
   EMPTY_DISCOVERY_FILTERS,
+  formatClock,
   mainSkills,
   MAX_SKILL_FILTERS,
   videoState,
@@ -156,6 +157,23 @@ describe("fil de découverte : client API", () => {
   });
 });
 
+it("includeSeen is opt-in and retained on subsequent pages", async () => {
+  const api = createDiscoveryApi(createApiClient({ baseUrl }));
+  const before = received.length;
+  await api.search("jeton", { ...EMPTY_DISCOVERY_FILTERS, includeSeen: true });
+  await api.search("jeton", { ...EMPTY_DISCOVERY_FILTERS, includeSeen: true }, "suite");
+  const calls = received.slice(before);
+  assert.equal(calls.length, 2);
+  assert.equal(new URL(calls[1]?.url ?? "", baseUrl).searchParams.get("cursor"), "suite");
+  for (const call of calls) {
+    const url = new URL(call.url, baseUrl);
+    assert.equal(url.searchParams.get("includeSeen"), "true");
+    assert.equal(call.authorization, "Bearer jeton");
+  }
+  assert.equal(discoveryParams(EMPTY_DISCOVERY_FILTERS).includeSeen, undefined);
+  assert.equal(discoveryParams({ ...EMPTY_DISCOVERY_FILTERS, includeSeen: false }).includeSeen, undefined);
+});
+
 describe("fil de découverte : règles de l'interface", () => {
   it("paramètres : débutant = au plus 0 an ; niveau de langue sans langue ignoré ; date invalide ignorée", () => {
     assert.deepEqual(discoveryParams({ ...EMPTY_DISCOVERY_FILTERS, experience: "beginner" }), {
@@ -215,7 +233,7 @@ describe("fil de découverte : règles de l'interface", () => {
     );
   });
 
-  it("textes FR du fil et de l'onglet ; arabe : repli O-015", () => {
+  it("textes FR du fil et de l'onglet ; catalogue AR complet", () => {
     const keys = new Set(flattenKeys(fr));
     for (const key of [
       "navigation.tabs.discover",
@@ -228,6 +246,22 @@ describe("fil de découverte : règles de l'interface", () => {
     ]) {
       assert.ok(keys.has(key), key);
     }
-    assert.equal("discovery" in ar, false);
+    assert.deepEqual(flattenKeys(ar.discovery), flattenKeys(fr.discovery));
+  });
+});
+
+describe("formatClock (temps de lecture du fil)", () => {
+  it("minutes:secondes, secondes sur deux chiffres", () => {
+    assert.equal(formatClock(0), "0:00");
+    assert.equal(formatClock(7.9), "0:07");
+    assert.equal(formatClock(59), "0:59");
+    assert.equal(formatClock(60), "1:00");
+    assert.equal(formatClock(125), "2:05");
+  });
+
+  it("valeur absente ou invalide : 0:00", () => {
+    assert.equal(formatClock(-3), "0:00");
+    assert.equal(formatClock(Number.NaN), "0:00");
+    assert.equal(formatClock(Number.POSITIVE_INFINITY), "0:00");
   });
 });

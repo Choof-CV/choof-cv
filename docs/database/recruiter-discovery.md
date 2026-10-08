@@ -72,8 +72,8 @@ Tri : CV vidéo les plus récemment publiés d'abord (ordre total, pagination pa
 | O-044 | Calcul de l'expérience ; niveau de responsabilité (§7.3) | Somme des expériences (des expériences simultanées s'additionnent) ; niveau de responsabilité non modélisé |
 | O-045 | Favoris de profils : propres au recruteur ou partagés dans l'entreprise | Propres au recruteur (une entreprise = un membre au MVP ; partage : A4) |
 | A7 | Modération avant publication | Non implémentée : un CV vidéo publié apparaît directement |
-| — | §7.2 « éviter de reproposer excessivement les mêmes profils » | Non implémenté (impressions : lot suivant) |
-| — | Actions « ignorer », « partager », « signaler », « message » (§7.2) | Lots dédiés (A4, signalement, messagerie) ; « inviter à postuler » : Lot 3.I ([invitations.md](invitations.md)) |
+| O-051 | §7.2 « éviter de reproposer excessivement les mêmes profils » | **Lot 10** : vues par recruteur, profil vu 3 fois en 7 jours retiré du fil par défaut (valeurs provisoires) ; [lot10-mvp-gaps.md](lot10-mvp-gaps.md) |
+| — | Actions « ignorer », « partager », « signaler », « message » (§7.2) | « Ignorer » : **Lot 10** (rétablissable) ; « signaler » : Lot 3.J ; « message » : Lot 3.J ; « partager dans l'équipe » : A4 (post-MVP) ; « inviter à postuler » : Lot 3.I ([invitations.md](invitations.md)) |
 
 ## 7. Recette sur appareil
 

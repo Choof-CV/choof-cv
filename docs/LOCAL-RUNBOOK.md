@@ -414,3 +414,8 @@ Critère du roadmap : « poste vierge opérationnel via le runbook seul ». Proc
 | 9 | Section 7 | Services arrêtés, volumes listés |
 
 Consigner la date, la machine, les versions obtenues et tout écart dans l'historique de TECHNICAL-DECISIONS.md.
+
+
+## Continuation de durcissement — 05/10/2026
+
+Procédures locales et de test, Lots 3.J à 10.B : [HARDENING-OPERATIONS.md](HARDENING-OPERATIONS.md). Ce complément couvre les variables, migrations, sauvegarde/restauration jetables, mesures API, incidents et reprise par un tiers. Le worker autonome reste un squelette ; les traitements périodiques métier tournent actuellement dans le processus API. Il ne constitue ni déploiement ni validation sur appareils réels.

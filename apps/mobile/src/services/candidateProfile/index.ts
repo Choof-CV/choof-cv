@@ -1,6 +1,7 @@
 import { apiClient } from "../api/index.ts";
 import { createProfileApi } from "./profileApi.ts";
 
+export * from "./completion.ts";
 export { describeProfileError, type ProfileErrorView } from "./errors.ts";
 export {
   EMPTY_FORM,

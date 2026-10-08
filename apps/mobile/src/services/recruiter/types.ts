@@ -23,6 +23,8 @@ export interface Company {
   logo: { mimeType: string; width: number; height: number; updatedAt: string } | null;
   verificationStatus: VerificationStatus;
   verifiedAt: string | null;
+  /** Motif d'un refus ou d'une restriction par l'administration (Lot 3.K). */
+  verificationReason: string | null;
   representative: {
     firstName: string | null;
     lastName: string | null;
@@ -72,6 +74,9 @@ export interface RecruiterJob {
   remotePossible: boolean;
   requiresMobility: boolean;
   closesAt: string | null;
+  /** Date de prise de poste `AAAA-MM-JJ` et niveau de formation minimal (critères du §8, Lot 8). */
+  startDate: string | null;
+  educationLevel: LabelledRef | null;
   skills: (LabelledRef & { required: boolean })[];
   languages: (LabelledRef & { minLevel: LanguageLevel | null; required: boolean })[];
   missingForPublication: ("occupation" | "city" | "contractType")[];
@@ -79,6 +84,8 @@ export interface RecruiterJob {
   publishedAt: string | null;
   closedAt: string | null;
   archivedAt: string | null;
+  /** Retrait par l'administration (Lot 10, §10) : offre clôturée, non republiable, motif. */
+  removal: { reason: string; removedAt: string } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -96,6 +103,8 @@ export interface JobOfferInput {
   remotePossible: boolean;
   requiresMobility: boolean;
   closesAt: string | null;
+  startDate: string | null;
+  educationLevelId: string | null;
   skills: { skillId: string; required: boolean }[];
   languages: { languageId: string; minLevel: LanguageLevel | null; required: boolean }[];
 }

@@ -1,0 +1,114 @@
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import {
+  Inject,
+  Injectable,
+  type CallHandler,
+  type ExecutionContext,
+  type NestInterceptor,
+} from "@nestjs/common";
+import { PinoLogger } from "nestjs-pino";
+import { tap } from "rxjs";
+import type { AuthenticatedRequest } from "../auth/session.guard.js";
+
+/** Observed successful API operations, not distinct users, first actions or business KPI formulas. */
+export const ANALYTICS_OPERATIONS: Readonly<Record<string, string>> = {
+  "AuthController.verify": "registration_verified",
+  "CandidateProfileController.save": "profile_saved",
+  "CandidateVideoController.create": "video_upload",
+  "CandidateVideoController.replaceMedia": "video_upload",
+  "CandidateVideoController.publish": "video_publish",
+  "CandidateJobsController.detail": "offer_view",
+  "CandidateApplicationsController.apply": "application_submission",
+  "RecruiterInvitationsController.inviteToApply": "invitation_sent",
+  "RecruiterInvitationsController.inviteToInterview": "invitation_sent",
+  "CandidateConversationsController.send": "message_sent",
+  "RecruiterConversationsController.send": "message_sent",
+  "CandidateConversationsController.sendAttachment": "message_sent",
+  "RecruiterConversationsController.sendAttachment": "message_sent",
+  "CandidateSpeedMeetingsController.act:register": "speed_meeting_registration",
+  "CandidateSpeedMeetingsController.act:check-in": "speed_meeting_check_in",
+  "AdminVideoCvsController.approve": "moderation_action",
+  "AdminVideoCvsController.refuse": "moderation_action",
+  "AdminCompaniesController.verify": "moderation_action",
+  "AdminCompaniesController.reject": "moderation_action",
+  "AdminCompaniesController.restrict": "moderation_action",
+  "AdminUsersController.suspend": "moderation_action",
+  "AdminUsersController.reactivate": "moderation_action",
+  "AdminJobsController.remove": "moderation_action",
+  "AdminSpeedMeetingsController.remove": "moderation_action",
+  "AdminReportsController.resolve": "moderation_action",
+  "AdminReportsController.dismiss": "moderation_action",
+};
+export interface OperationEvent {
+  id: string;
+  action: string;
+  version: 1;
+  occurredAt: string;
+  actor: string | null;
+  actorScope: "api-process";
+  outcome: "success" | "failure";
+  context: { operation: string };
+}
+/** Process-scoped HMAC: no identity, credential, URL, message or legal content enters the event. */
+export function operationEvent(
+  operation: string,
+  outcome: "success" | "failure",
+  userId: string | undefined,
+  key: Buffer,
+): OperationEvent | null {
+  const action = ANALYTICS_OPERATIONS[operation];
+  if (!action || (outcome === "failure" && !action.startsWith("video_"))) return null;
+  return {
+    id: randomUUID(),
+    action,
+    version: 1,
+    occurredAt: new Date().toISOString(),
+    actor: userId ? createHmac("sha256", key).update(userId).digest("hex") : null,
+    actorScope: "api-process",
+    outcome,
+    context: { operation },
+  };
+}
+@Injectable()
+export class AnalyticsInterceptor implements NestInterceptor {
+  private readonly key = randomBytes(32);
+  constructor(@Inject(PinoLogger) private readonly logger: PinoLogger) {}
+  intercept(context: ExecutionContext, next: CallHandler) {
+    let operation = `${context.getClass().name}.${context.getHandler().name}`;
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (operation === "CandidateSpeedMeetingsController.act")
+      operation += `:${request.params["action"]}`;
+    const emit = (outcome: "success" | "failure", response?: unknown) => {
+      let userId = request.auth?.user.id;
+      if (
+        operation === "AuthController.verify" &&
+        typeof response === "object" &&
+        response !== null &&
+        "user" in response
+      ) {
+        const user = response.user;
+        if (
+          typeof user === "object" &&
+          user !== null &&
+          "id" in user &&
+          typeof user.id === "string"
+        )
+          userId = user.id;
+      }
+      const event = operationEvent(operation, outcome, userId, this.key);
+      if (event) {
+        try {
+          this.logger.info({ analytics: event }, "product_operation");
+        } catch {
+          /* Telemetry must never alter a business result. */
+        }
+      }
+    };
+    return next.handle().pipe(
+      tap({
+        next: (response: unknown) => emit("success", response),
+        error: () => emit("failure"),
+      }),
+    );
+  }
+}
