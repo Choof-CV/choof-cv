@@ -21,37 +21,38 @@ export function LoginScreen({ navigation }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<AuthErrorView | null>(null);
 
-  const submit = async () => mutation.current.run(async () => {
-    if (identifier.trim() === "" || password === "") {
-      setError({
-        key: "auth.errors.invalidForm",
-        params: {},
-        fields: identifier.trim() === "" ? { identifier: "auth.errors.identifierRequired" } : {},
-        needsVerification: false,
-      });
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    const result = await authApi.login(identifier.trim(), password);
-    if (result.ok) {
-      await signIn(result.data);
-      return;
-    }
-    const view = describeAuthError(result.error);
-    if (view.needsVerification) {
-      // Compte créé mais non vérifié : nouvel envoi du code, puis saisie.
-      const resent = await authApi.resendCode(identifier.trim());
+  const submit = async () =>
+    mutation.current.run(async () => {
+      if (identifier.trim() === "" || password === "") {
+        setError({
+          key: "auth.errors.invalidForm",
+          params: {},
+          fields: identifier.trim() === "" ? { identifier: "auth.errors.identifierRequired" } : {},
+          needsVerification: false,
+        });
+        return;
+      }
+      setSubmitting(true);
+      setError(null);
+      const result = await authApi.login(identifier.trim(), password);
+      if (result.ok) {
+        await signIn(result.data);
+        return;
+      }
+      const view = describeAuthError(result.error);
+      if (view.needsVerification) {
+        // Compte créé mais non vérifié : nouvel envoi du code, puis saisie.
+        const resent = await authApi.resendCode(identifier.trim());
+        setSubmitting(false);
+        navigation.navigate("Verify", {
+          identifier: identifier.trim(),
+          verification: resent.ok ? resent.data.verification : undefined,
+        });
+        return;
+      }
       setSubmitting(false);
-      navigation.navigate("Verify", {
-        identifier: identifier.trim(),
-        verification: resent.ok ? resent.data.verification : undefined,
-      });
-      return;
-    }
-    setSubmitting(false);
-    setError(view);
-  });
+      setError(view);
+    });
 
   return (
     <Screen

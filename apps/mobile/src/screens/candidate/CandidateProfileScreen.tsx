@@ -179,53 +179,55 @@ export function CandidateProfileScreen() {
     setLoad((current) => (current.status === "ready" ? { ...current, profile: saved } : current));
   };
 
-  const save = async () => mutation.current.run(async () => {
-    const errors = validateProfileForm(form, new Date().toISOString().slice(0, 10));
-    setFieldErrors(errors);
-    if (Object.keys(errors).length > 0 || form.visibility === null) {
-      setSaveError({ key: "profile.errors.invalidForm", fields: errors, sessionExpired: false });
-      return;
-    }
-    setSaving(true);
-    setSaveError(null);
-    const result = await profileApi.save(
-      token,
-      toProfileInput({ ...form, visibility: form.visibility }),
-    );
-    setSaving(false);
-    if (result.ok) {
-      setForm(formFromProfile(result.data.profile));
-      applySaved(result.data.profile);
-      showToast(t("profile.saved"));
-      return;
-    }
-    const view = handleError(describeProfileError(result.error));
-    setFieldErrors(view.fields);
-    setSaveError(view);
-  });
+  const save = async () =>
+    mutation.current.run(async () => {
+      const errors = validateProfileForm(form, new Date().toISOString().slice(0, 10));
+      setFieldErrors(errors);
+      if (Object.keys(errors).length > 0 || form.visibility === null) {
+        setSaveError({ key: "profile.errors.invalidForm", fields: errors, sessionExpired: false });
+        return;
+      }
+      setSaving(true);
+      setSaveError(null);
+      const result = await profileApi.save(
+        token,
+        toProfileInput({ ...form, visibility: form.visibility }),
+      );
+      setSaving(false);
+      if (result.ok) {
+        setForm(formFromProfile(result.data.profile));
+        applySaved(result.data.profile);
+        showToast(t("profile.saved"));
+        return;
+      }
+      const view = handleError(describeProfileError(result.error));
+      setFieldErrors(view.fields);
+      setSaveError(view);
+    });
 
   // Visibilité : enregistrée aussitôt, à partir du profil enregistré (jamais des saisies en cours).
-  const changeVisibility = async (visibility: Visibility) => mutation.current.run(async () => {
-    if (profile === null || visibility === profile.visibility) {
+  const changeVisibility = async (visibility: Visibility) =>
+    mutation.current.run(async () => {
+      if (profile === null || visibility === profile.visibility) {
+        setVisibilitySheet(false);
+        return;
+      }
+      setVisibilitySaving(visibility);
+      const result = await profileApi.save(
+        token,
+        toProfileInput({ ...formFromProfile(profile), visibility }),
+      );
+      setVisibilitySaving(null);
+      if (!result.ok) {
+        const view = handleError(describeProfileError(result.error));
+        showToast(t(view.key), { icon: "alert" });
+        return;
+      }
+      applySaved(result.data.profile);
+      setForm((current) => ({ ...current, visibility: result.data.profile.visibility }));
       setVisibilitySheet(false);
-      return;
-    }
-    setVisibilitySaving(visibility);
-    const result = await profileApi.save(
-      token,
-      toProfileInput({ ...formFromProfile(profile), visibility }),
-    );
-    setVisibilitySaving(null);
-    if (!result.ok) {
-      const view = handleError(describeProfileError(result.error));
-      showToast(t(view.key), { icon: "alert" });
-      return;
-    }
-    applySaved(result.data.profile);
-    setForm((current) => ({ ...current, visibility: result.data.profile.visibility }));
-    setVisibilitySheet(false);
-    showToast(t("profile.visibilitySaved"));
-  });
+      showToast(t("profile.visibilitySaved"));
+    });
 
   const fieldError = (field: keyof FieldErrors) => {
     const key = fieldErrors[field];

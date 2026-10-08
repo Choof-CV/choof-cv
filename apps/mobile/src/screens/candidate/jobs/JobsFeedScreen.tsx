@@ -175,7 +175,12 @@ export function JobsFeedScreen() {
         right={
           <View style={styles.headerActions}>
             <SpeedMeetingsButton active={mode === "speed"} onPress={() => setMode("speed")} />
-            <IconButton icon="briefcase" variant="tinted" label={t("campaigns.title")} onPress={() => navigation.navigate("CandidateCampaigns")} />
+            <IconButton
+              icon="briefcase"
+              variant="tinted"
+              label={t("campaigns.title")}
+              onPress={() => navigation.navigate("CandidateCampaigns")}
+            />
             <NotificationsBell />
             <IconButton
               icon="bookmark"
@@ -301,12 +306,16 @@ export function JobsFeedScreen() {
         <CandidateSpeedMeetingsFeed
           header={
             <View style={styles.header}>
-              <LargeHeader eyebrow={t("jobs.eyebrow")} title={t("navigation.tabs.jobs")} right={
-                <View style={styles.headerActions}>
-                  <SpeedMeetingsButton active onPress={() => setMode("speed")} />
-                  <NotificationsBell />
-                </View>
-              } />
+              <LargeHeader
+                eyebrow={t("jobs.eyebrow")}
+                title={t("navigation.tabs.jobs")}
+                right={
+                  <View style={styles.headerActions}>
+                    <SpeedMeetingsButton active onPress={() => setMode("speed")} />
+                    <NotificationsBell />
+                  </View>
+                }
+              />
               {modeControl}
             </View>
           }

@@ -355,8 +355,18 @@ export function DiscoveryFeedScreen() {
         icon="search"
         title={searching ? t("discovery.empty") : t("discovery.emptyFeed")}
         message={searching ? t("discovery.emptyHint") : undefined}
-        actionLabel={searching ? t("jobs.clearSearch") : t(filters.includeSeen ? "common.retry" : "discovery.showSeen")}
-        onAction={searching ? resetAll : filters.includeSeen ? () => void reload() : () => setFilters((current) => ({ ...current, includeSeen: true }))}
+        actionLabel={
+          searching
+            ? t("jobs.clearSearch")
+            : t(filters.includeSeen ? "common.retry" : "discovery.showSeen")
+        }
+        onAction={
+          searching
+            ? resetAll
+            : filters.includeSeen
+              ? () => void reload()
+              : () => setFilters((current) => ({ ...current, includeSeen: true }))
+        }
       />
     );
   }
@@ -461,43 +471,46 @@ export function DiscoveryFeedScreen() {
           </AppText>
         </View>
         <View style={styles.topActions}>
-        <SpeedMeetingsButton variant="glass" onPress={() => navigation.navigate("RecruiterSpeedMeetings")} />
-        <IconButton
-          icon="briefcase"
-          variant="glass"
-          label={t("matching.relevance.chooseOffer")}
-          active={relevance !== null}
-          onPress={() => void openOffers()}
-        />
-        <IconButton
-          icon="search"
-          variant="glass"
-          label={t("discovery.searchLabel")}
-          onPress={() => setSearchOpen(true)}
-        />
-        <IconButton
-          icon="sliders"
-          variant="glass"
-          label={t("jobs.filters.toggle")}
-          count={count}
-          onPress={() => {
-            setDraft(filters);
-            setSheetOpen(true);
-          }}
-        />
-        <IconButton
-          icon="bookmark"
-          variant="glass"
-          label={t("discovery.favorites")}
-          onPress={() => navigation.navigate("RecruiterCandidateFavorites")}
-        />
-        <IconButton
-          icon="send"
-          variant="glass"
-          label={t("invitations.sentLink")}
-          onPress={() => navigation.navigate("RecruiterInvitations")}
-        />
-        <NotificationsBell variant="glass" />
+          <SpeedMeetingsButton
+            variant="glass"
+            onPress={() => navigation.navigate("RecruiterSpeedMeetings")}
+          />
+          <IconButton
+            icon="briefcase"
+            variant="glass"
+            label={t("matching.relevance.chooseOffer")}
+            active={relevance !== null}
+            onPress={() => void openOffers()}
+          />
+          <IconButton
+            icon="search"
+            variant="glass"
+            label={t("discovery.searchLabel")}
+            onPress={() => setSearchOpen(true)}
+          />
+          <IconButton
+            icon="sliders"
+            variant="glass"
+            label={t("jobs.filters.toggle")}
+            count={count}
+            onPress={() => {
+              setDraft(filters);
+              setSheetOpen(true);
+            }}
+          />
+          <IconButton
+            icon="bookmark"
+            variant="glass"
+            label={t("discovery.favorites")}
+            onPress={() => navigation.navigate("RecruiterCandidateFavorites")}
+          />
+          <IconButton
+            icon="send"
+            variant="glass"
+            label={t("invitations.sentLink")}
+            onPress={() => navigation.navigate("RecruiterInvitations")}
+          />
+          <NotificationsBell variant="glass" />
         </View>
       </View>
 

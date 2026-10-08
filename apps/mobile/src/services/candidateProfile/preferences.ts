@@ -11,7 +11,12 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isPreferences(value: unknown): value is SearchPreferences {
   return (
     isRecord(value) &&
-    ["responsibilityLevelId", "educationDomainId"].every((key) => value[key] === undefined || value[key] === null || (typeof value[key] === "string" && uuid.test(value[key]))) &&
+    ["responsibilityLevelId", "educationDomainId"].every(
+      (key) =>
+        value[key] === undefined ||
+        value[key] === null ||
+        (typeof value[key] === "string" && uuid.test(value[key])),
+    ) &&
     (value["sectorId"] === null ||
       (typeof value["sectorId"] === "string" && uuid.test(value["sectorId"]))) &&
     (value["remoteWork"] === null || typeof value["remoteWork"] === "boolean") &&

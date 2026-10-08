@@ -66,11 +66,16 @@ export function useSearch(search: (q: string) => Promise<ReferentialItem[]>) {
     }
     let cancelled = false;
     const timer = setTimeout(() => {
-      void search(term).then((items) => {
-        if (!cancelled) setResults(items);
-      }).catch(() => {
-        if (!cancelled) { setResults(null); setFailed(true); }
-      });
+      void search(term)
+        .then((items) => {
+          if (!cancelled) setResults(items);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setResults(null);
+            setFailed(true);
+          }
+        });
     }, 300);
     return () => {
       cancelled = true;
@@ -221,30 +226,31 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
     return key === undefined ? undefined : t(key);
   };
 
-  const save = async () => mutation.current.run(async () => {
-    const found = validateJobForm(form, localDate(new Date().toISOString()));
-    setErrors(found);
-    if (Object.keys(found).length > 0) {
-      setSaveError("recruiter.errors.invalidForm");
-      return;
-    }
-    setSaving(true);
-    setSaveError(null);
-    const input = toJobInput(form);
-    const result =
-      jobId === undefined
-        ? await recruiterApi.createJob(token, input)
-        : await recruiterApi.updateJob(token, jobId, input);
-    setSaving(false);
-    if (!result.ok) {
-      const view = describeRecruiterError(result.error);
-      if (view.sessionExpired) onSessionExpired();
-      setSaveError(view.key);
-      return;
-    }
-    markRecruiterChanged();
-    navigation.replace("RecruiterJobDetail", { jobId: result.data.job.id });
-  });
+  const save = async () =>
+    mutation.current.run(async () => {
+      const found = validateJobForm(form, localDate(new Date().toISOString()));
+      setErrors(found);
+      if (Object.keys(found).length > 0) {
+        setSaveError("recruiter.errors.invalidForm");
+        return;
+      }
+      setSaving(true);
+      setSaveError(null);
+      const input = toJobInput(form);
+      const result =
+        jobId === undefined
+          ? await recruiterApi.createJob(token, input)
+          : await recruiterApi.updateJob(token, jobId, input);
+      setSaving(false);
+      if (!result.ok) {
+        const view = describeRecruiterError(result.error);
+        if (view.sessionExpired) onSessionExpired();
+        setSaveError(view.key);
+        return;
+      }
+      markRecruiterChanged();
+      navigation.replace("RecruiterJobDetail", { jobId: result.data.job.id });
+    });
 
   const chosenSkills = new Set(form.skills.map((item) => item.skill.id));
   const chosenLanguages = new Set(form.languages.map((item) => item.language.id));
@@ -256,7 +262,9 @@ export function RecruiterJobEditorScreen({ route, navigation }: Props) {
           jobId === undefined ? t("recruiter.editor.createTitle") : t("recruiter.editor.editTitle")
         }
       >
-        {occupationSearch.failed || skillSearch.failed ? <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText> : null}
+        {occupationSearch.failed || skillSearch.failed ? (
+          <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText>
+        ) : null}
         <Input
           label={t("recruiter.editor.title")}
           value={form.title}

@@ -161,7 +161,9 @@ export function RecruiterSpeedMeetingScreen({ route, navigation }: Props) {
     reading.current = true;
     try {
       setBusy("more");
-      const result = await speedMeetingsApi.registrations(token, meeting.id, { cursor: nextCursor });
+      const result = await speedMeetingsApi.registrations(token, meeting.id, {
+        cursor: nextCursor,
+      });
       setBusy(null);
       if (!result.ok) {
         showToast(t(describeSpeedMeetingError(result.error).key), { icon: "alert" });

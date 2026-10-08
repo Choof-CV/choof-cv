@@ -340,7 +340,12 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
 
   /** Lance le traitement sans attendre (la réponse HTTP renvoie le statut « en traitement »). */
   schedule(id: string): void {
-    if (this.processor === null || this.config.backgroundJobsEnabled === false || this.running.has(id)) return;
+    if (
+      this.processor === null ||
+      this.config.backgroundJobsEnabled === false ||
+      this.running.has(id)
+    )
+      return;
     const run = this.process(id)
       .catch((error: unknown) => {
         reportError(error, { source: "worker:video", step: "process" });
@@ -365,19 +370,36 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
         await this.videos.markProcessed(id, row.video_key, processed);
       } else {
         const generated = processed.media;
-        await this.store(this.requireStorage(), { video: generated.video, thumbnail: generated.thumbnail,
-          info: { videoMime: "video/mp4", durationMs: processed.durationMs, width: processed.width, height: processed.height,
-            thumbnailMime: "image/jpeg", thumbnailWidth: generated.thumbnailWidth, thumbnailHeight: generated.thumbnailHeight } },
+        await this.store(
+          this.requireStorage(),
+          {
+            video: generated.video,
+            thumbnail: generated.thumbnail,
+            info: {
+              videoMime: "video/mp4",
+              durationMs: processed.durationMs,
+              width: processed.width,
+              height: processed.height,
+              thumbnailMime: "image/jpeg",
+              thumbnailWidth: generated.thumbnailWidth,
+              thumbnailHeight: generated.thumbnailHeight,
+            },
+          },
           async (db, media) => {
-            if (!(await this.videos.replaceProcessed(db, row.user_id, id, row.video_key, media))) throw new Error("traitement devenu obsolète");
-          });
+            if (!(await this.videos.replaceProcessed(db, row.user_id, id, row.video_key, media)))
+              throw new Error("traitement devenu obsolète");
+          },
+        );
         await this.media.purgeReleased();
       }
     } catch (error) {
-      const transient = (error instanceof VideoProcessingError && error.transient) ||
+      const transient =
+        (error instanceof VideoProcessingError && error.transient) ||
         (error instanceof ProblemException && error.getStatus() === HttpStatus.SERVICE_UNAVAILABLE);
       if (transient && row.processing_attempts + 1 < MAX_PROCESSING_ATTEMPTS) {
-        this.logger.warn(`traitement vidéo reporté (${error instanceof Error ? redactText(error.message) : "stockage indisponible"})`);
+        this.logger.warn(
+          `traitement vidéo reporté (${error instanceof Error ? redactText(error.message) : "stockage indisponible"})`,
+        );
         await this.videos.recordAttempt(id, row.video_key);
         return;
       }

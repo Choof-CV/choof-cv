@@ -155,78 +155,87 @@ export function CompanyScreen() {
     return key === undefined ? undefined : t(key);
   };
 
-  const save = async () => mutation.current.run(async () => {
-    const found = validateCompanyForm(form);
-    setErrors(found);
-    setMessage(null);
-    if (Object.keys(found).length > 0) {
-      setMessage({ key: "recruiter.errors.invalidForm", ok: false });
-      return;
-    }
-    setBusy("save");
-    const input = toCompanyInput(form);
-    const result =
-      company === null
-        ? await recruiterApi.createCompany(token, input)
-        : await recruiterApi.updateCompany(token, input);
-    setBusy(null);
-    if (!result.ok) {
-      setMessage({ key: fail(result.error), ok: false });
-      return;
-    }
-    setForm(companyFormFromCompany(result.data.company));
-    setLoad({ ...load, company: result.data.company });
-    setMessage({ key: "recruiter.company.saved", ok: true });
-  });
+  const save = async () =>
+    mutation.current.run(async () => {
+      const found = validateCompanyForm(form);
+      setErrors(found);
+      setMessage(null);
+      if (Object.keys(found).length > 0) {
+        setMessage({ key: "recruiter.errors.invalidForm", ok: false });
+        return;
+      }
+      setBusy("save");
+      const input = toCompanyInput(form);
+      const result =
+        company === null
+          ? await recruiterApi.createCompany(token, input)
+          : await recruiterApi.updateCompany(token, input);
+      setBusy(null);
+      if (!result.ok) {
+        setMessage({ key: fail(result.error), ok: false });
+        return;
+      }
+      setForm(companyFormFromCompany(result.data.company));
+      setLoad({ ...load, company: result.data.company });
+      setMessage({ key: "recruiter.company.saved", ok: true });
+    });
 
-  const changeLogo = async () => mutation.current.run(async () => {
-    setMessage(null);
-    let picked: Awaited<ReturnType<typeof pickPhotoFromLibrary>>;
-    try {
-      picked = await pickPhotoFromLibrary();
-    } catch {
-      // Galerie impossible à ouvrir : signalé, jamais ignoré en silence.
-      setMessage({ key: "recruiter.errors.pickerFailed", ok: false });
-      return;
-    }
-    if (picked.status !== "picked") return;
-    const invalid = checkLogo(picked.file);
-    if (invalid !== undefined) {
-      setMessage({ key: invalid, ok: false });
-      return;
-    }
-    setBusy("logo");
-    const result = await recruiterApi.uploadLogo(token, picked.file);
-    setBusy(null);
-    if (!result.ok) {
-      const view = describeLogoUploadError(result.error);
-      if (view.sessionExpired) onSessionExpired();
-      setMessage({ key: view.key, ok: false });
-      return;
-    }
-    setLoad({ ...load, company: result.data.company });
-    setMessage({ key: "recruiter.company.logoSaved", ok: true });
-  });
+  const changeLogo = async () =>
+    mutation.current.run(async () => {
+      setMessage(null);
+      let picked: Awaited<ReturnType<typeof pickPhotoFromLibrary>>;
+      try {
+        picked = await pickPhotoFromLibrary();
+      } catch {
+        // Galerie impossible à ouvrir : signalé, jamais ignoré en silence.
+        setMessage({ key: "recruiter.errors.pickerFailed", ok: false });
+        return;
+      }
+      if (picked.status !== "picked") return;
+      const invalid = checkLogo(picked.file);
+      if (invalid !== undefined) {
+        setMessage({ key: invalid, ok: false });
+        return;
+      }
+      setBusy("logo");
+      const result = await recruiterApi.uploadLogo(token, picked.file);
+      setBusy(null);
+      if (!result.ok) {
+        const view = describeLogoUploadError(result.error);
+        if (view.sessionExpired) onSessionExpired();
+        setMessage({ key: view.key, ok: false });
+        return;
+      }
+      setLoad({ ...load, company: result.data.company });
+      setMessage({ key: "recruiter.company.logoSaved", ok: true });
+    });
 
-  const removeLogo = async () => mutation.current.run(async () => {
-    setBusy("logo");
-    setMessage(null);
-    const result = await recruiterApi.removeLogo(token);
-    setBusy(null);
-    if (!result.ok) {
-      setMessage({ key: fail(result.error), ok: false });
-      return;
-    }
-    await fetchAll();
-    setMessage({ key: "recruiter.company.logoRemoved", ok: true });
-  });
+  const removeLogo = async () =>
+    mutation.current.run(async () => {
+      setBusy("logo");
+      setMessage(null);
+      const result = await recruiterApi.removeLogo(token);
+      setBusy(null);
+      if (!result.ok) {
+        setMessage({ key: fail(result.error), ok: false });
+        return;
+      }
+      await fetchAll();
+      setMessage({ key: "recruiter.company.logoRemoved", ok: true });
+    });
 
   const logoUrl = company === null ? null : recruiterApi.logoUrl(company);
 
   return (
     <Screen edges={["left", "right"]}>
       {header}
-      {load.company !== null ? <Button variant="secondary" label={t("campaigns.title")} onPress={() => navigation.navigate("RecruiterCampaigns")} /> : null}
+      {load.company !== null ? (
+        <Button
+          variant="secondary"
+          label={t("campaigns.title")}
+          onPress={() => navigation.navigate("RecruiterCampaigns")}
+        />
+      ) : null}
       {company === null ? (
         <Card title={t("recruiter.company.createTitle")}>
           <AppText tone="muted">{t("recruiter.company.createHint")}</AppText>

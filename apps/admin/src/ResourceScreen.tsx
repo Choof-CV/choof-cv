@@ -192,20 +192,46 @@ export function ResourceScreen({
   function openAction(action: string, row: Row) {
     if (action === "erase") {
       const id = String(row["id"]);
-      setDialog({ title: actionLabels["erase"] ?? "Effacement définitif",
-        description: "Opération irréversible. Efface les données applicatives et les médias ; les preuves nécessitant une revue bloquent l’opération. Recopiez l’identifiant de demande pour confirmer. Les copies de sauvegarde nécessitent leur procédure distincte.",
-        fields: [{ name: "confirmRequestId", label: "Identifiant de demande", required: true, help: id }],
-        execute: async(values) => {
+      setDialog({
+        title: actionLabels["erase"] ?? "Effacement définitif",
+        description:
+          "Opération irréversible. Efface les données applicatives et les médias ; les preuves nécessitant une revue bloquent l’opération. Recopiez l’identifiant de demande pour confirmer. Les copies de sauvegarde nécessitent leur procédure distincte.",
+        fields: [
+          { name: "confirmRequestId", label: "Identifiant de demande", required: true, help: id },
+        ],
+        execute: async (values) => {
           const confirmRequestId = String(values["confirmRequestId"] ?? "");
-          if (confirmRequestId !== id) throw new AdminError("L’identifiant de confirmation ne correspond pas.");
-          const result = await api.post(`${resource.path}/${encodeURIComponent(id)}/erase`, { parse(value: unknown) {
-            const row = value as {completed?: unknown; pendingMedia?: unknown};
-            if (!row || typeof row.completed !== "boolean" || typeof row.pendingMedia !== "number" || !Number.isInteger(row.pendingMedia) || row.pendingMedia < 0 || row.completed !== (row.pendingMedia === 0)) throw new Error("Réponse invalide");
-            return {completed: row.completed, pendingMedia: row.pendingMedia};
-          } }, session.token, { confirmRequestId });
-          setSelected(undefined); setDetail(undefined); setRevision((v)=>v+1);
-          setNotice(result.completed ? "Données applicatives et médias effacés." : `Effacement des médias en attente (${result.pendingMedia}). Reprenez l’opération pour réessayer.`);
-        }
+          if (confirmRequestId !== id)
+            throw new AdminError("L’identifiant de confirmation ne correspond pas.");
+          const result = await api.post(
+            `${resource.path}/${encodeURIComponent(id)}/erase`,
+            {
+              parse(value: unknown) {
+                const row = value as { completed?: unknown; pendingMedia?: unknown };
+                if (
+                  !row ||
+                  typeof row.completed !== "boolean" ||
+                  typeof row.pendingMedia !== "number" ||
+                  !Number.isInteger(row.pendingMedia) ||
+                  row.pendingMedia < 0 ||
+                  row.completed !== (row.pendingMedia === 0)
+                )
+                  throw new Error("Réponse invalide");
+                return { completed: row.completed, pendingMedia: row.pendingMedia };
+              },
+            },
+            session.token,
+            { confirmRequestId },
+          );
+          setSelected(undefined);
+          setDetail(undefined);
+          setRevision((v) => v + 1);
+          setNotice(
+            result.completed
+              ? "Données applicatives et médias effacés."
+              : `Effacement des médias en attente (${result.pendingMedia}). Reprenez l’opération pour réessayer.`,
+          );
+        },
       });
       return;
     }

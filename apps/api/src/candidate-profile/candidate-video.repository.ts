@@ -237,7 +237,9 @@ export class CandidateVideoRepository {
 
   async forProcessing(
     id: string,
-  ): Promise<{ id: string; user_id: string; video_key: string; processing_attempts: number } | undefined> {
+  ): Promise<
+    { id: string; user_id: string; video_key: string; processing_attempts: number } | undefined
+  > {
     const { rows } = await this.pool.query<{
       id: string;
       user_id: string;
@@ -250,11 +252,23 @@ export class CandidateVideoRepository {
     return rows[0];
   }
 
-  async replaceProcessed(db: Queryable, userId: string, id: string, originalKey: string, media: VideoCvMedia): Promise<boolean> {
-    const locked = await db.query("SELECT id FROM video_cvs WHERE id=$1 AND user_id=$2 AND video_key=$3 AND status='PROCESSING' FOR UPDATE", [id,userId,originalKey]);
+  async replaceProcessed(
+    db: Queryable,
+    userId: string,
+    id: string,
+    originalKey: string,
+    media: VideoCvMedia,
+  ): Promise<boolean> {
+    const locked = await db.query(
+      "SELECT id FROM video_cvs WHERE id=$1 AND user_id=$2 AND video_key=$3 AND status='PROCESSING' FOR UPDATE",
+      [id, userId, originalKey],
+    );
     if (locked.rowCount !== 1) return false;
     await this.replaceMedia(db, userId, id, media);
-    await db.query("UPDATE video_cvs SET status='DRAFT',processed_at=now(),processing_attempts=processing_attempts+1 WHERE id=$1", [id]);
+    await db.query(
+      "UPDATE video_cvs SET status='DRAFT',processed_at=now(),processing_attempts=processing_attempts+1 WHERE id=$1",
+      [id],
+    );
     return true;
   }
 

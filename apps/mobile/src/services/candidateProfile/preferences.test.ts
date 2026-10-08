@@ -15,8 +15,25 @@ it("preferences preserve unknown/null and explicit false; reject malformed/dupli
     false,
   );
   assert.equal(isPreferences({ sectorId: id, remoteWork: "false", contractTypeIds: [] }), false);
-  assert.equal(isPreferences({ sectorId:null, remoteWork:null, contractTypeIds:[], responsibilityLevelId:id, educationDomainId:id }),true);
-  assert.equal(isPreferences({ sectorId:null, remoteWork:null, contractTypeIds:[], responsibilityLevelId:"bad" }),false);
+  assert.equal(
+    isPreferences({
+      sectorId: null,
+      remoteWork: null,
+      contractTypeIds: [],
+      responsibilityLevelId: id,
+      educationDomainId: id,
+    }),
+    true,
+  );
+  assert.equal(
+    isPreferences({
+      sectorId: null,
+      remoteWork: null,
+      contractTypeIds: [],
+      responsibilityLevelId: "bad",
+    }),
+    false,
+  );
 });
 it("discovery transmits sector, remote false, referential contracts and bounded education searches", () => {
   const filters = {
@@ -35,7 +52,7 @@ it("discovery transmits sector, remote false, referential contracts and bounded 
   assert.equal(query.contractTypeId, id);
   assert.equal(query.educationQuery, "Licence");
   assert.equal(query.certificationQuery, "Java");
-  assert.equal(query.responsibilityLevelId,id);
-  assert.equal(query.educationDomainId,id);
+  assert.equal(query.responsibilityLevelId, id);
+  assert.equal(query.educationDomainId, id);
   assert.equal(activeDiscoveryFilterCount(filters), 7);
 });

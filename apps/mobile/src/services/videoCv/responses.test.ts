@@ -214,10 +214,7 @@ describe("CV vidéo : erreurs d'envoi", () => {
     assert.equal(uploadReceived(before, sent, VIDEO_CV.id), true);
     assert.equal(uploadReceived(before, before, VIDEO_CV.id), false);
     assert.equal(uploadReceived(before, null, VIDEO_CV.id), false);
-    assert.equal(
-      uploadReceived(before, { ...sent, id: "autre" }, VIDEO_CV.id),
-      false,
-    );
+    assert.equal(uploadReceived(before, { ...sent, id: "autre" }, VIDEO_CV.id), false);
   });
 
   it("API indisponible : stockage (503) ou service (500, 502, 504)", () => {

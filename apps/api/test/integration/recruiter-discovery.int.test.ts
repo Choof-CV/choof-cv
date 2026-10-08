@@ -368,7 +368,13 @@ describe("fil recruteur de découverte des candidats (API + PostgreSQL + S3)", (
     ).toMatchObject({ sectorId: input.sectorId, remoteWork: true });
     expect(
       (await as("bob", "get", "candidate/profile/preferences").expect(200)).body.preferences,
-    ).toEqual({ sectorId: null, remoteWork: null, contractTypeIds: [], responsibilityLevelId: null, educationDomainId: null });
+    ).toEqual({
+      sectorId: null,
+      remoteWork: null,
+      contractTypeIds: [],
+      responsibilityLevelId: null,
+      educationDomainId: null,
+    });
     expect(
       (await as("alice", "get", "account/data-export").expect(200)).body.searchPreferences,
     ).toMatchObject({
@@ -696,19 +702,52 @@ describe("fil recruteur de découverte des candidats (API + PostgreSQL + S3)", (
   });
 
   it("responsibility and education domain persist and constrain actual discovery results", async () => {
-    await insert("responsibility_levels", {code:"TEST_RESP",label_fr:"Test responsibility",label_ar:"test"});
-    await insert("education_domains", {code:"TEST_DOMAIN",label_fr:"Test domain",label_ar:"test"});
-    const input={sectorId:null,remoteWork:null,contractTypeIds:[],responsibilityLevelId:ref["TEST_RESP"],educationDomainId:ref["TEST_DOMAIN"]};
-    await as("alice","put","candidate/profile/preferences").send(input).expect(200);
-    expect((await as("alice","get","candidate/profile/preferences").expect(200)).body.preferences).toEqual(input);
-    expect(await names("recruiterB",`?responsibilityLevelId=${input.responsibilityLevelId}`)).toEqual(["alice"]);
-    expect(await names("recruiterB",`?educationDomainId=${input.educationDomainId}`)).toEqual(["alice"]);
-    expect(await names("recruiterB",`?responsibilityLevelId=${input.responsibilityLevelId}&educationDomainId=${UNKNOWN}`)).toEqual([]);
-    await as("alice","put","candidate/profile/preferences").send({...input,educationDomainId:UNKNOWN}).expect(400);
-    await sql().query("UPDATE responsibility_levels SET is_active=false WHERE id=$1",[input.responsibilityLevelId]);
-    await as("alice","put","candidate/profile/preferences").send(input).expect(400);
-    await sql().query("UPDATE responsibility_levels SET is_active=true WHERE id=$1",[input.responsibilityLevelId]);
-    await as("alice","put","candidate/profile/preferences").send({sectorId:null,remoteWork:null,contractTypeIds:[]}).expect(200);
+    await insert("responsibility_levels", {
+      code: "TEST_RESP",
+      label_fr: "Test responsibility",
+      label_ar: "test",
+    });
+    await insert("education_domains", {
+      code: "TEST_DOMAIN",
+      label_fr: "Test domain",
+      label_ar: "test",
+    });
+    const input = {
+      sectorId: null,
+      remoteWork: null,
+      contractTypeIds: [],
+      responsibilityLevelId: ref["TEST_RESP"],
+      educationDomainId: ref["TEST_DOMAIN"],
+    };
+    await as("alice", "put", "candidate/profile/preferences").send(input).expect(200);
+    expect(
+      (await as("alice", "get", "candidate/profile/preferences").expect(200)).body.preferences,
+    ).toEqual(input);
+    expect(
+      await names("recruiterB", `?responsibilityLevelId=${input.responsibilityLevelId}`),
+    ).toEqual(["alice"]);
+    expect(await names("recruiterB", `?educationDomainId=${input.educationDomainId}`)).toEqual([
+      "alice",
+    ]);
+    expect(
+      await names(
+        "recruiterB",
+        `?responsibilityLevelId=${input.responsibilityLevelId}&educationDomainId=${UNKNOWN}`,
+      ),
+    ).toEqual([]);
+    await as("alice", "put", "candidate/profile/preferences")
+      .send({ ...input, educationDomainId: UNKNOWN })
+      .expect(400);
+    await sql().query("UPDATE responsibility_levels SET is_active=false WHERE id=$1", [
+      input.responsibilityLevelId,
+    ]);
+    await as("alice", "put", "candidate/profile/preferences").send(input).expect(400);
+    await sql().query("UPDATE responsibility_levels SET is_active=true WHERE id=$1", [
+      input.responsibilityLevelId,
+    ]);
+    await as("alice", "put", "candidate/profile/preferences")
+      .send({ sectorId: null, remoteWork: null, contractTypeIds: [] })
+      .expect(200);
   });
 
   describe("lecture des CV vidéo", () => {

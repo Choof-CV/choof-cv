@@ -137,7 +137,10 @@ export function VideoCvCard({
 
   useEffect(() => {
     if (profileExists) void reload();
-    return () => { reloadVersion.current += 1; reloading.current = false; };
+    return () => {
+      reloadVersion.current += 1;
+      reloading.current = false;
+    };
   }, [profileExists, reload]);
 
   const current = load.status === "ready" ? currentVideoCv(load.items) : null;
@@ -168,88 +171,95 @@ export function VideoCvCard({
     return () => clearInterval(timer);
   }, [current, reload]);
 
-  const choose = async (pick: (max: number) => Promise<VideoPick>, replaceId: string | null) => mutation.current.run(async () => {
-    if (load.status !== "ready") return;
-    setMessage(null);
-    let outcome: VideoPick;
-    try {
-      outcome = await pick(load.settings.maxDurationSeconds);
-    } catch {
-      // Appareil photo ou galerie impossible à ouvrir (ex. simulateur sans caméra, sélecteur en erreur).
-      fail("videoCv.errors.pickerFailed");
-      return;
-    }
-    if (outcome.status === "canceled") return;
-    if (outcome.status === "denied") {
-      fail("videoCv.errors.permissionDenied");
-      return;
-    }
-    const invalid = checkVideo(outcome.video, load.settings);
-    if (invalid !== undefined) {
-      fail(invalid);
-      return;
-    }
-    try {
-      setPreview({ video: outcome.video, thumbnail: await thumbnailOf(outcome.video), replaceId });
-    } catch {
-      fail("videoCv.errors.thumbnailFailed");
-    }
-  });
+  const choose = async (pick: (max: number) => Promise<VideoPick>, replaceId: string | null) =>
+    mutation.current.run(async () => {
+      if (load.status !== "ready") return;
+      setMessage(null);
+      let outcome: VideoPick;
+      try {
+        outcome = await pick(load.settings.maxDurationSeconds);
+      } catch {
+        // Appareil photo ou galerie impossible à ouvrir (ex. simulateur sans caméra, sélecteur en erreur).
+        fail("videoCv.errors.pickerFailed");
+        return;
+      }
+      if (outcome.status === "canceled") return;
+      if (outcome.status === "denied") {
+        fail("videoCv.errors.permissionDenied");
+        return;
+      }
+      const invalid = checkVideo(outcome.video, load.settings);
+      if (invalid !== undefined) {
+        fail(invalid);
+        return;
+      }
+      try {
+        setPreview({
+          video: outcome.video,
+          thumbnail: await thumbnailOf(outcome.video),
+          replaceId,
+        });
+      } catch {
+        fail("videoCv.errors.thumbnailFailed");
+      }
+    });
 
-  const send = async (pending: Preview) => mutation.current.run(async () => {
-    setBusy("upload");
-    setMessage(null);
-    const before = current;
-    const file = { ...pending.video };
-    const result =
-      pending.replaceId === null
-        ? await videoCvApi.create(token, file, pending.thumbnail)
-        : await videoCvApi.replaceMedia(token, pending.replaceId, file, pending.thumbnail);
-    if (!result.ok) {
-      const view = describeUploadError(result.error);
-      if (view.uncertain) {
-        // Issue inconnue : la vidéo a pu arriver ; relire avant de proposer un nouvel envoi (pas de doublon).
-        const list = await videoCvApi.list(token);
-        if (
-          list.ok &&
-          uploadReceived(before, currentVideoCv(list.data.items), pending.replaceId)
-        ) {
-          setBusy(null);
-          setPreview(null);
-          setMessage({ key: "videoCv.uploadConfirmed", ok: true });
-          await reload(true);
-          return;
+  const send = async (pending: Preview) =>
+    mutation.current.run(async () => {
+      setBusy("upload");
+      setMessage(null);
+      const before = current;
+      const file = { ...pending.video };
+      const result =
+        pending.replaceId === null
+          ? await videoCvApi.create(token, file, pending.thumbnail)
+          : await videoCvApi.replaceMedia(token, pending.replaceId, file, pending.thumbnail);
+      if (!result.ok) {
+        const view = describeUploadError(result.error);
+        if (view.uncertain) {
+          // Issue inconnue : la vidéo a pu arriver ; relire avant de proposer un nouvel envoi (pas de doublon).
+          const list = await videoCvApi.list(token);
+          if (
+            list.ok &&
+            uploadReceived(before, currentVideoCv(list.data.items), pending.replaceId)
+          ) {
+            setBusy(null);
+            setPreview(null);
+            setMessage({ key: "videoCv.uploadConfirmed", ok: true });
+            await reload(true);
+            return;
+          }
         }
+        setBusy(null);
+        if (view.sessionExpired) onSessionExpired();
+        setMessage({ key: view.key, ok: false, retry: view.retry });
+        return;
       }
       setBusy(null);
-      if (view.sessionExpired) onSessionExpired();
-      setMessage({ key: view.key, ok: false, retry: view.retry });
-      return;
-    }
-    setBusy(null);
-    setPreview(null);
-    setMessage({ key: "videoCv.uploaded", ok: true });
-    await reload(true);
-  });
+      setPreview(null);
+      setMessage({ key: "videoCv.uploaded", ok: true });
+      await reload(true);
+    });
 
   const act = async (
     run: () => Promise<
       { ok: true } | { ok: false; error: Parameters<typeof describeVideoCvError>[0] }
     >,
     success: Message["key"],
-  ) => mutation.current.run(async () => {
-    setBusy("action");
-    setMessage(null);
-    const result = await run();
-    setBusy(null);
-    if (!result.ok) {
-      const view = describeVideoCvError(result.error);
-      fail(view.key, view.sessionExpired);
-      return;
-    }
-    setMessage({ key: success, ok: true });
-    await reload(true);
-  });
+  ) =>
+    mutation.current.run(async () => {
+      setBusy("action");
+      setMessage(null);
+      const result = await run();
+      setBusy(null);
+      if (!result.ok) {
+        const view = describeVideoCvError(result.error);
+        fail(view.key, view.sessionExpired);
+        return;
+      }
+      setMessage({ key: success, ok: true });
+      await reload(true);
+    });
 
   const confirm = (title: string, onConfirm: () => void) =>
     Alert.alert(title, t("videoCv.confirm.message"), [
@@ -324,7 +334,9 @@ export function VideoCvCard({
           {/* Fichier refusé par l'API : le renvoyer tel quel échouerait de nouveau. */}
           {message?.retry === "other" ? null : (
             <Button
-              label={t(message?.retry === undefined ? "videoCv.preview.send" : "videoCv.preview.resend")}
+              label={t(
+                message?.retry === undefined ? "videoCv.preview.send" : "videoCv.preview.resend",
+              )}
               loading={busy === "upload"}
               onPress={() => void send(preview)}
             />

@@ -39,41 +39,48 @@ export function VerifyScreen({ navigation, route }: Props) {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<TextInput>(null);
 
-  const submit = async (value: string = code) => mutation.current.run(async () => {
-    if (!/^\d{6}$/.test(value)) {
-      setError({ key: "auth.errors.codeFormat", params: {}, fields: {}, needsVerification: false });
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    const result = await authApi.verify(identifier, value);
-    if (result.ok) {
-      await signIn(result.data);
-      return;
-    }
-    setSubmitting(false);
-    setError(describeAuthError(result.error));
-  });
+  const submit = async (value: string = code) =>
+    mutation.current.run(async () => {
+      if (!/^\d{6}$/.test(value)) {
+        setError({
+          key: "auth.errors.codeFormat",
+          params: {},
+          fields: {},
+          needsVerification: false,
+        });
+        return;
+      }
+      setSubmitting(true);
+      setError(null);
+      const result = await authApi.verify(identifier, value);
+      if (result.ok) {
+        await signIn(result.data);
+        return;
+      }
+      setSubmitting(false);
+      setError(describeAuthError(result.error));
+    });
 
-  const resend = async () => mutation.current.run(async () => {
-    setResending(true);
-    setError(null);
-    setResent(false);
-    const result = await authApi.resendCode(identifier);
-    setResending(false);
-    if (result.ok) {
-      setVerification(result.data.verification);
-      setCode("");
-      setResent(true);
-      countdown.restart(result.data.verification.resendAvailableInSeconds);
-      return;
-    }
-    const view = describeAuthError(result.error);
-    if (view.key === "auth.errors.tooManyRequests") {
-      countdown.restart(view.params["seconds"] ?? 60);
-    }
-    setError(view);
-  });
+  const resend = async () =>
+    mutation.current.run(async () => {
+      setResending(true);
+      setError(null);
+      setResent(false);
+      const result = await authApi.resendCode(identifier);
+      setResending(false);
+      if (result.ok) {
+        setVerification(result.data.verification);
+        setCode("");
+        setResent(true);
+        countdown.restart(result.data.verification.resendAvailableInSeconds);
+        return;
+      }
+      const view = describeAuthError(result.error);
+      if (view.key === "auth.errors.tooManyRequests") {
+        countdown.restart(view.params["seconds"] ?? 60);
+      }
+      setError(view);
+    });
 
   const onChangeCode = (value: string) => {
     const digits = value.replace(/\D/g, "").slice(0, 6);

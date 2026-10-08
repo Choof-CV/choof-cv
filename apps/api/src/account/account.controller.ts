@@ -134,17 +134,27 @@ export class AccountController {
 @Controller("admin/data-requests")
 @StaffOnly("ADMIN")
 export class AdminDataRequestsController {
-  constructor(@Inject(AccountService) private readonly accounts: AccountService,
-    @Inject(AccountErasureService) private readonly erasure: AccountErasureService) {}
+  constructor(
+    @Inject(AccountService) private readonly accounts: AccountService,
+    @Inject(AccountErasureService) private readonly erasure: AccountErasureService,
+  ) {}
 
   @Post(":id/erase")
   @HttpCode(HttpStatus.OK)
   @ApiBody({ schema: zodToOpenApi(z.strictObject({ confirmRequestId: z.uuid() })) })
-  @ApiResponse({status: 200, description: "Effacement définitif local ; completed=false tant que des médias restent à supprimer"})
-  async erase(@CurrentSession() session: AuthenticatedSession,
+  @ApiResponse({
+    status: 200,
+    description:
+      "Effacement définitif local ; completed=false tant que des médias restent à supprimer",
+  })
+  async erase(
+    @CurrentSession() session: AuthenticatedSession,
     @Param("id", ParseUUIDPipe) id: string,
-    @Body(new ZodValidationPipe(z.strictObject({ confirmRequestId: z.uuid() }))) input: {confirmRequestId: string}) {
-    if (input.confirmRequestId !== id) throw new ProblemException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED);
+    @Body(new ZodValidationPipe(z.strictObject({ confirmRequestId: z.uuid() })))
+    input: { confirmRequestId: string },
+  ) {
+    if (input.confirmRequestId !== id)
+      throw new ProblemException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED);
     return this.erasure.erase(id, staffOf(session).userId);
   }
 

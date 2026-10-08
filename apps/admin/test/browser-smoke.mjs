@@ -216,7 +216,18 @@ let meeting = {
 const unexpected = [];
 const errors = [];
 let erasureCalls = 0;
-let deletionRequest = {id:candidateId,userId:candidateId,userRole:"CANDIDATE",email:"synthetic@example.test",phone:null,kind:"DELETION",status:"PENDING",createdAt:now,handledAt:null,note:null};
+let deletionRequest = {
+  id: candidateId,
+  userId: candidateId,
+  userRole: "CANDIDATE",
+  email: "synthetic@example.test",
+  phone: null,
+  kind: "DELETION",
+  status: "PENDING",
+  createdAt: now,
+  handledAt: null,
+  note: null,
+};
 let listFailure = false;
 page.on("pageerror", (e) => errors.push(e.message));
 await page.route("**/v1/**", async (route) => {
@@ -238,10 +249,16 @@ await page.route("**/v1/**", async (route) => {
     const body = request.postDataJSON();
     mutations.push({ path, body });
     if (path === `/v1/admin/data-requests/${candidateId}/erase`) {
-      assert.equal(body.confirmRequestId,candidateId);
+      assert.equal(body.confirmRequestId, candidateId);
       erasureCalls++;
-      deletionRequest={...deletionRequest,userId:null,email:null,status:erasureCalls===1 ? "PENDING" : "COMPLETED",handledAt:erasureCalls===1 ? null : now};
-      return fulfill({completed:erasureCalls>1,pendingMedia:erasureCalls===1 ? 2 : 0});
+      deletionRequest = {
+        ...deletionRequest,
+        userId: null,
+        email: null,
+        status: erasureCalls === 1 ? "PENDING" : "COMPLETED",
+        handledAt: erasureCalls === 1 ? null : now,
+      };
+      return fulfill({ completed: erasureCalls > 1, pendingMedia: erasureCalls === 1 ? 2 : 0 });
     }
     if (path.endsWith("/suspend")) {
       user = { ...user, status: "SUSPENDED", suspensionReason: body.reason, suspendedAt: now };
@@ -302,7 +319,8 @@ await page.route("**/v1/**", async (route) => {
   if (path === "/v1/admin/reports")
     return fulfill({ items: report.status === "RESOLVED" ? [] : [report], nextCursor: null });
   if (path === `/v1/admin/reports/${candidateId}`) return fulfill({ report });
-  if (path === "/v1/admin/data-requests") return fulfill({items:[deletionRequest],nextCursor:null});
+  if (path === "/v1/admin/data-requests")
+    return fulfill({ items: [deletionRequest], nextCursor: null });
   if (["/v1/admin/jobs", "/v1/admin/skill-proposals"].includes(path))
     return fulfill({ items: [], nextCursor: null });
   if (
@@ -409,22 +427,37 @@ try {
   assert.equal(mutations.length, 6);
   await page.getByRole("button", { name: "Annuler", exact: true }).click();
   await go("Demandes de données");
-  await page.getByRole("button",{name:`Inspecter ${candidateId}`,exact:true}).click();
-  await page.getByRole("button",{name:"Effacer définitivement / reprendre l’effacement",exact:true}).click();
-  await page.getByLabel("Identifiant de demande *",{exact:false}).fill(id);
-  await page.getByRole("button",{name:"Confirmer",exact:true}).click();
-  await page.getByText("L’identifiant de confirmation ne correspond pas.",{exact:true}).waitFor();
-  assert.equal(erasureCalls,0);
-  await page.getByLabel("Identifiant de demande *",{exact:false}).fill(candidateId);
-  await page.getByRole("button",{name:"Confirmer",exact:true}).click();
-  await page.getByText("Effacement des médias en attente (2). Reprenez l’opération pour réessayer.",{exact:true}).waitFor();
-  await page.getByRole("button",{name:`Inspecter ${candidateId}`,exact:true}).click();
-  assert.equal(await page.getByRole("button",{name:"Annuler la demande de suppression",exact:true}).count(),0);
-  await page.getByRole("button",{name:"Effacer définitivement / reprendre l’effacement",exact:true}).click();
-  await page.getByLabel("Identifiant de demande *",{exact:false}).fill(candidateId);
-  await page.getByRole("button",{name:"Confirmer",exact:true}).click();
-  await page.getByText("Données applicatives et médias effacés.",{exact:true}).waitFor();
-  assert.equal(erasureCalls,2);
+  await page.getByRole("button", { name: `Inspecter ${candidateId}`, exact: true }).click();
+  await page
+    .getByRole("button", { name: "Effacer définitivement / reprendre l’effacement", exact: true })
+    .click();
+  await page.getByLabel("Identifiant de demande *", { exact: false }).fill(id);
+  await page.getByRole("button", { name: "Confirmer", exact: true }).click();
+  await page
+    .getByText("L’identifiant de confirmation ne correspond pas.", { exact: true })
+    .waitFor();
+  assert.equal(erasureCalls, 0);
+  await page.getByLabel("Identifiant de demande *", { exact: false }).fill(candidateId);
+  await page.getByRole("button", { name: "Confirmer", exact: true }).click();
+  await page
+    .getByText("Effacement des médias en attente (2). Reprenez l’opération pour réessayer.", {
+      exact: true,
+    })
+    .waitFor();
+  await page.getByRole("button", { name: `Inspecter ${candidateId}`, exact: true }).click();
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Annuler la demande de suppression", exact: true })
+      .count(),
+    0,
+  );
+  await page
+    .getByRole("button", { name: "Effacer définitivement / reprendre l’effacement", exact: true })
+    .click();
+  await page.getByLabel("Identifiant de demande *", { exact: false }).fill(candidateId);
+  await page.getByRole("button", { name: "Confirmer", exact: true }).click();
+  await page.getByText("Données applicatives et médias effacés.", { exact: true }).waitFor();
+  assert.equal(erasureCalls, 2);
   await go("Utilisateurs");
   listFailure = true;
   await page.getByRole("button", { name: "Actualiser", exact: true }).click();

@@ -22,10 +22,16 @@ export function SearchPreferencesCard({ token, language }: { token: string; lang
     return item ? referentialLabel(item, language) : t("searchPreferences.referenceUnavailable");
   };
   const [value, setValue] = useState<SearchPreferences>();
-  const [lists, setLists] = useState<{ sectors: ReferentialItem[]; contracts: ReferentialItem[]; responsibilities: ReferentialItem[]; domains: ReferentialItem[] }>({
+  const [lists, setLists] = useState<{
+    sectors: ReferentialItem[];
+    contracts: ReferentialItem[];
+    responsibilities: ReferentialItem[];
+    domains: ReferentialItem[];
+  }>({
     sectors: [],
     contracts: [],
-    responsibilities: [], domains: [],
+    responsibilities: [],
+    domains: [],
   });
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -38,7 +44,8 @@ export function SearchPreferencesCard({ token, language }: { token: string; lang
       api.get(token),
       referentialsApi.sectors(token),
       referentialsApi.contractTypes(token),
-      referentialsApi.responsibilityLevels(token), referentialsApi.educationDomains(token),
+      referentialsApi.responsibilityLevels(token),
+      referentialsApi.educationDomains(token),
     ]).then(([result, sectors, contracts, responsibilities, domains]) => {
       if (!active) return;
       if (!result.ok || !sectors.ok || !contracts.ok || !responsibilities.ok || !domains.ok) {
@@ -46,8 +53,12 @@ export function SearchPreferencesCard({ token, language }: { token: string; lang
         return;
       }
       setValue(result.data.preferences);
-      setLists({ sectors: sectors.data.items, contracts: contracts.data.items,
-        responsibilities: responsibilities.data.items, domains: domains.data.items });
+      setLists({
+        sectors: sectors.data.items,
+        contracts: contracts.data.items,
+        responsibilities: responsibilities.data.items,
+        domains: domains.data.items,
+      });
     });
     return () => {
       active = false;
@@ -72,13 +83,25 @@ export function SearchPreferencesCard({ token, language }: { token: string; lang
             labelOf={(id) => (id === "" ? t("jobs.filters.any") : labelOf(lists.sectors, id))}
             onToggle={(id) => setValue({ ...value, sectorId: id || null })}
           />
-          {([ ["responsibilityLevelId", "responsibilities", "responsibility"], ["educationDomainId", "domains", "domain"] ] as const).map(([field,list,label]) => <View key={field}>
-            <AppText>{t(`searchPreferences.${label}`)}</AppText>
-            <ChoiceChips options={["",...lists[list].map((item)=>item.id)]} selected={[value[field] ?? ""]}
-              labelOf={(id)=> id === "" ? t("jobs.filters.any") : labelOf(lists[list],id)}
-              onToggle={(id)=>setValue({...value,[field]:id || null})} />
-            {lists[list].length === 0 ? <AppText tone="muted">{t("searchPreferences.criteriaEmpty")}</AppText> : null}
-          </View>)}
+          {(
+            [
+              ["responsibilityLevelId", "responsibilities", "responsibility"],
+              ["educationDomainId", "domains", "domain"],
+            ] as const
+          ).map(([field, list, label]) => (
+            <View key={field}>
+              <AppText>{t(`searchPreferences.${label}`)}</AppText>
+              <ChoiceChips
+                options={["", ...lists[list].map((item) => item.id)]}
+                selected={[value[field] ?? ""]}
+                labelOf={(id) => (id === "" ? t("jobs.filters.any") : labelOf(lists[list], id))}
+                onToggle={(id) => setValue({ ...value, [field]: id || null })}
+              />
+              {lists[list].length === 0 ? (
+                <AppText tone="muted">{t("searchPreferences.criteriaEmpty")}</AppText>
+              ) : null}
+            </View>
+          ))}
           <AppText>{t("searchPreferences.remote")}</AppText>
           <ChoiceChips
             options={["", "true", "false"]}

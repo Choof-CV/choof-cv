@@ -108,18 +108,20 @@ function useSearch(
     let cancelled = false;
     setSearching(true);
     const timer = setTimeout(() => {
-      void search(term).then((items) => {
-        if (!cancelled) {
-          setResults(items);
-          setSearching(false);
-        }
-      }).catch(() => {
-        if (!cancelled) {
-          setResults(null);
-          setFailed(true);
-          setSearching(false);
-        }
-      });
+      void search(term)
+        .then((items) => {
+          if (!cancelled) {
+            setResults(items);
+            setSearching(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setResults(null);
+            setFailed(true);
+            setSearching(false);
+          }
+        });
     }, 300);
     return () => {
       cancelled = true;
@@ -150,18 +152,32 @@ export function VideoMetadataEditor({
   const [title, setTitle] = useState(videoCv.title ?? "");
   const [occupation, setOccupation] = useState<LabelledRef | null>(videoCv.occupation);
   const [skills, setSkills] = useState<LabelledRef[]>(videoCv.skills);
-  const [occupationQuery, setOccupationQuery, occupations, searchingOccupations, occupationsFailed] = useSearch(
-    useCallback(async (q: string) => {
-      const result = await referentialsApi.occupations(token, { q, limit: 20 });
-      if (!result.ok) throw new Error("Referential search failed");
-      return result.data.items;
-    }, [token]),
+  const [
+    occupationQuery,
+    setOccupationQuery,
+    occupations,
+    searchingOccupations,
+    occupationsFailed,
+  ] = useSearch(
+    useCallback(
+      async (q: string) => {
+        const result = await referentialsApi.occupations(token, { q, limit: 20 });
+        if (!result.ok) throw new Error("Referential search failed");
+        return result.data.items;
+      },
+      [token],
+    ),
   );
-  const [skillQuery, setSkillQuery, skillResults, searchingSkills, skillsFailed] = useSearch(useCallback(async (q: string) => {
-    const result = await referentialsApi.skills(token, { q, limit: 20 });
-    if (!result.ok) throw new Error("Referential search failed");
-    return result.data.items;
-  }, [token]));
+  const [skillQuery, setSkillQuery, skillResults, searchingSkills, skillsFailed] = useSearch(
+    useCallback(
+      async (q: string) => {
+        const result = await referentialsApi.skills(token, { q, limit: 20 });
+        if (!result.ok) throw new Error("Referential search failed");
+        return result.data.items;
+      },
+      [token],
+    ),
+  );
 
   const chosen = new Set(skills.map((skill) => skill.id));
   return (
@@ -192,7 +208,9 @@ export function VideoMetadataEditor({
         autoCorrect={false}
         maxLength={64}
       />
-      {occupationsFailed ? <AppText tone="danger">{t("videoCv.errors.searchFailed")}</AppText> : null}
+      {occupationsFailed ? (
+        <AppText tone="danger">{t("videoCv.errors.searchFailed")}</AppText>
+      ) : null}
       {searchingOccupations ? <Loading label={t("sections.skills.searching")} /> : null}
       {occupations !== null && !searchingOccupations ? (
         occupations.length === 0 ? (

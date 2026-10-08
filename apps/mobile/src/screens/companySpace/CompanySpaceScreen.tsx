@@ -78,7 +78,11 @@ export function CompanySpaceScreen({ route, navigation }: Props) {
 
   return (
     <Screen>
-      <Button variant="secondary" label={t("campaigns.title")} onPress={() => navigation.navigate("CandidateCampaigns", { companyId })} />
+      <Button
+        variant="secondary"
+        label={t("campaigns.title")}
+        onPress={() => navigation.navigate("CandidateCampaigns", { companyId })}
+      />
       <Card style={styles.hero}>
         <Avatar
           name={company.name}

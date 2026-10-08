@@ -100,7 +100,11 @@ export class NotificationsService {
 
   async unread(session: AuthenticatedSession): Promise<UnreadView> {
     const counts = await this.repository.unread(session.user.id);
-    return { unread: counts.unread, unreadMessages: counts.unread_messages, unreadSpeedMeetings: counts.unread_speed_meetings };
+    return {
+      unread: counts.unread,
+      unreadMessages: counts.unread_messages,
+      unreadSpeedMeetings: counts.unread_speed_meetings,
+    };
   }
 
   async markRead(session: AuthenticatedSession, id: string): Promise<NotificationView> {

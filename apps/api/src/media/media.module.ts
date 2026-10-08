@@ -21,8 +21,11 @@ import { LocalVideoProcessor } from "./local-video-processor.js";
       provide: VIDEO_PROCESSOR,
       inject: [MEDIA_STORAGE, APP_CONFIG],
       useFactory: (storage: MediaStorage | null, config: ApiConfig) =>
-        storage === null ? null : config.videoFfmpegPath === undefined
-          ? new VerificationVideoProcessor(storage) : new LocalVideoProcessor(storage, config.videoFfmpegPath),
+        storage === null
+          ? null
+          : config.videoFfmpegPath === undefined
+            ? new VerificationVideoProcessor(storage)
+            : new LocalVideoProcessor(storage, config.videoFfmpegPath),
     },
   ],
   exports: [MEDIA_STORAGE, VIDEO_PROCESSOR],

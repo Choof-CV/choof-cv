@@ -38,47 +38,51 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<AuthErrorView | null>(null);
 
-  const request = async () => mutation.current.run(async () => {
-    if (identifier.trim() === "") {
-      setError(
-        formError("auth.errors.invalidForm", { identifier: "auth.errors.identifierRequired" }),
-      );
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    const result = await authApi.forgotPassword(identifier.trim());
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(describeAuthError(result.error));
-      return;
-    }
-    setStep({ kind: "reset", destination: result.data.verification.destination });
-  });
+  const request = async () =>
+    mutation.current.run(async () => {
+      if (identifier.trim() === "") {
+        setError(
+          formError("auth.errors.invalidForm", { identifier: "auth.errors.identifierRequired" }),
+        );
+        return;
+      }
+      setSubmitting(true);
+      setError(null);
+      const result = await authApi.forgotPassword(identifier.trim());
+      setSubmitting(false);
+      if (!result.ok) {
+        setError(describeAuthError(result.error));
+        return;
+      }
+      setStep({ kind: "reset", destination: result.data.verification.destination });
+    });
 
-  const reset = async () => mutation.current.run(async () => {
-    if (!/^\d{6}$/.test(code)) {
-      setError(formError("auth.errors.codeFormat"));
-      return;
-    }
-    if (password.length < 8 || password.length > 128) {
-      setError(formError("auth.errors.passwordLength", { password: "auth.errors.passwordLength" }));
-      return;
-    }
-    if (password !== confirmation) {
-      setError(formError("auth.errors.passwordMismatch"));
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    const result = await authApi.resetPassword(identifier.trim(), code, password);
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(describeAuthError(result.error));
-      return;
-    }
-    setStep({ kind: "done" });
-  });
+  const reset = async () =>
+    mutation.current.run(async () => {
+      if (!/^\d{6}$/.test(code)) {
+        setError(formError("auth.errors.codeFormat"));
+        return;
+      }
+      if (password.length < 8 || password.length > 128) {
+        setError(
+          formError("auth.errors.passwordLength", { password: "auth.errors.passwordLength" }),
+        );
+        return;
+      }
+      if (password !== confirmation) {
+        setError(formError("auth.errors.passwordMismatch"));
+        return;
+      }
+      setSubmitting(true);
+      setError(null);
+      const result = await authApi.resetPassword(identifier.trim(), code, password);
+      setSubmitting(false);
+      if (!result.ok) {
+        setError(describeAuthError(result.error));
+        return;
+      }
+      setStep({ kind: "done" });
+    });
 
   if (step.kind === "done") {
     return (

@@ -121,46 +121,47 @@ export function RegisterScreen({ navigation, route }: Props) {
   const allConsents = consents.terms && consents.privacy && consents.dataProcessing;
   const phone = looksLikePhone(identifier);
 
-  const next = async () => mutation.current.run(async () => {
-    setError(null);
-    if (step === 1) {
-      if (role !== null) setStep(2);
-      return;
-    }
-    if (step === 2) {
-      setTouched({ identifier: true, password: true, confirmation: true });
-      if (checks.identifierOk && checks.passwordOk && checks.confirmationOk) setStep(3);
-      return;
-    }
-    const consentDocuments = acceptedDocuments(documents, displayed);
-    if (!allConsents || role === null || consentDocuments === null) {
-      setConsentsInvalid(true);
-      return;
-    }
-    setSubmitting(true);
-    const result = await authApi.register({
-      role,
-      identifier: identifier.trim(),
-      password,
-      consents: { terms: true, privacy: true, dataProcessing: true },
-      // Textes légaux lus dans cette langue (ContentPage, repli sur le français) : version acceptée enregistrée.
-      language,
-      consentDocuments,
-    });
-    setSubmitting(false);
-    if (result.ok) {
-      navigation.navigate("Verify", {
+  const next = async () =>
+    mutation.current.run(async () => {
+      setError(null);
+      if (step === 1) {
+        if (role !== null) setStep(2);
+        return;
+      }
+      if (step === 2) {
+        setTouched({ identifier: true, password: true, confirmation: true });
+        if (checks.identifierOk && checks.passwordOk && checks.confirmationOk) setStep(3);
+        return;
+      }
+      const consentDocuments = acceptedDocuments(documents, displayed);
+      if (!allConsents || role === null || consentDocuments === null) {
+        setConsentsInvalid(true);
+        return;
+      }
+      setSubmitting(true);
+      const result = await authApi.register({
+        role,
         identifier: identifier.trim(),
-        verification: result.data.verification,
+        password,
+        consents: { terms: true, privacy: true, dataProcessing: true },
+        // Textes légaux lus dans cette langue (ContentPage, repli sur le français) : version acceptée enregistrée.
+        language,
+        consentDocuments,
       });
-      return;
-    }
-    const view = describeAuthError(result.error);
-    setError(view);
-    // Erreur sur un identifiant (déjà utilisé, invalide) : retour à l'étape concernée.
-    if (view.fields.identifier !== undefined || view.key === "auth.errors.alreadyRegistered")
-      setStep(2);
-  });
+      setSubmitting(false);
+      if (result.ok) {
+        navigation.navigate("Verify", {
+          identifier: identifier.trim(),
+          verification: result.data.verification,
+        });
+        return;
+      }
+      const view = describeAuthError(result.error);
+      setError(view);
+      // Erreur sur un identifiant (déjà utilisé, invalide) : retour à l'étape concernée.
+      if (view.fields.identifier !== undefined || view.key === "auth.errors.alreadyRegistered")
+        setStep(2);
+    });
 
   const identifierError = (): string | undefined => {
     if (error?.fields.identifier !== undefined) return t(error.fields.identifier);

@@ -135,7 +135,10 @@ export function ConversationScreen({ route, navigation }: Props) {
   useEffect(() => {
     lastSeen.current = null;
     void sync(true);
-    return () => { syncVersion.current += 1; syncing.current = false; };
+    return () => {
+      syncVersion.current += 1;
+      syncing.current = false;
+    };
   }, [sync]);
 
   // Actualisation périodique pendant l'affichage seulement.
@@ -179,48 +182,50 @@ export function ConversationScreen({ route, navigation }: Props) {
     setOlder(page.data.nextCursor);
   };
 
-  const sendText = async () => mutation.current.run(async () => {
-    const text = messageText(draft);
-    if (text === null || sending !== null) return;
-    setSending("text");
-    setError(null);
-    const result = await api.send(token, conversationId, text);
-    setSending(null);
-    if (!result.ok) {
-      fail(describeMessagingError(result.error));
-      return;
-    }
-    setDraft("");
-    lastSeen.current = result.data.message.id;
-    setMessages((current) => mergeMessages(current, [result.data.message]));
-  });
+  const sendText = async () =>
+    mutation.current.run(async () => {
+      const text = messageText(draft);
+      if (text === null || sending !== null) return;
+      setSending("text");
+      setError(null);
+      const result = await api.send(token, conversationId, text);
+      setSending(null);
+      if (!result.ok) {
+        fail(describeMessagingError(result.error));
+        return;
+      }
+      setDraft("");
+      lastSeen.current = result.data.message.id;
+      setMessages((current) => mergeMessages(current, [result.data.message]));
+    });
 
-  const sendFile = async (pick: () => Promise<PickOutcome>) => mutation.current.run(async () => {
-    setAttachOpen(false);
-    setError(null);
-    let outcome: PickOutcome;
-    try {
-      outcome = await pick();
-    } catch {
-      fail({ key: "messaging.errors.pickerFailed", params: {}, sessionExpired: false });
-      return;
-    }
-    if (outcome.status !== "picked") return;
-    const invalid = checkAttachment(outcome.file);
-    if (invalid !== undefined) {
-      setError(t(invalid));
-      return;
-    }
-    setSending("file");
-    const result = await api.sendAttachment(token, conversationId, outcome.file);
-    setSending(null);
-    if (!result.ok) {
-      fail(describeUploadError(result.error));
-      return;
-    }
-    lastSeen.current = result.data.message.id;
-    setMessages((current) => mergeMessages(current, [result.data.message]));
-  });
+  const sendFile = async (pick: () => Promise<PickOutcome>) =>
+    mutation.current.run(async () => {
+      setAttachOpen(false);
+      setError(null);
+      let outcome: PickOutcome;
+      try {
+        outcome = await pick();
+      } catch {
+        fail({ key: "messaging.errors.pickerFailed", params: {}, sessionExpired: false });
+        return;
+      }
+      if (outcome.status !== "picked") return;
+      const invalid = checkAttachment(outcome.file);
+      if (invalid !== undefined) {
+        setError(t(invalid));
+        return;
+      }
+      setSending("file");
+      const result = await api.sendAttachment(token, conversationId, outcome.file);
+      setSending(null);
+      if (!result.ok) {
+        fail(describeUploadError(result.error));
+        return;
+      }
+      lastSeen.current = result.data.message.id;
+      setMessages((current) => mergeMessages(current, [result.data.message]));
+    });
 
   const open = async (message: Message) => {
     const url = api.attachmentUrl(conversationId, message.id);

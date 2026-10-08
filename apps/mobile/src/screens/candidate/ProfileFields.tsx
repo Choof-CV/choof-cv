@@ -84,36 +84,42 @@ export function CityPicker({
     let cancelled = false;
     setSearching(true);
     // Petite attente : une requête par pause de saisie, pas à chaque lettre.
-    const timer = setTimeout(() => {
-      void referentialsApi.cities(token, { q: term.length >= 2 ? term : undefined, limit: 20 }).then((result) => {
-        if (!cancelled) {
-          setResults(result.ok ? result.data.items : null);
-          setSearchFailed(!result.ok);
-          setSearching(false);
-        }
-      });
-    }, term.length >= 2 ? 300 : 0);
+    const timer = setTimeout(
+      () => {
+        void referentialsApi
+          .cities(token, { q: term.length >= 2 ? term : undefined, limit: 20 })
+          .then((result) => {
+            if (!cancelled) {
+              setResults(result.ok ? result.data.items : null);
+              setSearchFailed(!result.ok);
+              setSearching(false);
+            }
+          });
+      },
+      term.length >= 2 ? 300 : 0,
+    );
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
   }, [term, token, browse]);
 
-  const choices = !searching && results !== null && results.length > 0 ? (
-    <OptionGroup>
-      {results.map((city) => (
-        <OptionChip
-          key={city.id}
-          label={referentialLabel(city, language)}
-          selected={value?.id === city.id}
-          onPress={() => {
-            onChange(city);
-            setQuery("");
-          }}
-        />
-      ))}
-    </OptionGroup>
-  ) : null;
+  const choices =
+    !searching && results !== null && results.length > 0 ? (
+      <OptionGroup>
+        {results.map((city) => (
+          <OptionChip
+            key={city.id}
+            label={referentialLabel(city, language)}
+            selected={value?.id === city.id}
+            onPress={() => {
+              onChange(city);
+              setQuery("");
+            }}
+          />
+        ))}
+      </OptionGroup>
+    ) : null;
 
   return (
     <View style={styles.block}>

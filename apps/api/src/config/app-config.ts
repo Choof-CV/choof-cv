@@ -102,9 +102,13 @@ export function loadApiConfig(
     nodeEnv: values.NODE_ENV,
     logLevel: values.LOG_LEVEL,
     host: values.HOST,
-    ...(values.VIDEO_FFMPEG_PATH === undefined ? {} : { videoFfmpegPath: values.VIDEO_FFMPEG_PATH }),
+    ...(values.VIDEO_FFMPEG_PATH === undefined
+      ? {}
+      : { videoFfmpegPath: values.VIDEO_FFMPEG_PATH }),
     port: values.PORT,
-    ...(values.BACKGROUND_JOBS_ENABLED === undefined ? {} : { backgroundJobsEnabled: values.BACKGROUND_JOBS_ENABLED === "true" }),
+    ...(values.BACKGROUND_JOBS_ENABLED === undefined
+      ? {}
+      : { backgroundJobsEnabled: values.BACKGROUND_JOBS_ENABLED === "true" }),
     // Documentation OpenAPI : active par défaut hors production, pilotable explicitement.
     openApiEnabled:
       values.OPENAPI_ENABLED === undefined

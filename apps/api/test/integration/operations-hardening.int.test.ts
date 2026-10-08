@@ -80,8 +80,8 @@ beforeAll(async () => {
   container = await startPostgres();
   await migrate({ direction: "up", count: Infinity, database: connectionConfig(container) });
   db = await connect(container);
-    // Synthetic fixture limit only; no default business/production limit is selected.
-    await db.query("UPDATE recruiter_settings SET unverified_max_open_offers = 100 WHERE id");
+  // Synthetic fixture limit only; no default business/production limit is selected.
+  await db.query("UPDATE recruiter_settings SET unverified_max_open_offers = 100 WHERE id");
   const storage = new TestStorage();
   app = await createTestApp({
     logs,

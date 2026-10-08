@@ -129,8 +129,14 @@ export class NotificationsRepository {
     return rows[0];
   }
 
-  async unread(userId: string): Promise<{ unread: number; unread_messages: number; unread_speed_meetings: number }> {
-    const { rows } = await this.pool.query<{ unread: number; unread_messages: number; unread_speed_meetings: number }>(
+  async unread(
+    userId: string,
+  ): Promise<{ unread: number; unread_messages: number; unread_speed_meetings: number }> {
+    const { rows } = await this.pool.query<{
+      unread: number;
+      unread_messages: number;
+      unread_speed_meetings: number;
+    }>(
       `SELECT count(*)::int AS unread, count(*) FILTER (WHERE type = 'MESSAGE')::int AS unread_messages,
          count(*) FILTER (WHERE type = 'SPEED_MEETING')::int AS unread_speed_meetings
        FROM notifications WHERE user_id = $1 AND read_at IS NULL`,

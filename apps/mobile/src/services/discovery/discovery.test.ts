@@ -171,7 +171,10 @@ it("includeSeen is opt-in and retained on subsequent pages", async () => {
     assert.equal(call.authorization, "Bearer jeton");
   }
   assert.equal(discoveryParams(EMPTY_DISCOVERY_FILTERS).includeSeen, undefined);
-  assert.equal(discoveryParams({ ...EMPTY_DISCOVERY_FILTERS, includeSeen: false }).includeSeen, undefined);
+  assert.equal(
+    discoveryParams({ ...EMPTY_DISCOVERY_FILTERS, includeSeen: false }).includeSeen,
+    undefined,
+  );
 });
 
 describe("fil de découverte : règles de l'interface", () => {

@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { AppText, Button, Checkbox, Input, OptionChip, OptionGroup } from "../../../components/index.ts";
+import {
+  AppText,
+  Button,
+  Checkbox,
+  Input,
+  OptionChip,
+  OptionGroup,
+} from "../../../components/index.ts";
 import type { Language } from "../../../i18n/languages.ts";
 import { WORK_TYPES } from "../../../services/candidateProfile/index.ts";
 import {
@@ -36,11 +43,16 @@ function useSearch(search: (q: string) => Promise<ReferentialItem[]>) {
     }
     let cancelled = false;
     const timer = setTimeout(() => {
-      void search(term).then((items) => {
-        if (!cancelled) setResults(items);
-      }).catch(() => {
-        if (!cancelled) { setResults(null); setFailed(true); }
-      });
+      void search(term)
+        .then((items) => {
+          if (!cancelled) setResults(items);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setResults(null);
+            setFailed(true);
+          }
+        });
     }, 300);
     return () => {
       cancelled = true;
@@ -77,7 +89,15 @@ export function DiscoveryFiltersPanel({
     contracts: ReferentialItem[];
     responsibilities: ReferentialItem[];
     domains: ReferentialItem[];
-  }>({ regions: [], languages: [], educationLevels: [], sectors: [], contracts: [], responsibilities: [], domains: [] });
+  }>({
+    regions: [],
+    languages: [],
+    educationLevels: [],
+    sectors: [],
+    contracts: [],
+    responsibilities: [],
+    domains: [],
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -87,20 +107,27 @@ export function DiscoveryFiltersPanel({
       referentialsApi.educationLevels(token),
       referentialsApi.sectors(token),
       referentialsApi.contractTypes(token),
-      referentialsApi.responsibilityLevels(token), referentialsApi.educationDomains(token),
-    ]).then(([regions, languages, educationLevels, sectors, contracts, responsibilities, domains]) => {
-      if (cancelled) return;
-      setReferencesFailed([regions, languages, educationLevels, sectors, contracts, responsibilities, domains].some((result) => !result.ok));
-      setLists({
-        regions: regions.ok ? regions.data.items : [],
-        languages: languages.ok ? languages.data.items : [],
-        educationLevels: educationLevels.ok ? educationLevels.data.items : [],
-        sectors: sectors.ok ? sectors.data.items : [],
-        contracts: contracts.ok ? contracts.data.items : [],
-        responsibilities: responsibilities.ok ? responsibilities.data.items : [],
-        domains: domains.ok ? domains.data.items : [],
-      });
-    });
+      referentialsApi.responsibilityLevels(token),
+      referentialsApi.educationDomains(token),
+    ]).then(
+      ([regions, languages, educationLevels, sectors, contracts, responsibilities, domains]) => {
+        if (cancelled) return;
+        setReferencesFailed(
+          [regions, languages, educationLevels, sectors, contracts, responsibilities, domains].some(
+            (result) => !result.ok,
+          ),
+        );
+        setLists({
+          regions: regions.ok ? regions.data.items : [],
+          languages: languages.ok ? languages.data.items : [],
+          educationLevels: educationLevels.ok ? educationLevels.data.items : [],
+          sectors: sectors.ok ? sectors.data.items : [],
+          contracts: contracts.ok ? contracts.data.items : [],
+          responsibilities: responsibilities.ok ? responsibilities.data.items : [],
+          domains: domains.ok ? domains.data.items : [],
+        });
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -151,8 +178,14 @@ export function DiscoveryFiltersPanel({
     <View style={styles.panel}>
       {referencesFailed || occupations.failed || skills.failed ? (
         <View>
-          <AppText tone="danger">{t(referencesFailed ? "searchPreferences.loadFailed" : "searchPreferences.searchFailed")}</AppText>
-          {referencesFailed ? <Button label={t("common.retry")} onPress={() => setRevision((value) => value + 1)} /> : null}
+          <AppText tone="danger">
+            {t(
+              referencesFailed ? "searchPreferences.loadFailed" : "searchPreferences.searchFailed",
+            )}
+          </AppText>
+          {referencesFailed ? (
+            <Button label={t("common.retry")} onPress={() => setRevision((value) => value + 1)} />
+          ) : null}
         </View>
       ) : null}
       <AppText variant="h3" style={styles.heading}>
@@ -319,9 +352,13 @@ export function DiscoveryFiltersPanel({
         edit({ sectorId: item?.id ?? null }),
       )}
       <AppText variant="h3">{t("searchPreferences.responsibility")}</AppText>
-      {choices(lists.responsibilities, value.responsibilityLevelId ?? null, (item) => edit({responsibilityLevelId: item?.id ?? null}))}
+      {choices(lists.responsibilities, value.responsibilityLevelId ?? null, (item) =>
+        edit({ responsibilityLevelId: item?.id ?? null }),
+      )}
       <AppText variant="h3">{t("searchPreferences.domain")}</AppText>
-      {choices(lists.domains, value.educationDomainId ?? null, (item) => edit({educationDomainId: item?.id ?? null}))}
+      {choices(lists.domains, value.educationDomainId ?? null, (item) =>
+        edit({ educationDomainId: item?.id ?? null }),
+      )}
       <AppText variant="h3">{t("searchPreferences.remote")}</AppText>
       <ChoiceChips
         options={["", "true", "false"]}

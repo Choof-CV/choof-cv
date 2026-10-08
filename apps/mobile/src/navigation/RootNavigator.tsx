@@ -1,4 +1,7 @@
-import { CandidateCampaignsScreen, RecruiterCampaignsScreen } from "../screens/campaigns/CampaignsScreen.tsx";
+import {
+  CandidateCampaignsScreen,
+  RecruiterCampaignsScreen,
+} from "../screens/campaigns/CampaignsScreen.tsx";
 import { CampaignEditorScreen } from "../screens/campaigns/CampaignEditorScreen.tsx";
 import {
   DefaultTheme,
@@ -201,8 +204,12 @@ export function RootNavigator() {
                 options={{ title: t("navigation.speedMeeting") }}
               />
               <Stack.Screen
-                name="CandidateCampaigns" component={CandidateCampaignsScreen} options={{title:t("campaigns.title")}} />
-              <Stack.Screen name="CompanySpace"
+                name="CandidateCampaigns"
+                component={CandidateCampaignsScreen}
+                options={{ title: t("campaigns.title") }}
+              />
+              <Stack.Screen
+                name="CompanySpace"
                 component={CompanySpaceScreen}
                 options={{ title: t("navigation.companySpace") }}
               />
@@ -275,9 +282,17 @@ export function RootNavigator() {
                 options={{ title: t("navigation.notifications") }}
               />
               <Stack.Screen
-                name="RecruiterCampaigns" component={RecruiterCampaignsScreen} options={{title:t("campaigns.title")}} />
-              <Stack.Screen name="CampaignEditor" component={CampaignEditorScreen} options={{title:t("campaigns.create")}} />
-              <Stack.Screen name="RecruiterSpeedMeetings"
+                name="RecruiterCampaigns"
+                component={RecruiterCampaignsScreen}
+                options={{ title: t("campaigns.title") }}
+              />
+              <Stack.Screen
+                name="CampaignEditor"
+                component={CampaignEditorScreen}
+                options={{ title: t("campaigns.create") }}
+              />
+              <Stack.Screen
+                name="RecruiterSpeedMeetings"
                 component={RecruiterSpeedMeetingsScreen}
                 options={{ title: t("navigation.speedMeetings") }}
               />

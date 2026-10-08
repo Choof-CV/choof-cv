@@ -102,7 +102,9 @@ export function ApplyScreen({ route, navigation }: Props) {
 
   useEffect(() => {
     void fetchAll();
-    return () => { loadVersion.current += 1; };
+    return () => {
+      loadVersion.current += 1;
+    };
   }, [fetchAll]);
 
   if (load.status === "loading") return <Loading fullScreen label={t("common.loading")} />;
@@ -166,20 +168,21 @@ export function ApplyScreen({ route, navigation }: Props) {
   const video = videos.find((item) => item.id === draft.videoCvId) ?? null;
 
   // 5 et 6. Confirmation puis envoi.
-  const send = async () => mutation.current.run(async () => {
-    const input = applicationInput(job.id, draft);
-    if (input === null) return;
-    setSending(true);
-    setSendError(null);
-    const result = await jobsApi.apply(token, input);
-    setSending(false);
-    if (!result.ok) {
-      setSendError(failWith(result.error));
-      return;
-    }
-    markJobsChanged();
-    setSent(result.data.application);
-  });
+  const send = async () =>
+    mutation.current.run(async () => {
+      const input = applicationInput(job.id, draft);
+      if (input === null) return;
+      setSending(true);
+      setSendError(null);
+      const result = await jobsApi.apply(token, input);
+      setSending(false);
+      if (!result.ok) {
+        setSendError(failWith(result.error));
+        return;
+      }
+      markJobsChanged();
+      setSent(result.data.application);
+    });
   const confirm = () =>
     Alert.alert(t("jobs.apply.confirmTitle"), t("jobs.apply.confirmMessage"), [
       { text: t("sections.cancel"), style: "cancel" },

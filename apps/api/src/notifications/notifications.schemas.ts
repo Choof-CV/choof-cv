@@ -133,5 +133,9 @@ export const notificationSchema = z.object({
 });
 export type NotificationView = z.infer<typeof notificationSchema>;
 
-export const unreadSchema = z.object({ unread: z.int(), unreadMessages: z.int(), unreadSpeedMeetings: z.int() });
+export const unreadSchema = z.object({
+  unread: z.int(),
+  unreadMessages: z.int(),
+  unreadSpeedMeetings: z.int(),
+});
 export type UnreadView = z.infer<typeof unreadSchema>;

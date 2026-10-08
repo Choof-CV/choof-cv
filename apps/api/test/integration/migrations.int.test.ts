@@ -208,8 +208,11 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
         ...AUTH_TABLES,
         ...PROFILE_TABLES,
         "candidate_search_preferences",
-          "candidate_contract_preferences",
-          "responsibility_levels", "education_domains", "data_erasure_jobs", "data_erasure_media",
+        "candidate_contract_preferences",
+        "responsibility_levels",
+        "education_domains",
+        "data_erasure_jobs",
+        "data_erasure_media",
         ...JOB_TABLES,
         ...MESSAGING_TABLES,
         "schema_migrations",
@@ -241,9 +244,9 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
   });
 
   it("rollback complet : down supprime tables, déclencheurs, index et fonctions du LOT 08", async () => {
-      expect(await run("down")).toEqual([
-        CAMPAIGNS,
-        LOCAL_MVP,
+    expect(await run("down")).toEqual([
+      CAMPAIGNS,
+      LOCAL_MVP,
       SEARCH_PREFERENCES,
       LOT10C,
       LOT10B,

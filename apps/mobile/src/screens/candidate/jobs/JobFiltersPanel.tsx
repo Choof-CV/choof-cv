@@ -131,8 +131,10 @@ export function JobFiltersPanel({
           autoCorrect={false}
           maxLength={64}
         />
-        {searchFailed ? <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText> : null}
-      {searching ? <Loading label={t("jobs.filters.searching")} /> : null}
+        {searchFailed ? (
+          <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText>
+        ) : null}
+        {searching ? <Loading label={t("jobs.filters.searching")} /> : null}
         {!searching && occupations !== null ? (
           occupations.length === 0 ? (
             <AppText variant="caption" tone="muted">

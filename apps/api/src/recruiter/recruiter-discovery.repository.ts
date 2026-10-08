@@ -313,11 +313,15 @@ export function discoveryConditions(
   query: DiscoveryFilters,
   add: (value: unknown) => string,
 ): string[] {
-    const conditions: string[] = [];
-    if (query.responsibilityLevelId !== undefined)
-      conditions.push(`EXISTS(SELECT 1 FROM candidate_search_preferences sp WHERE sp.user_id=p.user_id AND sp.responsibility_level_id=${add(query.responsibilityLevelId)})`);
-    if (query.educationDomainId !== undefined)
-      conditions.push(`EXISTS(SELECT 1 FROM candidate_search_preferences sp WHERE sp.user_id=p.user_id AND sp.education_domain_id=${add(query.educationDomainId)})`);
+  const conditions: string[] = [];
+  if (query.responsibilityLevelId !== undefined)
+    conditions.push(
+      `EXISTS(SELECT 1 FROM candidate_search_preferences sp WHERE sp.user_id=p.user_id AND sp.responsibility_level_id=${add(query.responsibilityLevelId)})`,
+    );
+  if (query.educationDomainId !== undefined)
+    conditions.push(
+      `EXISTS(SELECT 1 FROM candidate_search_preferences sp WHERE sp.user_id=p.user_id AND sp.education_domain_id=${add(query.educationDomainId)})`,
+    );
   if (query.sectorId !== undefined)
     conditions.push(
       `EXISTS (SELECT 1 FROM candidate_search_preferences sp WHERE sp.user_id = p.user_id AND sp.sector_id = ${add(query.sectorId)})`,

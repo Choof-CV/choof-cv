@@ -134,34 +134,37 @@ export function SpeedMeetingEditorScreen({ route, navigation }: Props) {
   };
   const slots = slotCount(form);
 
-  const save = async () => mutation.current.run(async () => {
-    const found = validateSpeedMeetingForm(form, localDate(new Date().toISOString()));
-    setErrors(found);
-    if (Object.keys(found).length > 0) {
-      setSaveError("speedMeetings.errors.invalidForm");
-      return;
-    }
-    setSaving(true);
-    setSaveError(null);
-    const input = toSpeedMeetingInput(form);
-    const result =
-      meetingId === undefined
-        ? await speedMeetingsApi.create(token, input)
-        : await speedMeetingsApi.update(token, meetingId, input);
-    setSaving(false);
-    if (!result.ok) {
-      const view = describeSpeedMeetingError(result.error);
-      if (view.sessionExpired) onSessionExpired();
-      setSaveError(view.key);
-      return;
-    }
-    markSpeedMeetingsChanged();
-    navigation.replace("RecruiterSpeedMeeting", { speedMeetingId: result.data.speedMeeting.id });
-  });
+  const save = async () =>
+    mutation.current.run(async () => {
+      const found = validateSpeedMeetingForm(form, localDate(new Date().toISOString()));
+      setErrors(found);
+      if (Object.keys(found).length > 0) {
+        setSaveError("speedMeetings.errors.invalidForm");
+        return;
+      }
+      setSaving(true);
+      setSaveError(null);
+      const input = toSpeedMeetingInput(form);
+      const result =
+        meetingId === undefined
+          ? await speedMeetingsApi.create(token, input)
+          : await speedMeetingsApi.update(token, meetingId, input);
+      setSaving(false);
+      if (!result.ok) {
+        const view = describeSpeedMeetingError(result.error);
+        if (view.sessionExpired) onSessionExpired();
+        setSaveError(view.key);
+        return;
+      }
+      markSpeedMeetingsChanged();
+      navigation.replace("RecruiterSpeedMeeting", { speedMeetingId: result.data.speedMeeting.id });
+    });
 
   return (
     <Screen>
-      {occupationSearch.failed || skillSearch.failed ? <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText> : null}
+      {occupationSearch.failed || skillSearch.failed ? (
+        <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText>
+      ) : null}
       <Card
         title={
           meetingId === undefined

@@ -29,7 +29,16 @@ export interface Resource {
 }
 const both: StaffRole[] = ["ADMIN", "MODERATOR"];
 export const RESOURCES: Resource[] = [
-  { id: "campaigns", title: "Annonces professionnelles", path: "/v1/admin/campaigns", envelope: "campaign", roles: both, schema: campaignViewSchema, columns: ["title", "company", "kind", "sponsored", "status", "endsAt"], filters: [{ name: "companyId", label: "Identifiant de l’entreprise" }] },
+  {
+    id: "campaigns",
+    title: "Annonces professionnelles",
+    path: "/v1/admin/campaigns",
+    envelope: "campaign",
+    roles: both,
+    schema: campaignViewSchema,
+    columns: ["title", "company", "kind", "sponsored", "status", "endsAt"],
+    filters: [{ name: "companyId", label: "Identifiant de l’entreprise" }],
+  },
   {
     id: "users",
     title: "Utilisateurs",
@@ -209,7 +218,10 @@ export function allowedActions(
       return item["status"] === "PENDING" ? ["approve", "reject"] : [];
     case "data-requests":
       return item["kind"] === "DELETION" && item["status"] === "PENDING"
-        ? item["userId"] === null ? ["erase"] : ["cancel", "erase"] : [];
+        ? item["userId"] === null
+          ? ["erase"]
+          : ["cancel", "erase"]
+        : [];
     default:
       return [];
   }

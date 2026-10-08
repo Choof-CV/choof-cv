@@ -36,13 +36,27 @@ export class CandidateProfileRepository {
        FROM candidate_search_preferences p WHERE user_id = $1`,
       [userId],
     );
-    return rows[0] ?? { sectorId: null, remoteWork: null, contractTypeIds: [], responsibilityLevelId: null, educationDomainId: null };
+    return (
+      rows[0] ?? {
+        sectorId: null,
+        remoteWork: null,
+        contractTypeIds: [],
+        responsibilityLevelId: null,
+        educationDomainId: null,
+      }
+    );
   }
 
   async savePreferences(db: Queryable, userId: string, input: SearchPreferences): Promise<void> {
     await db.query(
       "INSERT INTO candidate_search_preferences(user_id, sector_id, remote_work, responsibility_level_id, education_domain_id) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(user_id) DO UPDATE SET sector_id = EXCLUDED.sector_id, remote_work = EXCLUDED.remote_work, responsibility_level_id = EXCLUDED.responsibility_level_id, education_domain_id = EXCLUDED.education_domain_id",
-      [userId, input.sectorId, input.remoteWork, input.responsibilityLevelId, input.educationDomainId],
+      [
+        userId,
+        input.sectorId,
+        input.remoteWork,
+        input.responsibilityLevelId,
+        input.educationDomainId,
+      ],
     );
     await db.query("DELETE FROM candidate_contract_preferences WHERE user_id = $1", [userId]);
     await db.query(
@@ -57,7 +71,7 @@ export class CandidateProfileRepository {
          OR EXISTS(SELECT 1 FROM unnest($2::uuid[]) AS requested(id) WHERE NOT EXISTS(SELECT 1 FROM contract_types t WHERE t.id = requested.id AND t.is_active))
          OR ($3::uuid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM responsibility_levels WHERE id=$3 AND is_active))
          OR ($4::uuid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM education_domains WHERE id=$4 AND is_active)) AS invalid`,
-        [input.sectorId, input.contractTypeIds, input.responsibilityLevelId, input.educationDomainId],
+      [input.sectorId, input.contractTypeIds, input.responsibilityLevelId, input.educationDomainId],
     );
     return rows[0]?.invalid ?? true;
   }

@@ -25,8 +25,12 @@ export async function refreshRegistrationPages<T extends { id: string }>(
       return { ...result, data: { items: [...items.values()], nextCursor: next } };
     }
     if (cursors.has(next)) {
-      return { ok: false, error: { kind: "parse", status: result.status },
-        requestId: result.requestId, durationMs: result.durationMs };
+      return {
+        ok: false,
+        error: { kind: "parse", status: result.status },
+        requestId: result.requestId,
+        durationMs: result.durationMs,
+      };
     }
     cursors.add(next);
     cursor = next;

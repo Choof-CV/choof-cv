@@ -80,9 +80,13 @@ export function isNotification(value: unknown): value is AppNotification {
 const isNotificationsPage = (value: unknown): value is Page<AppNotification> =>
   isPageOf(value, isNotification);
 const isUnread = (value: unknown): value is UnreadCounts =>
-  isRecord(value) && isNumber(value["unread"]) && isNumber(value["unreadMessages"]) &&
+  isRecord(value) &&
+  isNumber(value["unread"]) &&
+  isNumber(value["unreadMessages"]) &&
   (value["unreadSpeedMeetings"] === undefined ||
-    (isNumber(value["unreadSpeedMeetings"]) && Number.isInteger(value["unreadSpeedMeetings"]) && value["unreadSpeedMeetings"] >= 0));
+    (isNumber(value["unreadSpeedMeetings"]) &&
+      Number.isInteger(value["unreadSpeedMeetings"]) &&
+      value["unreadSpeedMeetings"] >= 0));
 const isOne = (value: unknown): value is { notification: AppNotification } =>
   isRecord(value) && isNotification(value["notification"]);
 

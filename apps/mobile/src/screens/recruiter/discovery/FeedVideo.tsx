@@ -44,7 +44,9 @@ export function FeedVideo({
     retryGeneration.current += 1;
     retrying.current = false;
     setRetryFailed(false);
-    return () => { retryGeneration.current += 1; };
+    return () => {
+      retryGeneration.current += 1;
+    };
   }, [player]);
 
   useEffect(() => {
@@ -101,11 +103,14 @@ export function FeedVideo({
                 const generation = retryGeneration.current;
                 retrying.current = true;
                 setRetryFailed(false);
-                void player.replaceAsync(source).catch(() => {
-                  if (generation === retryGeneration.current) setRetryFailed(true);
-                }).finally(() => {
-                  if (generation === retryGeneration.current) retrying.current = false;
-                });
+                void player
+                  .replaceAsync(source)
+                  .catch(() => {
+                    if (generation === retryGeneration.current) setRetryFailed(true);
+                  })
+                  .finally(() => {
+                    if (generation === retryGeneration.current) retrying.current = false;
+                  });
               }}
             />
           )}

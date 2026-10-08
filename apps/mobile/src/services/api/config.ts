@@ -28,11 +28,22 @@ export function resolveBaseUrl(raw: string | undefined): BaseUrlResult {
 export function resolveMobileBaseUrl(raw: string | undefined): BaseUrlResult {
   const resolved = resolveBaseUrl(raw);
   if (!resolved.ok) return resolved;
-  const host = /^https?:\/\/(\[[^\]]+\]|[^:/]+)/i.exec(resolved.baseUrl)?.[1]?.toLowerCase().replace(/\.$/, "");
-  if (host === "localhost" || host?.endsWith(".localhost") ||
-      /^127(?:\.\d+){0,3}$/.test(host ?? "") || host === "0.0.0.0" ||
-      host === "[::1]" || host === "[::]") {
-    return { ok: false, reason: "EXPO_PUBLIC_API_URL doit utiliser l’adresse LAN du serveur ou une adresse distante" };
+  const host = /^https?:\/\/(\[[^\]]+\]|[^:/]+)/i
+    .exec(resolved.baseUrl)?.[1]
+    ?.toLowerCase()
+    .replace(/\.$/, "");
+  if (
+    host === "localhost" ||
+    host?.endsWith(".localhost") ||
+    /^127(?:\.\d+){0,3}$/.test(host ?? "") ||
+    host === "0.0.0.0" ||
+    host === "[::1]" ||
+    host === "[::]"
+  ) {
+    return {
+      ok: false,
+      reason: "EXPO_PUBLIC_API_URL doit utiliser l’adresse LAN du serveur ou une adresse distante",
+    };
   }
   return resolved;
 }

@@ -621,7 +621,10 @@ export class SpeedMeetingsRepository {
   }
 
   /** Called under the event lock: first present candidate in slot order. */
-  async nextToCall(db: Queryable, meetingId: string): Promise<{ id: string | null; inProgress: boolean }> {
+  async nextToCall(
+    db: Queryable,
+    meetingId: string,
+  ): Promise<{ id: string | null; inProgress: boolean }> {
     const { rows } = await db.query<{ id: string | null; in_progress: boolean }>(
       `SELECT (SELECT r.id FROM speed_meeting_registrations r JOIN users u ON u.id = r.candidate_user_id
         WHERE r.speed_meeting_id = $1 AND r.status = 'CONFIRMED' AND r.attendance = 'CHECKED_IN'

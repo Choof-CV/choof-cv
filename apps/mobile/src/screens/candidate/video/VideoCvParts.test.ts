@@ -27,9 +27,15 @@ function editor(fail = false, city = false) {
     useState(initial: unknown) {
       const index = cursor++;
       if (!(index in slots)) slots[index] = initial;
-      return [slots[index], (value: unknown) => {
-        if (!Object.is(slots[index], value)) { slots[index] = value; dirty = true; }
-      }];
+      return [
+        slots[index],
+        (value: unknown) => {
+          if (!Object.is(slots[index], value)) {
+            slots[index] = value;
+            dirty = true;
+          }
+        },
+      ];
     },
     useCallback(fn: unknown, deps: unknown[]) {
       const index = cursor++;
@@ -38,43 +44,62 @@ function editor(fail = false, city = false) {
     },
     useEffect(fn: () => (() => void) | undefined, deps: unknown[]) {
       const index = cursor++;
-      if (changed(index, deps)) effects.push(() => {
-        cleanups[index]?.();
-        cleanups[index] = fn() ?? (() => {});
-      });
+      if (changed(index, deps))
+        effects.push(() => {
+          cleanups[index]?.();
+          cleanups[index] = fn() ?? (() => {});
+        });
     },
   };
   const search = async () => {
     calls += 1;
-    return fail ? { ok: false, error: { kind: "network" } } : {
-      ok: true, data: { items: [{ id: "occupation-1", labelFr: "Metier" }] },
-    };
+    return fail
+      ? { ok: false, error: { kind: "network" } }
+      : {
+          ok: true,
+          data: { items: [{ id: "occupation-1", labelFr: "Metier" }] },
+        };
   };
   const module = { exports: {} as Record<string, (props: unknown) => Element> };
   const require = (name: string): unknown => {
     if (name === "react") return react;
-    if (name === "react/jsx-runtime") return {
-      jsx: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
-      jsxs: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
-    };
+    if (name === "react/jsx-runtime")
+      return {
+        jsx: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
+        jsxs: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
+      };
     if (name === "react-i18next") return { useTranslation: () => ({ t: (key: string) => key }) };
     if (name === "react-native") return { View: "View", StyleSheet: { create: (s: unknown) => s } };
     if (name.includes("components/index")) return new Proxy({}, { get: (_target, key) => key });
-    if (name.includes("referentials/index")) return {
-      referentialsApi: { occupations: search, skills: search, cities: search },
-      referentialLabel: () => "Metier",
-    };
+    if (name.includes("referentials/index"))
+      return {
+        referentialsApi: { occupations: search, skills: search, cities: search },
+        referentialLabel: () => "Metier",
+      };
     if (name.includes("theme/tokens")) return { colors: {}, radius: {}, spacing: {} };
     if (name.includes("SectionParts")) return { Tag: "Tag" };
     if (name.includes("videoCv/index")) return { VIDEO_GUIDE_STEPS: [] };
     if (name === "expo" || name === "expo-video") return {};
     throw new Error(`Unexpected dependency: ${name}`);
   };
-  const source = readFileSync(new URL(city ? "../ProfileFields.tsx" : "./VideoCvParts.tsx", import.meta.url), "utf8");
-  const output = ts.transpileModule(source, { compilerOptions: {
-    module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
-  } }).outputText;
-  runInNewContext(output, { module, exports: module.exports, require, setTimeout, clearTimeout, Set });
+  const source = readFileSync(
+    new URL(city ? "../ProfileFields.tsx" : "./VideoCvParts.tsx", import.meta.url),
+    "utf8",
+  );
+  const output = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  }).outputText;
+  runInNewContext(output, {
+    module,
+    exports: module.exports,
+    require,
+    setTimeout,
+    clearTimeout,
+    Set,
+  });
   const render = () => {
     let remaining = 20;
     while (dirty) {
@@ -84,8 +109,13 @@ function editor(fail = false, city = false) {
       const component = module.exports[city ? "CityPicker" : "VideoMetadataEditor"];
       assert.ok(component);
       tree = component({
-        token: "session", language: "fr", videoCv: { title: null, occupation: null, skills: [] },
-        busy: false, onSave: () => {}, value: null, onChange: () => {},
+        token: "session",
+        language: "fr",
+        videoCv: { title: null, occupation: null, skills: [] },
+        busy: false,
+        onSave: () => {},
+        value: null,
+        onChange: () => {},
       });
       const pending = effects;
       effects = [];
@@ -101,12 +131,18 @@ function editor(fail = false, city = false) {
   };
   return {
     query(value = "de") {
-      const input = nodes(render()).find((node) => node.props["label"] === (city ? "profile.fields.citySearch" : "videoCv.fields.occupationSearch"));
+      const input = nodes(render()).find(
+        (node) =>
+          node.props["label"] ===
+          (city ? "profile.fields.citySearch" : "videoCv.fields.occupationSearch"),
+      );
       assert.ok(input);
       (input.props["onChangeText"] as (q: string) => void)(value);
       render();
     },
-    render, nodes, calls: () => calls,
+    render,
+    nodes,
+    calls: () => calls,
     dispose: () => cleanups.forEach((cleanup) => cleanup()),
   };
 }
@@ -122,7 +158,9 @@ it("video metadata search settles once and keeps results across state renders", 
     assert.equal(view.calls(), 1);
     assert.ok(nodes.some((node) => node.props["label"] === "Metier"));
     assert.ok(!nodes.some((node) => node.props["label"] === "sections.skills.searching"));
-  } finally { view.dispose(); }
+  } finally {
+    view.dispose();
+  }
 });
 
 it("failed metadata search shows an error instead of empty results or a permanent spinner", async () => {
@@ -134,19 +172,27 @@ it("failed metadata search shows an error instead of empty results or a permanen
     assert.ok(nodes.some((node) => node.props["children"] === "videoCv.errors.searchFailed"));
     assert.ok(!nodes.some((node) => node.props["label"] === "sections.skills.searching"));
     assert.ok(!nodes.some((node) => node.props["children"] === "videoCv.fields.noResults"));
-  } finally { view.dispose(); }
+  } finally {
+    view.dispose();
+  }
 });
 
 it("clearing a city query while debounce is pending stops loading and cancels the request", async () => {
   const view = editor(false, true);
   try {
     view.query();
-    assert.ok(view.nodes(view.render()).some((node) => node.props["label"] === "profile.citySearching"));
+    assert.ok(
+      view.nodes(view.render()).some((node) => node.props["label"] === "profile.citySearching"),
+    );
     view.query("");
     await delay(350);
     assert.equal(view.calls(), 0);
-    assert.ok(!view.nodes(view.render()).some((node) => node.props["label"] === "profile.citySearching"));
-  } finally { view.dispose(); }
+    assert.ok(
+      !view.nodes(view.render()).some((node) => node.props["label"] === "profile.citySearching"),
+    );
+  } finally {
+    view.dispose();
+  }
 });
 
 it("city lookup failure is an error, not an empty city result", async () => {
@@ -157,5 +203,7 @@ it("city lookup failure is an error, not an empty city result", async () => {
     const nodes = view.nodes(view.render());
     assert.ok(nodes.some((node) => node.props["children"] === "searchPreferences.searchFailed"));
     assert.ok(!nodes.some((node) => node.props["children"] === "profile.cityNoResults"));
-  } finally { view.dispose(); }
+  } finally {
+    view.dispose();
+  }
 });
