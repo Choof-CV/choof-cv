@@ -114,3 +114,47 @@ export function installGlobalErrorHandler(
 export const consoleSink: ErrorSink = (report) => {
   console.error(`[choofcv:error] ${JSON.stringify(report)}`);
 };
+
+/**
+ * Destination de l'API (`POST /v1/telemetry/errors`, CDC §14 « Technique : erreurs, crashs ») : signalement déjà
+ * masqué, contexte réduit aux valeurs simples, pile tronquée. Échec d'envoi ignoré, jamais re-signalé.
+ */
+export function apiSink(
+  endpoint: string | null,
+  headers: Record<string, string>,
+  send: typeof fetch = fetch,
+): ErrorSink {
+  return (report) => {
+    if (endpoint === null) return;
+    const context: Record<string, string | number | boolean | null> = {};
+    for (const [key, value] of Object.entries(report.context).slice(0, 19)) {
+      if (value === null || ["string", "number", "boolean"].includes(typeof value)) {
+        context[key.slice(0, 64)] =
+          typeof value === "string" ? value.slice(0, 500) : (value as number | boolean | null);
+      }
+    }
+    if (report.stack !== undefined) context["stack"] = report.stack.slice(0, 500);
+    void send(endpoint, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        name: report.name.slice(0, 200) || "Error",
+        message: report.message.slice(0, 2000),
+        context,
+      }),
+    }).catch(() => undefined);
+  };
+}
+
+/** Plusieurs destinations : chacune protégée des échecs des autres. */
+export function combineSinks(...sinks: ErrorSink[]): ErrorSink {
+  return (report) => {
+    for (const sink of sinks) {
+      try {
+        sink(report);
+      } catch {
+        // Une destination en échec ne gêne pas les autres.
+      }
+    }
+  };
+}

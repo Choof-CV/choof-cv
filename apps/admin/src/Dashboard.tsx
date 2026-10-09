@@ -110,6 +110,10 @@ export function Dashboard() {
                   "Favoris d’offres": stats.engagement.jobFavorites,
                   "Favoris de profils": stats.engagement.candidateFavorites,
                   "Vues vidéo agrégées · 30 jours": stats.engagement.videoViewsLast30Days,
+                  "Recherches avec filtre · 30 jours": stats.engagement.searchesLast30Days,
+                  "Comptes actifs · 7 jours": stats.engagement.activeUsersLast7Days,
+                  "Comptes revenus d’une semaine à l’autre":
+                    stats.engagement.returningUsersLast7Days,
                 }}
               />
             </Section>
@@ -126,12 +130,25 @@ export function Dashboard() {
                 }}
               />
             </Section>
+            <Section title="Technique">
+              <Details
+                value={{
+                  "Erreurs de l’API · 7 jours": stats.technical.apiErrorsLast7Days,
+                  "Erreurs de l’application · 7 jours": stats.technical.mobileErrorsLast7Days,
+                  "Vidéos en échec de traitement": stats.technical.videoProcessingFailures,
+                  "Taux d’échec vidéo":
+                    stats.technical.videoFailureRate === null
+                      ? "—"
+                      : `${(stats.technical.videoFailureRate * 100).toFixed(1)} %`,
+                }}
+              />
+            </Section>
           </div>
           <Section title="Indicateurs non disponibles">
             <p>
-              Les taux de conversion détaillés, utilisateurs actifs hebdomadaires, erreurs, crashes,
-              disponibilité et latence opérationnelle ne sont pas exposés par cette API. Aucun
-              chiffre n’est estimé.
+              L’origine et le coût par inscription (aucune campagne d’acquisition suivie), la
+              disponibilité du service et la latence opérationnelle (pas de supervision hébergée) ne
+              sont pas mesurés. Aucun chiffre n’est estimé.
             </p>
           </Section>
         </>

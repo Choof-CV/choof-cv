@@ -34,6 +34,7 @@ const SEARCH_PREFERENCES = "20261013090000000_candidate_search_preferences";
 const CAMPAIGNS = "20261015090000000_professional_campaigns";
 const LOCAL_MVP = "20261014090000000_local_mvp_acceptance";
 const CAMPAIGN_MEDIA = "20261016090000000_campaign_media";
+const ANALYTICS = "20261017090000000_analytics_events";
 /** Toutes les migrations, dans l'ordre d'application. */
 const ALL = [
   LOT08,
@@ -59,6 +60,7 @@ const ALL = [
   LOCAL_MVP,
   CAMPAIGNS,
   CAMPAIGN_MEDIA,
+  ANALYTICS,
 ];
 const AUTH_TABLES = ["sessions", "user_consents", "users", "verification_codes"];
 const PROFILE_TABLES = [
@@ -101,6 +103,9 @@ const JOB_TABLES = [
   "speed_meetings",
   // Lot 10 : demandes sur les données, profils ignorés et vues, paramètres, journal, contenus.
   "admin_audit_log",
+  // Mesure : événements analytiques, clé de pseudonymisation, erreurs techniques.
+  "analytics_events",
+  "analytics_settings",
   "app_settings",
   "banners",
   "content_page_versions",
@@ -108,6 +113,7 @@ const JOB_TABLES = [
   "data_requests",
   "recruiter_candidate_dismissals",
   "recruiter_video_views",
+  "technical_errors",
 ];
 // Lot 3.J : messagerie, blocage, signalement, notifications, appareils push, limites anti-spam.
 const MESSAGING_TABLES = [
@@ -247,6 +253,7 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
 
   it("rollback complet : down supprime tables, déclencheurs, index et fonctions du LOT 08", async () => {
     expect(await run("down")).toEqual([
+      ANALYTICS,
       CAMPAIGN_MEDIA,
       CAMPAIGNS,
       LOCAL_MVP,
@@ -342,12 +349,12 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
     it("down annule la dernière migration, up la réapplique, un second up ne fait rien", async () => {
       const down = cli("down");
       expect(down.status, down.stderr).toBe(0);
-      expect(down.stdout).toContain(`Annulées : ${CAMPAIGN_MEDIA}`);
+      expect(down.stdout).toContain(`Annulées : ${ANALYTICS}`);
       expect(await appliedMigrations()).toEqual(ALL.slice(0, -1));
 
       const up = cli("up");
       expect(up.status, up.stderr).toBe(0);
-      expect(up.stdout).toContain(`Appliquées : ${CAMPAIGN_MEDIA}`);
+      expect(up.stdout).toContain(`Appliquées : ${ANALYTICS}`);
       expect(await appliedMigrations()).toEqual(ALL);
 
       const again = cli("up");

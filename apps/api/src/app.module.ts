@@ -2,6 +2,7 @@ import { CampaignsModule } from "./campaigns/campaigns.module.js";
 import { type DynamicModule, Module } from "@nestjs/common";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { AnalyticsInterceptor } from "./analytics/analytics.interceptor.js";
+import { AnalyticsModule } from "./analytics/analytics.module.js";
 import type { DestinationStream } from "pino";
 import { AccountModule } from "./account/account.module.js";
 import { AdminModule } from "./admin/admin.module.js";
@@ -45,6 +46,7 @@ export class AppModule {
         }),
         HealthModule,
         DatabaseModule,
+        AnalyticsModule,
         AuthModule,
         ReferentialsModule,
         CandidateProfileModule,

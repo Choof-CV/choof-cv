@@ -5,6 +5,8 @@ import { after, before, describe, it } from "node:test";
 import { createApiClient } from "../api/client.ts";
 import { REDACTED, redact, redactText } from "./redaction.ts";
 import {
+  apiSink,
+  combineSinks,
   type ApiFailure,
   createErrorReporter,
   type ErrorReport,
@@ -209,4 +211,73 @@ it("redacts quoted JSON credentials and error names", () => {
   error.name = "Bearer short-token";
   reporter.captureException(error);
   assert.equal(reports[0]?.name, `Bearer ${REDACTED}`);
+});
+
+describe("destination API des signalements (§14 « Technique »)", () => {
+  it("envoie un signalement réduit : valeurs simples, pile tronquée, en-têtes de l'application", async () => {
+    const sent: { url: string; init: RequestInit | undefined }[] = [];
+    const sink = apiSink(
+      "http://127.0.0.1:1/v1/telemetry/errors",
+      { "x-choofcv-platform": "ios" },
+      (url, init) => {
+        sent.push({ url: String(url), init });
+        return Promise.resolve(new Response(null, { status: 202 }));
+      },
+    );
+    sink({
+      name: "TypeError",
+      message: "x".repeat(3000),
+      stack: "s".repeat(900),
+      context: { screen: "VideoCv", nested: { a: 1 }, count: 2 },
+      occurredAt: "2026-10-09T00:00:00.000Z",
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(sent.length, 1);
+    assert.equal(new Headers(sent[0]?.init?.headers).get("x-choofcv-platform"), "ios");
+    const body = JSON.parse(String(sent[0]?.init?.body)) as {
+      name: string;
+      message: string;
+      context: Record<string, unknown>;
+    };
+    assert.equal(body.name, "TypeError");
+    assert.equal(body.message.length, 2000);
+    assert.deepEqual(Object.keys(body.context).sort(), ["count", "screen", "stack"]);
+    assert.equal(String(body.context["stack"]).length, 500);
+  });
+
+  it("sans adresse d'API : rien n'est envoyé ; un envoi en échec ne casse rien", async () => {
+    let calls = 0;
+    const failing: typeof fetch = () => {
+      calls += 1;
+      return Promise.reject(new Error("réseau"));
+    };
+    const report = { name: "E", message: "m", stack: undefined, context: {}, occurredAt: "x" };
+    apiSink(null, {}, failing)(report);
+    assert.equal(calls, 0);
+    assert.doesNotThrow(() =>
+      combineSinks(
+        () => {
+          throw new Error("console");
+        },
+        apiSink("http://x/t", {}, failing),
+      )(report),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(calls, 1);
+  });
+
+  it("le client API ajoute les en-têtes de l'application à chaque appel", async () => {
+    let seen: Headers | undefined;
+    const client = createApiClient({
+      baseUrl: "http://127.0.0.1:1",
+      headers: { "x-choofcv-app-version": "1.0.0" },
+      fetch: (_url, init) => {
+        seen = new Headers(init?.headers);
+        return Promise.resolve(new Response("{}", { status: 200 }));
+      },
+    });
+    await client.get("/v1/x");
+    assert.equal(seen?.get("x-choofcv-app-version"), "1.0.0");
+    assert.equal(seen?.get("Accept"), "application/json");
+  });
 });

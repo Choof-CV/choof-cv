@@ -1,5 +1,6 @@
 import { Inject, Injectable, HttpStatus } from "@nestjs/common";
 import type pg from "pg";
+import { AnalyticsStore } from "../analytics/analytics.store.js";
 import { DATABASE_POOL } from "../database/database.module.js";
 import { MEDIA_STORAGE, type MediaStorage } from "../media/media-storage.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
@@ -16,6 +17,7 @@ export class AccountErasureService {
   constructor(
     @Inject(DATABASE_POOL) private readonly pool: pg.Pool,
     @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage | null,
+    @Inject(AnalyticsStore) private readonly analytics: AnalyticsStore,
   ) {}
 
   async erase(
@@ -104,6 +106,10 @@ export class AccountErasureService {
           userId,
         ]);
         await db.query("DELETE FROM candidate_profiles WHERE user_id=$1", [userId]);
+        // Événements analytiques du compte : retrouvés par son pseudonyme, supprimés avec lui.
+        await db.query("DELETE FROM analytics_events WHERE actor_hash=$1", [
+          await this.analytics.pseudonym(userId),
+        ]);
         await db.query("UPDATE data_requests SET note=NULL WHERE user_id=$1", [userId]);
         await db.query("DELETE FROM users WHERE id=$1", [userId]);
         await db.query("UPDATE data_requests SET note=NULL WHERE user_id IS NULL AND id=$1", [

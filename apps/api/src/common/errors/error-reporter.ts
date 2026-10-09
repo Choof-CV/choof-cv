@@ -71,12 +71,33 @@ export function setErrorReporter(reporter: ErrorReporter): ErrorReporter {
   return previous;
 }
 
+const listeners = new Set<(report: ErrorReport) => void>();
+
+/**
+ * Destination supplémentaire des signalements (déjà masqués), en plus du fournisseur : par exemple le
+ * comptage des erreurs techniques en base (§14). Renvoie la fonction qui la retire.
+ */
+export function onErrorReport(listener: (report: ErrorReport) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 /** Signale une erreur inattendue ; ne lève jamais (un signalement en échec ne doit rien casser). */
 export function reportError(error: unknown, context: ErrorContext): void {
+  let report: ErrorReport;
   try {
-    current.report(buildReport(error, context));
+    report = buildReport(error, context);
+    current.report(report);
   } catch {
     // Signalement impossible : l'erreur d'origine reste traitée par l'appelant.
+    return;
+  }
+  for (const listener of listeners) {
+    try {
+      listener(report);
+    } catch {
+      // Une destination en échec ne gêne ni les autres ni l'appelant.
+    }
   }
 }
 

@@ -119,6 +119,9 @@ const stats = {
     jobFavorites: 1,
     candidateFavorites: 1,
     videoViewsLast30Days: 1,
+    searchesLast30Days: 2,
+    activeUsersLast7Days: 3,
+    returningUsersLast7Days: 1,
   },
   moderation: {
     reports: { OPEN: 1 },
@@ -128,6 +131,12 @@ const stats = {
     deletionRequestsPending: 0,
     offersRemoved: 0,
     speedMeetingsRemoved: 0,
+  },
+  technical: {
+    apiErrorsLast7Days: 0,
+    mobileErrorsLast7Days: 0,
+    videoProcessingFailures: 0,
+    videoFailureRate: null,
   },
 };
 const settings = {

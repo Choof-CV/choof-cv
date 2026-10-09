@@ -11,6 +11,8 @@ export interface ApiClientOptions {
   fetch?: typeof fetch;
   createRequestId?: () => string;
   now?: () => number;
+  /** En-têtes ajoutés à chaque appel (plateforme et version de l'application, sans donnée personnelle). */
+  headers?: Record<string, string>;
   /**
    * Appelé pour chaque appel en échec (signalement des erreurs, `services/errorReporting`) : méthode, chemin,
    * erreur, identifiant de corrélation, durée ; jamais le corps, les en-têtes ni le jeton.
@@ -86,6 +88,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
 
     const headers: Record<string, string> = {
+      ...options.headers,
       Accept: "application/json",
       [REQUEST_ID_HEADER]: requestId,
     };

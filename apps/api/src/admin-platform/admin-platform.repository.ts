@@ -207,7 +207,14 @@ export class AdminPlatformRepository {
           'messagesLast30Days', ${count("messages WHERE kind <> 'SYSTEM' AND created_at > now() - interval '30 days'")},
           'jobFavorites', ${count("candidate_job_favorites")},
           'candidateFavorites', ${count("recruiter_candidate_favorites")},
-          'videoViewsLast30Days', (SELECT COALESCE(sum(views), 0)::int FROM recruiter_video_views WHERE last_viewed_at > now() - interval '30 days')),
+          'videoViewsLast30Days', (SELECT COALESCE(sum(views), 0)::int FROM recruiter_video_views WHERE last_viewed_at > now() - interval '30 days'),
+          'searchesLast30Days', ${count("analytics_events WHERE action IN ('job_search', 'candidate_search') AND outcome = 'success' AND occurred_at > now() - interval '30 days'")},
+          'activeUsersLast7Days', (SELECT count(DISTINCT actor_hash)::int FROM analytics_events
+            WHERE actor_hash IS NOT NULL AND occurred_at > now() - interval '7 days'),
+          'returningUsersLast7Days', (SELECT count(DISTINCT e.actor_hash)::int FROM analytics_events e
+            WHERE e.actor_hash IS NOT NULL AND e.occurred_at > now() - interval '7 days'
+              AND EXISTS (SELECT 1 FROM analytics_events p WHERE p.actor_hash = e.actor_hash
+                AND p.occurred_at > now() - interval '14 days' AND p.occurred_at <= now() - interval '7 days'))),
         'moderation', json_build_object(
           'reports', ${grouped("reports", "status")},
           'averageHandlingHours', (SELECT round((avg(extract(epoch FROM (updated_at - created_at))) / 3600)::numeric, 2)::float
@@ -216,7 +223,14 @@ export class AdminPlatformRepository {
           'accountsSuspended', ${count("users WHERE status = 'SUSPENDED'")},
           'deletionRequestsPending', ${count("data_requests WHERE kind = 'DELETION' AND status = 'PENDING'")},
           'offersRemoved', ${count("job_offers WHERE removed_at IS NOT NULL")},
-          'speedMeetingsRemoved', ${count("speed_meetings WHERE status = 'REMOVED'")})
+          'speedMeetingsRemoved', ${count("speed_meetings WHERE status = 'REMOVED'")}),
+        'technical', json_build_object(
+          'apiErrorsLast7Days', ${count("technical_errors WHERE source = 'api' AND occurred_at > now() - interval '7 days'")},
+          'mobileErrorsLast7Days', ${count("technical_errors WHERE source = 'mobile' AND occurred_at > now() - interval '7 days'")},
+          'videoProcessingFailures', ${count("video_cvs WHERE refusal_reason = 'PROCESSING_FAILED'")},
+          'videoFailureRate', (SELECT CASE WHEN count(*) = 0 THEN NULL
+              ELSE round(count(*) FILTER (WHERE refusal_reason = 'PROCESSING_FAILED')::numeric / count(*), 4)::float END
+            FROM video_cvs WHERE status <> 'PROCESSING'))
       ) AS data`,
     );
     const data = rows[0]?.data;

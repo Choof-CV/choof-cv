@@ -2,6 +2,7 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import {
   Inject,
   Injectable,
+  Optional,
   type CallHandler,
   type ExecutionContext,
   type NestInterceptor,
@@ -9,10 +10,17 @@ import {
 import { PinoLogger } from "nestjs-pino";
 import { tap } from "rxjs";
 import type { AuthenticatedRequest } from "../auth/session.guard.js";
+import { AnalyticsStore, clientInfo } from "./analytics.store.js";
 
 /** Observed successful API operations, not distinct users, first actions or business KPI formulas. */
 export const ANALYTICS_OPERATIONS: Readonly<Record<string, string>> = {
   "AuthController.verify": "registration_verified",
+  "AuthController.login": "login",
+  // Recherches (§14 « Engagement : … recherches ») : comptées seulement avec un mot-clé ou un filtre.
+  "CandidateJobsController.search": "job_search",
+  "RecruiterDiscoveryController.search": "candidate_search",
+  "CandidateFavoritesController.add": "favorite_added",
+  "RecruiterDiscoveryController.addFavorite": "favorite_added",
   "CandidateProfileController.save": "profile_saved",
   "CandidateVideoController.create": "video_upload",
   "CandidateVideoController.replaceMedia": "video_upload",
@@ -69,19 +77,34 @@ export function operationEvent(
     context: { operation },
   };
 }
+/** Opérations de liste comptées comme recherche seulement si un mot-clé ou un filtre est donné. */
+const SEARCHES = new Set(["CandidateJobsController.search", "RecruiterDiscoveryController.search"]);
+const PAGING = new Set(["cursor", "limit"]);
+export function isFilteredSearch(query: Record<string, unknown> | undefined): boolean {
+  return Object.entries(query ?? {}).some(
+    ([key, value]) => !PAGING.has(key) && value !== undefined && value !== "",
+  );
+}
+
 @Injectable()
 export class AnalyticsInterceptor implements NestInterceptor {
   private readonly key = randomBytes(32);
-  constructor(@Inject(PinoLogger) private readonly logger: PinoLogger) {}
+  constructor(
+    @Inject(PinoLogger) private readonly logger: PinoLogger,
+    @Optional() @Inject(AnalyticsStore) private readonly store?: AnalyticsStore,
+  ) {}
   intercept(context: ExecutionContext, next: CallHandler) {
     let operation = `${context.getClass().name}.${context.getHandler().name}`;
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (operation === "CandidateSpeedMeetingsController.act")
       operation += `:${request.params["action"]}`;
+    if (SEARCHES.has(operation) && !isFilteredSearch(request.query as Record<string, unknown>)) {
+      return next.handle();
+    }
     const emit = (outcome: "success" | "failure", response?: unknown) => {
       let userId = request.auth?.user.id;
       if (
-        operation === "AuthController.verify" &&
+        (operation === "AuthController.verify" || operation === "AuthController.login") &&
         typeof response === "object" &&
         response !== null &&
         "user" in response
@@ -97,6 +120,19 @@ export class AnalyticsInterceptor implements NestInterceptor {
       }
       const event = operationEvent(operation, outcome, userId, this.key);
       if (event) {
+        // Base de l'API (pseudonyme stable, §13) ; écriture sans attente, jamais bloquante.
+        try {
+          this.store?.record({
+            action: event.action,
+            version: event.version,
+            outcome,
+            operation,
+            userId,
+            client: clientInfo(request.headers),
+          });
+        } catch {
+          /* Telemetry must never alter a business result. */
+        }
         try {
           this.logger.info({ analytics: event }, "product_operation");
         } catch {

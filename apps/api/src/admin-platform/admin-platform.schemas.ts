@@ -347,6 +347,11 @@ export const statsSchema = z.object({
     jobFavorites: z.int(),
     candidateFavorites: z.int(),
     videoViewsLast30Days: z.int(),
+    /** Recherches avec mot-clé ou filtre (événements analytiques, Lot V1). */
+    searchesLast30Days: z.int(),
+    /** Comptes (pseudonymes) actifs sur 7 jours, et ceux déjà actifs la semaine précédente. */
+    activeUsersLast7Days: z.int(),
+    returningUsersLast7Days: z.int(),
   }),
   moderation: z.object({
     reports: counts,
@@ -356,6 +361,13 @@ export const statsSchema = z.object({
     deletionRequestsPending: z.int(),
     offersRemoved: z.int(),
     speedMeetingsRemoved: z.int(),
+  }),
+  /** §14 « Technique » : erreurs de l'API et de l'application, échecs du traitement vidéo. */
+  technical: z.object({
+    apiErrorsLast7Days: z.int(),
+    mobileErrorsLast7Days: z.int(),
+    videoProcessingFailures: z.int(),
+    videoFailureRate: z.number().nullable(),
   }),
 });
 export type StatsView = z.infer<typeof statsSchema>;
