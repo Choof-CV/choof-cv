@@ -3,7 +3,12 @@ import { createTransport } from "nodemailer";
 import { reportError } from "../common/errors/error-reporter.js";
 import { ErrorCode } from "../common/errors/problem-details.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
-import { APP_CONFIG, type ApiConfig, type SmtpConfig } from "../config/app-config.js";
+import {
+  APP_CONFIG,
+  type ApiConfig,
+  type SmtpConfig,
+  type TwilioConfig,
+} from "../config/app-config.js";
 import { AUTH_LIMITS } from "./auth.constants.js";
 
 export type VerificationChannel = "EMAIL" | "SMS";
@@ -133,6 +138,86 @@ export class SmtpVerificationSender implements VerificationSender {
   }
 }
 
+/**
+ * Texte du SMS : court, sans lien, caractères de l'alphabet SMS standard (GSM 03.38) pour tenir en un seul
+ * message de 160 caractères. Français ; arabe : O-015.
+ */
+export function verificationSms(message: VerificationMessage): string {
+  const minutes = Math.round(AUTH_LIMITS.codeTtlSeconds / 60);
+  const what =
+    message.purpose === "PASSWORD_RESET"
+      ? "code de réinitialisation du mot de passe"
+      : "code de vérification";
+  return `Choof CV : votre ${what} est ${message.code}. Il expire dans ${String(minutes)} minutes. Ne le partagez avec personne.`;
+}
+
+/**
+ * Codes par SMS via l'API REST de Twilio (D-060 ; O-005) : aucune bibliothèque ajoutée, appel HTTPS direct,
+ * authentification par compte et jeton (fichier hors dépôt). Échec : 503 VERIFICATION_DELIVERY_UNAVAILABLE,
+ * erreur signalée avec le code d'erreur Twilio seulement (jamais le numéro, le code ni le jeton).
+ */
+export class TwilioSmsVerificationSender implements VerificationSender {
+  private readonly logger = new Logger("VerificationSms");
+
+  constructor(
+    private readonly config: TwilioConfig,
+    private readonly request: typeof fetch = fetch,
+    private readonly apiBase = "https://api.twilio.com",
+  ) {}
+
+  ensureAvailable(channel: VerificationChannel): void {
+    if (channel !== "SMS") throw unavailable();
+  }
+
+  async send(message: VerificationMessage): Promise<void> {
+    this.ensureAvailable(message.channel);
+    const body = new URLSearchParams({ To: message.to, Body: verificationSms(message) });
+    if (this.config.from !== undefined) body.set("From", this.config.from);
+    if (this.config.messagingServiceSid !== undefined) {
+      body.set("MessagingServiceSid", this.config.messagingServiceSid);
+    }
+    const credentials = Buffer.from(`${this.config.accountSid}:${this.config.authToken}`).toString(
+      "base64",
+    );
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
+    let response: Response;
+    try {
+      response = await this.request(
+        `${this.apiBase}/2010-04-01/Accounts/${encodeURIComponent(this.config.accountSid)}/Messages.json`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Basic ${credentials}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+            Accept: "application/json",
+          },
+          body,
+          signal: controller.signal,
+        },
+      );
+    } catch (error) {
+      reportError(error, { source: "sms", channel: "SMS", step: "request" });
+      throw unavailable();
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!response.ok) {
+      // Code d'erreur Twilio (ex. 21608 : numéro non vérifié sur un compte d'essai) : aucune donnée personnelle.
+      const problem = (await response.json().catch(() => ({}))) as { code?: unknown };
+      const code = typeof problem.code === "number" ? problem.code : null;
+      reportError(new Error(`Twilio ${String(response.status)}`), {
+        source: "sms",
+        channel: "SMS",
+        status: response.status,
+        providerCode: code,
+      });
+      throw unavailable();
+    }
+    this.logger.log(`code envoyé par SMS à ${message.maskedTo}`);
+  }
+}
+
 /** Un fournisseur par canal : e-mail et SMS peuvent dépendre de services différents (O-005, O-006). */
 export class ChannelVerificationSender implements VerificationSender {
   constructor(
@@ -149,10 +234,15 @@ export class ChannelVerificationSender implements VerificationSender {
   }
 }
 
-/** Choix au démarrage : SMTP pour l'e-mail s'il est configuré ; sinon, et pour le SMS, le pilote journal. */
+/**
+ * Choix au démarrage, par canal : SMTP pour l'e-mail et Twilio pour le SMS s'ils sont configurés ; sinon le
+ * pilote journal (développement ; refusé en production).
+ */
 export function verificationSenderFor(config: ApiConfig): VerificationSender {
   const journal = new JournalVerificationSender(config);
-  return config.smtp === undefined
-    ? journal
-    : new ChannelVerificationSender(new SmtpVerificationSender(config.smtp), journal);
+  if (config.smtp === undefined && config.twilio === undefined) return journal;
+  return new ChannelVerificationSender(
+    config.smtp === undefined ? journal : new SmtpVerificationSender(config.smtp),
+    config.twilio === undefined ? journal : new TwilioSmsVerificationSender(config.twilio),
+  );
 }

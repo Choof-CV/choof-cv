@@ -40,6 +40,22 @@ const apiSchema = commonSchema.extend({
   SMTP_USER: z.string().min(1).optional(),
   SMTP_PASSWORD_FILE: z.string().min(1).optional(),
   SMTP_FROM: z.string().min(1).optional(),
+  // Envoi des codes par SMS (Twilio, D-060 ; O-005). Facultatif : sans TWILIO_ACCOUNT_SID, pilote journal en
+  // développement et inscription par téléphone indisponible (503) en production. Jeton lu depuis un fichier.
+  TWILIO_ACCOUNT_SID: z
+    .string()
+    .regex(/^AC[0-9a-f]{32}$/)
+    .optional(),
+  TWILIO_AUTH_TOKEN_FILE: z.string().min(1).optional(),
+  // Expéditeur : numéro Twilio au format E.164, ou service de messagerie (MG…), l'un ou l'autre.
+  TWILIO_FROM: z
+    .string()
+    .regex(/^\+[1-9]\d{6,14}$|^[A-Za-z0-9 ]{1,11}$/)
+    .optional(),
+  TWILIO_MESSAGING_SERVICE_SID: z
+    .string()
+    .regex(/^MG[0-9a-f]{32}$/)
+    .optional(),
 });
 
 export interface DatabaseConfig {
@@ -60,6 +76,14 @@ export interface SmtpConfig {
   from: string;
 }
 
+export interface TwilioConfig {
+  accountSid: string;
+  authToken: string;
+  /** Numéro Twilio (E.164) ou identifiant d'expéditeur alphanumérique ; sinon `messagingServiceSid`. */
+  from?: string;
+  messagingServiceSid?: string;
+}
+
 export interface WorkerConfig {
   nodeEnv: "development" | "test" | "production";
   logLevel: LogLevel;
@@ -75,6 +99,8 @@ export interface ApiConfig extends WorkerConfig {
   videoFfmpegPath?: string;
   /** Envoi des e-mails ; absent : pilote journal (développement) ou envoi indisponible (production). */
   smtp?: SmtpConfig;
+  /** Envoi des SMS ; absent : pilote journal (développement) ou envoi indisponible (production). */
+  twilio?: TwilioConfig;
   /** False on HTTP replicas when a dedicated worker owns background processing. */
   backgroundJobsEnabled?: boolean;
 }
@@ -119,6 +145,7 @@ export function loadApiConfig(
   }
   const media = loadMediaConfig(values, readSecret);
   const smtp = loadSmtpConfig(values, readSecret);
+  const twilio = loadTwilioConfig(values, readSecret);
   return {
     nodeEnv: values.NODE_ENV,
     logLevel: values.LOG_LEVEL,
@@ -144,6 +171,7 @@ export function loadApiConfig(
     },
     ...(media === undefined ? {} : { media }),
     ...(smtp === undefined ? {} : { smtp }),
+    ...(twilio === undefined ? {} : { twilio }),
   };
 }
 
@@ -159,6 +187,35 @@ function readSecretFile(readSecret: (path: string) => string, name: string, path
     throw new ConfigError(`${name} is empty (see .env.example)`);
   }
   return value;
+}
+
+/** Twilio : tout ou rien ; un expéditeur (numéro ou service de messagerie) exactement. */
+function loadTwilioConfig(
+  values: z.output<typeof apiSchema>,
+  readSecret: (path: string) => string,
+): TwilioConfig | undefined {
+  const accountSid = values.TWILIO_ACCOUNT_SID;
+  if (accountSid === undefined) {
+    return undefined;
+  }
+  if (values.TWILIO_AUTH_TOKEN_FILE === undefined) {
+    throw new ConfigError(
+      "TWILIO_AUTH_TOKEN_FILE is required with TWILIO_ACCOUNT_SID (see .env.example)",
+    );
+  }
+  if ((values.TWILIO_FROM === undefined) === (values.TWILIO_MESSAGING_SERVICE_SID === undefined)) {
+    throw new ConfigError(
+      "exactly one of TWILIO_FROM or TWILIO_MESSAGING_SERVICE_SID is required (see .env.example)",
+    );
+  }
+  return {
+    accountSid,
+    authToken: readSecretFile(readSecret, "TWILIO_AUTH_TOKEN_FILE", values.TWILIO_AUTH_TOKEN_FILE),
+    ...(values.TWILIO_FROM === undefined ? {} : { from: values.TWILIO_FROM }),
+    ...(values.TWILIO_MESSAGING_SERVICE_SID === undefined
+      ? {}
+      : { messagingServiceSid: values.TWILIO_MESSAGING_SERVICE_SID }),
+  };
 }
 
 /** SMTP : tout ou rien ; en production, jamais sans chiffrement. */
