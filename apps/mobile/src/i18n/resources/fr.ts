@@ -1,6 +1,43 @@
 // Catalogue français (langue par défaut). Toute chaîne visible de l'application passe par ce catalogue.
 export const fr = {
   campaigns: {
+    media: {
+      title: "Image et vidéo",
+      hint: "Facultatif : une image et une vidéo verticale (téléphone tenu debout).",
+      saveFirst: "Enregistrez d'abord l'annonce pour ajouter une image ou une vidéo.",
+      created: "Annonce enregistrée : vous pouvez ajouter une image ou une vidéo.",
+      image: "Image de l'annonce",
+      addImage: "Ajouter une image",
+      replaceImage: "Remplacer l'image",
+      removeImage: "Retirer l'image",
+      recordVideo: "Filmer une vidéo",
+      importVideo: "Importer une vidéo",
+      removeVideo: "Retirer la vidéo",
+      uploading: "Envoi en cours…",
+      videoStatus: {
+        PROCESSING: "Vidéo en cours de traitement : la publication sera possible ensuite.",
+        READY: "Vidéo prête.",
+        FAILED: "La vidéo n'a pas pu être traitée : retirez-la ou envoyez-en une autre.",
+      },
+      errors: {
+        tooLarge: "Fichier trop volumineux.",
+        unsupported:
+          "Format non pris en charge : JPEG, PNG ou WebP pour l'image, MP4 ou MOV pour la vidéo.",
+        orientation: "Filmez à la verticale (téléphone tenu debout).",
+        duration: "Vidéo trop longue.",
+        invalid: "Fichier invalide ou endommagé.",
+        draftOnly: "Les médias se modifient seulement sur une annonce en brouillon.",
+        processing: "Attendez la fin du traitement de la vidéo avant de publier.",
+        processingFailed:
+          "La vidéo n'a pas pu être traitée : remplacez-la ou retirez-la avant de publier.",
+        uploadInterrupted: "L'envoi a été interrompu : vérifiez votre connexion, puis réessayez.",
+        unavailable: "Envoi impossible pour le moment : réessayez plus tard.",
+        sessionExpired: "Votre session a expiré : reconnectez-vous.",
+        permissionDenied: "Accès refusé : autorisez-le dans les réglages du téléphone.",
+        pickerFailed: "Impossible d'ouvrir l'appareil photo ou la galerie : réessayez.",
+        unexpected: "Une erreur inattendue est survenue : réessayez.",
+      },
+    },
     edit: "Modifier l’annonce",
     title: "Annonces professionnelles",
     create: "Créer une annonce",

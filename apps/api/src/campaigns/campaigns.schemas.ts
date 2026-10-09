@@ -57,8 +57,21 @@ export const campaignViewSchema = z.object({
   status: z.enum(CAMPAIGN_STATUSES),
   endsAt: z.string(),
   createdAt: z.string(),
+  updatedAt: z.string(),
   criteria: campaignCriteriaSchema,
   action: z.object({ kind: z.enum(["COMPANY", "JOB", "SPEED_MEETING"]), id: z.uuid() }),
+  /** Médias facultatifs (§7.5) : lus par les routes `…/image`, `…/video`, `…/thumbnail`. */
+  media: z.object({
+    image: z.object({ mimeType: z.string(), width: z.int(), height: z.int() }).nullable(),
+    video: z
+      .object({
+        status: z.enum(["PROCESSING", "READY", "FAILED"]),
+        durationMs: z.int(),
+        width: z.int(),
+        height: z.int(),
+      })
+      .nullable(),
+  }),
 });
 export type CampaignView = z.infer<typeof campaignViewSchema>;
 export const campaignMetricsSchema = z.object({

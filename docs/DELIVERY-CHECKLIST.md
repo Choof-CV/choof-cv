@@ -31,7 +31,7 @@ Mise à jour ciblée du lot console : frontend responsive `apps/admin` implémen
 
 | # | Livrable | Statut | Bloqué par | Prochaine étape |
 |---|---|---|---|---|
-| L-1 | Applications Android et iOS prêtes à soumettre | RED | Comptes de publication ; D-015 ; builds EAS | Profils de build EAS, identifiants d'application, icônes |
+| L-1 | Applications Android et iOS prêtes à soumettre | YELLOW — configuration prête (09/10/2026) : identifiant `ma.choofcv.app`, version 1.0.0, profils EAS `preview` et `production` (`apps/mobile/eas.json`) ; aucun build réalisé | Compte Expo, comptes Apple et Google de Choof CV ; icône et écran de démarrage validés ; API de préproduction HTTPS | `eas init`, `eas build --profile preview`, puis `production` et soumission |
 | L-2 | Console d'administration | YELLOW — frontend responsive implémenté et testé localement | Staging, accès staff, maquettes/recette opérateur | Recette réelle selon ADMIN-CONSOLE-REPORT.md |
 | L-3 | Documentation installation, déploiement, sauvegarde, exploitation | YELLOW (installation locale seulement : `LOCAL-RUNBOOK.md`) | Hébergement (O-001) | Lot 13 |
 | L-4 | Plan de tests, résultats de recette, liste des anomalies | YELLOW (tests automatisés seulement) | Recette réelle | Plan de recette par parcours §15 |
@@ -59,7 +59,7 @@ recette sur appareil et maquettes validées restant à faire (§15) — voir SM-
 | G-12 | « Ignorer » et anti-répétition du fil | §7.2 | GREEN (API) — valeurs provisoires O-051 | `lot10.int.test.ts` | Valeurs : O-051 | Valider les valeurs |
 | G-13 | Arabe et affichage de droite à gauche | §6.1, §12.2 | RED | catalogue `ar.ts` vide | O-015 | voir SM-11 |
 | G-14 | Événements analytiques pseudonymisés, mesure | §12.1, §13, §14 | YELLOW — instrumentation locale partielle | événements d'opérations dans les logs JSON ; version/date/contexte fixe, HMAC par processus ; tests unitaires et HTTP | O-019, politique de collecte/conservation, pseudonymisation durable : validation externe ; KPI complets non implémentés | Collecteur et mesures validés ; voir LOCAL-CDC-GAPS-REPORT.md |
-| G-15 | Annonces professionnelles de l'entreprise | §7.5, §15 « Annonce sponsorisée » | RED | non développées | **A1** (MVP conditionnel) | Après A1 |
+| G-15 | Annonces professionnelles de l'entreprise | §7.5, §15 « Annonce sponsorisée » | YELLOW — implémentées et testées (07–09/10/2026) : texte, mention sponsorisée, bouton d'action, date de fin, ciblage professionnel, résultats ; **image et vidéo verticale** (09/10/2026 : contrôles 9:16, traitement, publication bloquée tant que la vidéo n'est pas prête) | `campaigns.int.test.ts` (16), `campaign-media.int.test.ts` (7), `campaigns.test.ts` mobile ; console admin (retrait) | **A1** (périmètre MVP à confirmer par Choof CV) ; recette sur appareil | Confirmation A1, recette §15 « Annonce sponsorisée » |
 | G-16 | Entretien vidéo privé hors Speed Meeting | §9.3, §7.4 | RED | invitation à entretien présentiel ou téléphone seulement | **A2** ; D-013 / O-004 | Après A2 et D-013 |
 | G-17 | Visibilité des coordonnées du candidat | §5, §7.1 | YELLOW | coordonnées jamais exposées à l'entreprise | **A12** | Après A12 |
 | G-18 | Plafond d'offres d'une entreprise non vérifiée | §7.1 | YELLOW — garde technique testée | paramètre administrable ; nul bloque désormais publication/reprise non vérifiée ; 0 interdit, valeur finie plafonne, vérifiée exemptée | **O-038** (valeur, toujours non inventée) | Saisir une valeur approuvée dans les paramètres |

@@ -24,15 +24,25 @@ interface Row {
   criteria: CampaignInput["criteria"];
   ends_at: Date;
   created_at: Date;
+  updated_at: Date;
   cursor_at: string;
   cursor_id: string;
+  image_key: string | null;
+  image_mime: string | null;
+  image_width: number | null;
+  image_height: number | null;
+  video_key: string | null;
+  video_status: "PROCESSING" | "READY" | "FAILED" | null;
+  video_duration_ms: number | null;
+  video_width: number | null;
+  video_height: number | null;
 }
 const missing = () => new ProblemException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
 const failure = (path: string, code: string, status: number = 400) =>
   new ProblemException(status, status === 409 ? ErrorCode.CONFLICT : ErrorCode.VALIDATION_FAILED, {
     errors: [{ path, code }],
   });
-const SELECT =
+export const CAMPAIGN_SELECT =
   "SELECT m.*,c.name AS company_name,(c.logo_key IS NOT NULL) AS has_logo FROM professional_campaigns m JOIN companies c ON c.id=m.company_id";
 const view = (r: Row): CampaignView => ({
   id: r.id,
@@ -44,14 +54,30 @@ const view = (r: Row): CampaignView => ({
   status: r.status,
   endsAt: r.ends_at.toISOString(),
   createdAt: r.created_at.toISOString(),
+  updatedAt: r.updated_at.toISOString(),
   criteria: r.criteria,
   action: {
     kind: r.job_id !== null ? "JOB" : r.speed_meeting_id !== null ? "SPEED_MEETING" : "COMPANY",
     id: r.job_id ?? r.speed_meeting_id ?? r.company_id,
   },
+  media: {
+    image:
+      r.image_key === null || r.image_mime === null
+        ? null
+        : { mimeType: r.image_mime, width: r.image_width ?? 0, height: r.image_height ?? 0 },
+    video:
+      r.video_key === null || r.video_status === null
+        ? null
+        : {
+            status: r.video_status,
+            durationMs: r.video_duration_ms ?? 0,
+            width: r.video_width ?? 0,
+            height: r.video_height ?? 0,
+          },
+  },
 });
 // Shared by feed and event ingestion: targets never bypass blocked companies or private meetings.
-const VISIBLE = `m.status='PUBLISHED' AND m.ends_at>now() AND c.verification_status NOT IN ('REJECTED','RESTRICTED')
+export const CANDIDATE_VISIBLE_CAMPAIGN = `m.status='PUBLISHED' AND m.ends_at>now() AND c.verification_status NOT IN ('REJECTED','RESTRICTED')
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE b.candidate_user_id=$1 AND b.company_id=m.company_id)
  AND (m.job_id IS NULL OR EXISTS(SELECT 1 FROM job_offers j WHERE j.id=m.job_id AND j.removed_at IS NULL AND ${OPEN_JOB("j")}))
  AND (m.speed_meeting_id IS NULL OR EXISTS(SELECT 1 FROM speed_meetings sm WHERE sm.id=m.speed_meeting_id AND ${VISIBLE_TO_CANDIDATE("sm", "$1")}))
@@ -91,7 +117,7 @@ export class CampaignsService {
   }
   private async owned(db: DB, company: string, id: string, lock = false) {
     const { rows } = await db.query<Row>(
-      `${SELECT} WHERE m.company_id=$1 AND m.id=$2 ${lock ? "FOR UPDATE OF m" : ""}`,
+      `${CAMPAIGN_SELECT} WHERE m.company_id=$1 AND m.id=$2 ${lock ? "FOR UPDATE OF m" : ""}`,
       [company, id],
     );
     const r = rows[0];
@@ -150,7 +176,7 @@ export class CampaignsService {
     }
     params.push(query.limit + 1);
     const { rows } = await this.pool.query<Row>(
-      `${SELECT.replace("m.*", `m.*, ${CURSOR_AT(sort)} AS cursor_at,m.id AS cursor_id`)} WHERE ${where} ORDER BY ${sort} DESC,m.id DESC LIMIT $${params.length}`,
+      `${CAMPAIGN_SELECT.replace("m.*", `m.*, ${CURSOR_AT(sort)} AS cursor_at,m.id AS cursor_id`)} WHERE ${where} ORDER BY ${sort} DESC,m.id DESC LIMIT $${params.length}`,
       params,
     );
     return toPage(rows, query.limit, view);
@@ -162,7 +188,7 @@ export class CampaignsService {
     return this.list(q, "TRUE", [], "m.created_at");
   }
   async feed(user: string, q: CampaignQuery) {
-    return this.list(q, VISIBLE, [user], "m.published_at");
+    return this.list(q, CANDIDATE_VISIBLE_CAMPAIGN, [user], "m.published_at");
   }
   async getOwned(user: string, id: string) {
     return view(await this.owned(this.pool, await this.company(this.pool, user), id));
@@ -228,6 +254,9 @@ export class CampaignsService {
       if (!allowed.includes(r.status)) throw failure("status", "invalid_status", 409);
       if (status === "PUBLISHED") {
         if (r.ends_at.getTime() <= Date.now()) throw failure("endsAt", "expired", 409);
+        // Vidéo de l'annonce : publiée seulement une fois traitée (même règle que le CV vidéo).
+        if (r.video_status === "PROCESSING") throw failure("video", "processing", 409);
+        if (r.video_status === "FAILED") throw failure("video", "processing_failed", 409);
         if (r.job_id) {
           const { rows } = await db.query(
             `SELECT id FROM job_offers j WHERE j.id=$1 AND j.removed_at IS NULL AND ${OPEN_JOB("j")}`,
@@ -253,7 +282,7 @@ export class CampaignsService {
   }
   async event(user: string, id: string, kind: "IMPRESSION" | "VIEW" | "CLICK") {
     const { rows } = await this.pool.query<{ visible: boolean }>(
-      `WITH eligible AS (${SELECT} WHERE m.id=$2 AND ${VISIBLE}),saved AS (INSERT INTO professional_campaign_events(campaign_id,user_id,kind) SELECT id,$1,$3 FROM eligible ON CONFLICT(campaign_id,user_id,kind) DO UPDATE SET occurred_at=professional_campaign_events.occurred_at RETURNING campaign_id) SELECT EXISTS(SELECT 1 FROM saved) AS visible`,
+      `WITH eligible AS (${CAMPAIGN_SELECT} WHERE m.id=$2 AND ${CANDIDATE_VISIBLE_CAMPAIGN}),saved AS (INSERT INTO professional_campaign_events(campaign_id,user_id,kind) SELECT id,$1,$3 FROM eligible ON CONFLICT(campaign_id,user_id,kind) DO UPDATE SET occurred_at=professional_campaign_events.occurred_at RETURNING campaign_id) SELECT EXISTS(SELECT 1 FROM saved) AS visible`,
       [user, id, kind],
     );
     if (!rows[0]?.visible) throw missing();
@@ -290,7 +319,7 @@ export class CampaignsService {
         [id],
       );
       await this.history(db, id, user, "REMOVE", reason);
-      const result = await db.query<Row>(`${SELECT} WHERE m.id=$1`, [id]);
+      const result = await db.query<Row>(`${CAMPAIGN_SELECT} WHERE m.id=$1`, [id]);
       const row = result.rows[0];
       if (!row) throw missing();
       return view(row);

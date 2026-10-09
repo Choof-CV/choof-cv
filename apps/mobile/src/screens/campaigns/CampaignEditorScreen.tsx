@@ -10,6 +10,7 @@ import {
   Input,
   Loading,
   Screen,
+  useToast,
 } from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
 import {
@@ -17,8 +18,9 @@ import {
   CAMPAIGN_KINDS,
   EMPTY_CRITERIA,
   campaignEnd,
+  type Campaign,
   type CampaignInput,
-} from "../../services/campaigns/campaigns.ts";
+} from "../../services/campaigns/index.ts";
 import { describeJobsError } from "../../services/jobs/index.ts";
 import {
   referentialsApi,
@@ -33,6 +35,7 @@ import { useLanguage } from "../../state/LanguageProvider.tsx";
 import { ChoiceChips, CityPicker } from "../candidate/ProfileFields.tsx";
 import { useCandidateSession } from "../candidate/jobs/JobParts.tsx";
 import { SearchPicker, useSearch } from "../recruiter/RecruiterJobEditorScreen.tsx";
+import { CampaignMediaEditor } from "./CampaignMedia.tsx";
 type Props = NativeStackScreenProps<RootStackParamList, "CampaignEditor">;
 const dateOf = (d: Date) =>
   [
@@ -44,8 +47,10 @@ export function CampaignEditorScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { token, onSessionExpired } = useCandidateSession();
+  const { showToast } = useToast();
   const mutation = useRef(createSingleFlight());
   const id = route.params.campaignId;
+  const [saved, setSaved] = useState<Campaign | null>(null);
   const [form, setForm] = useState<CampaignInput>({
     title: "",
     body: "",
@@ -115,6 +120,7 @@ export function CampaignEditorScreen({ route, navigation }: Props) {
         if (ct.ok) setContracts(ct.data.items);
         if (saved?.ok) {
           const c = saved.data.campaign;
+          setSaved(c);
           setForm({
             title: c.title,
             body: c.body,
@@ -200,6 +206,12 @@ export function CampaignEditorScreen({ route, navigation }: Props) {
           setError(t(e.key));
           return;
         }
+        if (id === undefined) {
+          // Nouvelle annonce : l'éditeur reste ouvert pour ajouter une image ou une vidéo (brouillon).
+          showToast(t("campaigns.media.created"));
+          navigation.setParams({ campaignId: r.data.campaign.id });
+          return;
+        }
         navigation.goBack();
       } finally {
         setBusy(false);
@@ -263,6 +275,20 @@ export function CampaignEditorScreen({ route, navigation }: Props) {
         <AppText variant="caption" tone="muted">
           {t("campaigns.clock")}
         </AppText>
+      </Card>
+      <Card title={t("campaigns.media.title")}>
+        {saved !== null && saved.status === "DRAFT" ? (
+          <CampaignMediaEditor
+            campaign={saved}
+            token={token}
+            onChanged={setSaved}
+            onSessionExpired={onSessionExpired}
+          />
+        ) : (
+          <AppText variant="caption" tone="muted">
+            {t("campaigns.media.saveFirst")}
+          </AppText>
+        )}
       </Card>
       <Card title={t("campaigns.action")}>
         <ChoiceChips

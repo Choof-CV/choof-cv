@@ -8,7 +8,12 @@ import { useTranslation } from "react-i18next";
 import { FlatList, RefreshControl, View, type ViewToken } from "react-native";
 import { AppText, Avatar, Badge, Button, Card, useToast } from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
-import { campaignsApi, type Campaign, type Metrics } from "../../services/campaigns/campaigns.ts";
+import {
+  campaignsApi,
+  describeCampaignMediaError,
+  type Campaign,
+  type Metrics,
+} from "../../services/campaigns/index.ts";
 import { apiClient } from "../../services/api/index.ts";
 import { describeJobsError } from "../../services/jobs/index.ts";
 import {
@@ -18,6 +23,7 @@ import {
   ListFooter,
 } from "../candidate/jobs/JobParts.tsx";
 import { spacing } from "../../theme/tokens.ts";
+import { CampaignMediaView } from "./CampaignMedia.tsx";
 function CampaignCard({
   item,
   recruiter,
@@ -44,8 +50,11 @@ function CampaignCard({
     setBusy(true);
     try {
       const r = await campaignsApi.state(token, item.id, s);
-      if (!r.ok) fail(r.error);
-      else await changed();
+      if (r.ok) await changed();
+      // Publication refusée à cause de la vidéo (en traitement ou en échec) : message dédié.
+      else if (r.error.kind === "http" && r.error.problem?.errors?.[0]?.path === "video")
+        showToast(t(describeCampaignMediaError(r.error).key));
+      else fail(r.error);
     } finally {
       setBusy(false);
     }
@@ -85,6 +94,11 @@ function CampaignCard({
         />
         <AppText variant="label">{item.company.name}</AppText>
       </View>
+      <CampaignMediaView
+        campaign={item}
+        scope={recruiter ? "recruiter" : "candidate"}
+        token={token}
+      />
       <Badge label={t(item.sponsored ? "campaigns.sponsored" : "campaigns.professional")} />
       <AppText variant="h2">{item.title}</AppText>
       <AppText tone="muted">{t(`campaigns.kinds.${item.kind}`)}</AppText>
