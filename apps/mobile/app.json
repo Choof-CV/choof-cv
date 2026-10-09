@@ -2,7 +2,7 @@
   "expo": {
     "name": "CHOOF CV",
     "slug": "choof-cv",
-    "version": "0.0.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "platforms": ["ios", "android"],
     "userInterfaceStyle": "light",
@@ -19,6 +19,15 @@
         }
       ],
       "expo-notifications"
-    ]
+    ],
+    "ios": {
+      "bundleIdentifier": "ma.choofcv.app",
+      "buildNumber": "1",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "ma.choofcv.app",
+      "versionCode": 1
+    }
   }
 }

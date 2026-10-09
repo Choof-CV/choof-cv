@@ -50,6 +50,23 @@ renouvelé et un répertoire temporaire neuf, depuis `apps/mobile` :
 Vérifier l’URL effectivement incluse dans les exports ; le succès de la commande
 ne prouve ni la bonne configuration réseau ni une validation native iPhone.
 
+## Builds Android et iOS (EAS)
+
+Identifiant validé le 08/10/2026 : **`ma.choofcv.app`** (iOS `bundleIdentifier`, Android `package`), version
+`1.0.0`, numéros de build 1 (`app.json`). Profils dans `eas.json` : `preview` (installation interne : APK Android,
+iPhone enregistrés) et `production` (stores : AAB Android). Numéros de version gérés dans `app.json`.
+
+Avant le premier build, à fournir par Choof CV (comptes à son nom, CDC §12.3) :
+
+- compte Expo de l'organisation Choof CV, puis `eas init` (ajoute l'identifiant du projet à `app.json`) ;
+- comptes Apple Developer et Google Play (signature, push APNs/FCM, publication) ;
+- icône, icône adaptative Android et écran de démarrage validés (aucune image de marque n'est validée à ce jour) ;
+- adresse **HTTPS** de l'API de préproduction pour `EXPO_PUBLIC_API_URL` : un build de recette ne doit pas
+  dépendre de l'adresse IP du PC.
+
+Commandes ensuite : `eas build --profile preview --platform all`, puis `eas build --profile production` et
+`eas submit`. Contrairement à Expo Go, un build natif permet de tester les notifications push et le sens RTL.
+
 ## Tests
 
 `corepack pnpm --filter @choofcv/mobile test` : modules purs (catalogues i18n, règle de sens d'écriture,
