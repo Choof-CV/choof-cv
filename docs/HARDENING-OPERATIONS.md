@@ -43,6 +43,8 @@ Recover data by restoring into a new isolated database, verifying it, and only t
 
 ## Reproducible test database backup and restore
 
+Operational backup and restore of the database **and** private files (automatic scheduling, verification, restore into a new database, drill): see [BACKUP-RESTORE.md](BACKUP-RESTORE.md). The section below is the earlier disposable-database drill.
+
 From a Linux checkout with its own installed dependencies and Docker:
 
 ```sh
