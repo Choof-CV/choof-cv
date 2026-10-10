@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type pg from "pg";
-import { after } from "../candidate-jobs/candidate-jobs.repository.js";
+import { CANDIDATE_VISIBLE_CAMPAIGN } from "../campaigns/campaigns.service.js";
+import { after, OPEN_JOB } from "../candidate-jobs/candidate-jobs.repository.js";
 import type { ApplicationStatus } from "../candidate-jobs/candidate-jobs.schemas.js";
 import { CURSOR_AT } from "../candidate-jobs/pagination.js";
 import { DATABASE_POOL } from "../database/database.module.js";
@@ -552,6 +553,84 @@ export class MessagingRepository {
          OR EXISTS (SELECT 1 FROM speed_meeting_registrations r WHERE r.speed_meeting_id = m.id
            AND r.candidate_user_id = $1))`,
       [userId, meetingId],
+    );
+    return rows[0];
+  }
+
+  /** Offre visible du candidat (comme sa fiche) : ouverte, ou en favori, ou déjà candidatée ; jamais un brouillon. */
+  async reportableJob(
+    db: Queryable,
+    userId: string,
+    jobId: string,
+  ): Promise<{ id: string; company_id: string; title: string; status: string } | undefined> {
+    const { rows } = await db.query<{
+      id: string;
+      company_id: string;
+      title: string;
+      status: string;
+    }>(
+      `SELECT j.id, j.company_id, j.title, j.status FROM job_offers j
+       WHERE j.id = $2 AND j.status <> 'DRAFT'
+         AND (${OPEN_JOB("j")}
+           OR EXISTS (SELECT 1 FROM candidate_job_favorites f WHERE f.job_offer_id = j.id AND f.user_id = $1)
+           OR EXISTS (SELECT 1 FROM applications a WHERE a.job_offer_id = j.id AND a.user_id = $1))`,
+      [userId, jobId],
+    );
+    return rows[0];
+  }
+
+  /**
+   * Entreprise signalable par le candidat : visible des candidats, ou déjà en relation avec lui (candidature,
+   * conversation, invitation), y compris s'il l'a bloquée ou si elle a été restreinte depuis.
+   */
+  async reportableCompany(
+    db: Queryable,
+    userId: string,
+    companyId: string,
+  ): Promise<{ id: string; name: string; verification_status: string } | undefined> {
+    const { rows } = await db.query<{ id: string; name: string; verification_status: string }>(
+      `SELECT c.id, c.name, c.verification_status FROM companies c
+       WHERE c.id = $2
+         AND (c.verification_status NOT IN ('REJECTED', 'RESTRICTED')
+           OR EXISTS (SELECT 1 FROM applications a JOIN job_offers j ON j.id = a.job_offer_id
+                      WHERE j.company_id = c.id AND a.user_id = $1)
+           OR EXISTS (SELECT 1 FROM conversations cv WHERE cv.company_id = c.id AND cv.candidate_user_id = $1)
+           OR EXISTS (SELECT 1 FROM invitations i WHERE i.company_id = c.id AND i.candidate_user_id = $1))`,
+      [userId, companyId],
+    );
+    return rows[0];
+  }
+
+  /** Annonce affichée au candidat (mêmes règles que son fil d'annonces). */
+  async reportableCampaign(
+    db: Queryable,
+    userId: string,
+    campaignId: string,
+  ): Promise<
+    | {
+        id: string;
+        company_id: string;
+        title: string;
+        body: string;
+        kind: string;
+        sponsored: boolean;
+        ends_at: Date;
+      }
+    | undefined
+  > {
+    const { rows } = await db.query<{
+      id: string;
+      company_id: string;
+      title: string;
+      body: string;
+      kind: string;
+      sponsored: boolean;
+      ends_at: Date;
+    }>(
+      `SELECT m.id, m.company_id, m.title, m.body, m.kind, m.sponsored, m.ends_at
+       FROM professional_campaigns m JOIN companies c ON c.id = m.company_id
+       WHERE m.id = $2 AND ${CANDIDATE_VISIBLE_CAMPAIGN}`,
+      [userId, campaignId],
     );
     return rows[0];
   }

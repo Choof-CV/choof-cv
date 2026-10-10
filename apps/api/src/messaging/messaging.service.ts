@@ -620,6 +620,48 @@ export class MessagingService {
           },
         };
       }
+      case "JOB_OFFER": {
+        // Offre, entreprise et annonce (§7.5, §10) : candidat uniquement, objet qui lui est visible.
+        if (party.side !== "CANDIDATE") throw invalid("targetType", "not_allowed");
+        const job = await this.repository.reportableJob(db, party.userId, input.targetId);
+        if (job === undefined) throw notFound();
+        return {
+          capturedAt,
+          companyId: job.company_id,
+          jobOffer: { id: job.id, title: job.title, status: job.status },
+        };
+      }
+      case "COMPANY": {
+        if (party.side !== "CANDIDATE") throw invalid("targetType", "not_allowed");
+        const company = await this.repository.reportableCompany(db, party.userId, input.targetId);
+        if (company === undefined) throw notFound();
+        return {
+          capturedAt,
+          companyId: company.id,
+          company: {
+            id: company.id,
+            name: company.name,
+            verificationStatus: company.verification_status,
+          },
+        };
+      }
+      case "CAMPAIGN": {
+        if (party.side !== "CANDIDATE") throw invalid("targetType", "not_allowed");
+        const campaign = await this.repository.reportableCampaign(db, party.userId, input.targetId);
+        if (campaign === undefined) throw notFound();
+        return {
+          capturedAt,
+          companyId: campaign.company_id,
+          campaign: {
+            id: campaign.id,
+            title: campaign.title,
+            body: campaign.body,
+            kind: campaign.kind,
+            sponsored: campaign.sponsored,
+            endsAt: campaign.ends_at.toISOString(),
+          },
+        };
+      }
     }
   }
 

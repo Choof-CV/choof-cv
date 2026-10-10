@@ -4,6 +4,7 @@ import type { Role } from "../auth/auth.constants.js";
 import { after } from "../candidate-jobs/candidate-jobs.repository.js";
 import { CURSOR_AT } from "../candidate-jobs/pagination.js";
 import { DATABASE_POOL } from "../database/database.module.js";
+import type { ReportTarget } from "../messaging/messaging.schemas.js";
 import type { Queryable } from "../recruiter/company.repository.js";
 import type {
   CompaniesQuery,
@@ -70,7 +71,7 @@ export interface CompanyRow {
 
 export interface ReportRow {
   id: string;
-  target_type: "CONVERSATION" | "MESSAGE" | "VIDEO_CV";
+  target_type: ReportTarget;
   target_id: string;
   category: "SPAM" | "HARASSMENT" | "INAPPROPRIATE" | "FRAUD" | "OTHER";
   urgency: "LOW" | "NORMAL" | "HIGH";

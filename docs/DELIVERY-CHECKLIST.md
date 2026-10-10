@@ -68,6 +68,7 @@ recette sur appareil et maquettes validées restant à faire (§15) — voir SM-
 | G-21 | Espace recruteur web | §12.1 « recommandé », §19 | RED (si retenu) | application mobile seulement | **A5** | Après A5 |
 | G-22 | Préproduction, sauvegardes testées, restauration démontrée | §11, §12.2, §15 | RED | environnement local seulement | O-001, O-029, O-013 | Lots infrastructure |
 | G-23 | Âge minimal des candidats | (non traité par le CDC) | — | — | **A10** | Après A10 |
+| G-24 | Signalement des offres, des entreprises et des annonces | §5, §7.5, §10, §13 | GREEN (API) — 10/10/2026 : par le candidat, objet qui lui est visible, preuve figée, file d'administration filtrable avec lien vers l'entreprise concernée ; bouton « Signaler » sur l'offre, l'espace entreprise et l'annonce | `report-targets.int.test.ts` (6 cas, rollback compris) | — | Recette sur appareil |
 
 ## 4. Audit final d'acceptation — 05/10/2026 (état du dépôt : `main` @ `4730be5` + modifications non commitées des Lots 1 à 10)
 

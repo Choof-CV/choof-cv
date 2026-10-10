@@ -38,6 +38,7 @@ import { useLanguage } from "../../../state/LanguageProvider.tsx";
 import { colors, spacing } from "../../../theme/tokens.ts";
 import { matchingApi } from "../../../services/matching/index.ts";
 import { MatchPanel, useMatch } from "../../matching/MatchParts.tsx";
+import { ReportSheet } from "../../messaging/MessagingParts.tsx";
 import { experienceText, FactChip, useCandidateSession } from "./JobParts.tsx";
 
 type Props = NativeStackScreenProps<RootStackParamList, "JobDetail">;
@@ -58,6 +59,7 @@ export function JobDetailScreen({ route, navigation }: Props) {
   const { jobId } = route.params;
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [busy, setBusy] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const { showToast } = useToast();
   const loadedVersion = useRef(jobsChangeVersion());
@@ -119,7 +121,7 @@ export function JobDetailScreen({ route, navigation }: Props) {
     await fetchJob(true);
   }, [job, token, onSessionExpired, showToast, t, fetchJob]);
 
-  // En-tête : nom de l'entreprise et favori.
+  // En-tête : nom de l'entreprise, favori et signalement.
   useLayoutEffect(() => {
     navigation.setOptions({
       title: job?.company.name ?? t("navigation.jobDetail"),
@@ -127,13 +129,20 @@ export function JobDetailScreen({ route, navigation }: Props) {
         job === null
           ? undefined
           : () => (
-              <IconButton
-                icon="bookmark"
-                label={job.isFavorite ? t("jobs.favorite.remove") : t("jobs.favorite.add")}
-                active={job.isFavorite}
-                disabled={busy}
-                onPress={() => void toggleFavorite()}
-              />
+              <View style={styles.headerActions}>
+                <IconButton
+                  icon="flag"
+                  label={t("jobs.detail.report")}
+                  onPress={() => setReporting(true)}
+                />
+                <IconButton
+                  icon="bookmark"
+                  label={job.isFavorite ? t("jobs.favorite.remove") : t("jobs.favorite.add")}
+                  active={job.isFavorite}
+                  disabled={busy}
+                  onPress={() => void toggleFavorite()}
+                />
+              </View>
             ),
     });
   }, [navigation, job, busy, t, toggleFavorite]);
@@ -395,6 +404,11 @@ export function JobDetailScreen({ route, navigation }: Props) {
           <AppText>{job.missions}</AppText>
         </View>
       )}
+      <ReportSheet
+        visible={reporting}
+        onClose={() => setReporting(false)}
+        target={{ type: "JOB_OFFER", id: job.id }}
+      />
     </Screen>
   );
 }
@@ -416,6 +430,7 @@ function GridCell({ icon, label, value }: { icon: IconName; label: string; value
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: "row", gap: spacing.xs },
   hero: {
     alignItems: "center",
     gap: spacing.sm,

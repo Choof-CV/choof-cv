@@ -4,6 +4,7 @@ import type { Catalog } from "./fr.ts";
 // Arabe standard professionnel, compréhensible au Maroc. Catalogue MVP complet.
 export const ar = {
   campaigns: {
+    report: "الإبلاغ عن هذا الإعلان",
     media: {
       title: "الصورة والفيديو",
       hint: "اختياري: صورة وفيديو عمودي (الهاتف في وضع قائم).",
@@ -786,6 +787,7 @@ export const ar = {
       CLOSED: "العرض مغلق: انتهى استقبال طلبات الترشح.",
     },
     detail: {
+      report: "الإبلاغ عن هذا العرض",
       company: "الشركة",
       description: "الوصف",
       missions: "المهام",
@@ -1562,6 +1564,7 @@ export const ar = {
     },
   },
   companySpace: {
+    report: "الإبلاغ عن هذه الشركة",
     open: "عرض الشركة",
     verified: "شركة موثّقة",
     notVerified: "جارٍ التحقق",

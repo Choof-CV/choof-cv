@@ -35,8 +35,16 @@ export const ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
 export const ATTACHMENT_FILENAME_MAX_LENGTH = 150;
 export const MESSAGE_MAX_LENGTH = 2000;
 
-/** Signalement (§9.1, §10) : objets signalables dans ce lot, catégories PROVISOIRES (O-047). */
-export const REPORT_TARGETS = ["CONVERSATION", "MESSAGE", "VIDEO_CV", "SPEED_MEETING"] as const;
+/** Signalement (§9.1, §10) : objets signalables, catégories PROVISOIRES (O-047). */
+export const REPORT_TARGETS = [
+  "CONVERSATION",
+  "MESSAGE",
+  "VIDEO_CV",
+  "SPEED_MEETING",
+  "JOB_OFFER",
+  "COMPANY",
+  "CAMPAIGN",
+] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 export const REPORT_CATEGORIES = ["SPAM", "HARASSMENT", "INAPPROPRIATE", "FRAUD", "OTHER"] as const;
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];

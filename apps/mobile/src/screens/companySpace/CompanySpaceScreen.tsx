@@ -9,6 +9,7 @@ import {
   Badge,
   Card,
   ErrorState,
+  IconButton,
   Loading,
   Screen,
   TextLink,
@@ -20,6 +21,7 @@ import { referentialLabel } from "../../services/referentials/index.ts";
 import { useLanguage } from "../../state/LanguageProvider.tsx";
 import { spacing } from "../../theme/tokens.ts";
 import { Fact, JobCard, useCandidateSession } from "../candidate/jobs/JobParts.tsx";
+import { ReportSheet } from "../messaging/MessagingParts.tsx";
 import { SpeedMeetingCard } from "../speedMeetings/SpeedMeetingParts.tsx";
 
 type Props = NativeStackScreenProps<RootStackParamList, "CompanySpace">;
@@ -39,6 +41,7 @@ export function CompanySpaceScreen({ route, navigation }: Props) {
   const { token, onSessionExpired } = useCandidateSession();
   const { companyId } = route.params;
   const [load, setLoad] = useState<Load>({ status: "loading" });
+  const [reporting, setReporting] = useState(false);
 
   const fetchCompany = useCallback(async () => {
     setLoad({ status: "loading" });
@@ -58,7 +61,19 @@ export function CompanySpaceScreen({ route, navigation }: Props) {
 
   const company = load.status === "ready" ? load.company : null;
   useLayoutEffect(() => {
-    navigation.setOptions({ title: company?.name ?? t("navigation.companySpace") });
+    navigation.setOptions({
+      title: company?.name ?? t("navigation.companySpace"),
+      headerRight:
+        company === null
+          ? undefined
+          : () => (
+              <IconButton
+                icon="flag"
+                label={t("companySpace.report")}
+                onPress={() => setReporting(true)}
+              />
+            ),
+    });
   }, [navigation, company, t]);
 
   if (load.status === "loading") return <Loading fullScreen label={t("common.loading")} />;
@@ -189,6 +204,11 @@ export function CompanySpaceScreen({ route, navigation }: Props) {
           </AppText>
         ) : null}
       </View>
+      <ReportSheet
+        visible={reporting}
+        onClose={() => setReporting(false)}
+        target={{ type: "COMPANY", id: company.id }}
+      />
     </Screen>
   );
 }

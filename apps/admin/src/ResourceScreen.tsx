@@ -476,6 +476,15 @@ export function ResourceScreen({
                       Inspecter l’événement signalé
                     </a>
                   )}
+                  {resource.id === "reports" && reportedCompanyLink(detail) && (
+                    <a className="button" href={reportedCompanyLink(detail)}>
+                      {detail["targetType"] === "COMPANY"
+                        ? "Voir l’entreprise signalée"
+                        : detail["targetType"] === "CAMPAIGN"
+                          ? "Voir les annonces de l’entreprise"
+                          : "Voir les offres de l’entreprise"}
+                    </a>
+                  )}
                 </>
               )}
             </aside>
@@ -485,4 +494,25 @@ export function ResourceScreen({
       {dialog && <ActionDialog action={dialog} close={() => setDialog(undefined)} />}
     </>
   );
+}
+
+/** Offre, annonce ou entreprise signalée : liste de l'entreprise concernée, où se trouvent retrait et restriction. */
+function reportedCompanyLink(detail: Row): string | undefined {
+  const concerned = detail["concerned"] as { companyId?: unknown } | undefined;
+  const companyId = typeof concerned?.companyId === "string" ? concerned.companyId : undefined;
+  if (companyId === undefined) return undefined;
+  const id = encodeURIComponent(companyId);
+  switch (detail["targetType"]) {
+    case "JOB_OFFER":
+      return `#/jobs?companyId=${id}`;
+    case "CAMPAIGN":
+      return `#/campaigns?companyId=${id}`;
+    case "COMPANY": {
+      const evidence = detail["evidence"] as { company?: { name?: unknown } } | undefined;
+      const name = evidence?.company?.name;
+      return typeof name === "string" ? `#/companies?q=${encodeURIComponent(name)}` : undefined;
+    }
+    default:
+      return undefined;
+  }
 }

@@ -23,6 +23,7 @@ import {
   ListFooter,
 } from "../candidate/jobs/JobParts.tsx";
 import { spacing } from "../../theme/tokens.ts";
+import { ReportSheet } from "../messaging/MessagingParts.tsx";
 import { CampaignMediaView } from "./CampaignMedia.tsx";
 function CampaignCard({
   item,
@@ -39,7 +40,8 @@ function CampaignCard({
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [expanded, setExpanded] = useState(false),
     [busy, setBusy] = useState(false),
-    [metrics, setMetrics] = useState<Metrics | null>(null);
+    [metrics, setMetrics] = useState<Metrics | null>(null),
+    [reporting, setReporting] = useState(false);
   const fail = (error: Parameters<typeof describeJobsError>[0]) => {
     const e = describeJobsError(error);
     if (e.sessionExpired) onSessionExpired();
@@ -175,6 +177,20 @@ function CampaignCard({
           label={t(`campaigns.actions.${item.action.kind}`)}
           onPress={() => void action()}
         />
+      )}
+      {recruiter ? null : (
+        <>
+          <Button
+            variant="tertiary"
+            label={t("campaigns.report")}
+            onPress={() => setReporting(true)}
+          />
+          <ReportSheet
+            visible={reporting}
+            onClose={() => setReporting(false)}
+            target={{ type: "CAMPAIGN", id: item.id }}
+          />
+        </>
       )}
     </Card>
   );

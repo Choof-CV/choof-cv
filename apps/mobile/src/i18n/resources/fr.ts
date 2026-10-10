@@ -1,6 +1,7 @@
 // Catalogue français (langue par défaut). Toute chaîne visible de l'application passe par ce catalogue.
 export const fr = {
   campaigns: {
+    report: "Signaler cette annonce",
     media: {
       title: "Image et vidéo",
       hint: "Facultatif : une image et une vidéo verticale (téléphone tenu debout).",
@@ -805,6 +806,7 @@ export const fr = {
       CLOSED: "Offre clôturée : les candidatures sont fermées.",
     },
     detail: {
+      report: "Signaler cette offre",
       company: "Entreprise",
       description: "Description",
       missions: "Missions",
@@ -1599,6 +1601,7 @@ export const fr = {
     },
   },
   companySpace: {
+    report: "Signaler cette entreprise",
     open: "Voir l'entreprise",
     verified: "Entreprise vérifiée",
     notVerified: "Vérification en cours",

@@ -41,7 +41,15 @@ export const MESSAGE_MAX_LENGTH = 2000;
 export const CLOSED_REASONS = ["BLOCKED", "UNAVAILABLE", "WITHDRAWN", "INVITATION_CLOSED"] as const;
 export type ClosedReason = (typeof CLOSED_REASONS)[number];
 
-export const REPORT_TARGETS = ["CONVERSATION", "MESSAGE", "VIDEO_CV", "SPEED_MEETING"] as const;
+export const REPORT_TARGETS = [
+  "CONVERSATION",
+  "MESSAGE",
+  "VIDEO_CV",
+  "SPEED_MEETING",
+  "JOB_OFFER",
+  "COMPANY",
+  "CAMPAIGN",
+] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 /** Catégories PROVISOIRES (décision ouverte O-047). */
 export const REPORT_CATEGORIES = ["SPAM", "HARASSMENT", "INAPPROPRIATE", "FRAUD", "OTHER"] as const;

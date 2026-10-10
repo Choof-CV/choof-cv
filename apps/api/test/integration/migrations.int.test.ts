@@ -35,6 +35,7 @@ const CAMPAIGNS = "20261015090000000_professional_campaigns";
 const LOCAL_MVP = "20261014090000000_local_mvp_acceptance";
 const CAMPAIGN_MEDIA = "20261016090000000_campaign_media";
 const ANALYTICS = "20261017090000000_analytics_events";
+const REPORT_TARGETS = "20261018090000000_report_targets";
 /** Toutes les migrations, dans l'ordre d'application. */
 const ALL = [
   LOT08,
@@ -61,6 +62,7 @@ const ALL = [
   CAMPAIGNS,
   CAMPAIGN_MEDIA,
   ANALYTICS,
+  REPORT_TARGETS,
 ];
 const AUTH_TABLES = ["sessions", "user_consents", "users", "verification_codes"];
 const PROFILE_TABLES = [
@@ -253,6 +255,7 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
 
   it("rollback complet : down supprime tables, déclencheurs, index et fonctions du LOT 08", async () => {
     expect(await run("down")).toEqual([
+      REPORT_TARGETS,
       ANALYTICS,
       CAMPAIGN_MEDIA,
       CAMPAIGNS,
@@ -349,12 +352,12 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
     it("down annule la dernière migration, up la réapplique, un second up ne fait rien", async () => {
       const down = cli("down");
       expect(down.status, down.stderr).toBe(0);
-      expect(down.stdout).toContain(`Annulées : ${ANALYTICS}`);
+      expect(down.stdout).toContain(`Annulées : ${REPORT_TARGETS}`);
       expect(await appliedMigrations()).toEqual(ALL.slice(0, -1));
 
       const up = cli("up");
       expect(up.status, up.stderr).toBe(0);
-      expect(up.stdout).toContain(`Appliquées : ${ANALYTICS}`);
+      expect(up.stdout).toContain(`Appliquées : ${REPORT_TARGETS}`);
       expect(await appliedMigrations()).toEqual(ALL);
 
       const again = cli("up");
