@@ -579,6 +579,8 @@ export const ar = {
     },
   },
   videoCv: {
+    uploadingProgress: "جارٍ إرسال الفيديو… {{percent}} %",
+    uploadResumable: "تم إرسال {{percent}} %. «إعادة الإرسال» يستأنف من هذا الموضع.",
     subtitles: {
       add: "إضافة ترجمة نصية",
       edit: "الترجمة النصية ({{count}} جمل)",

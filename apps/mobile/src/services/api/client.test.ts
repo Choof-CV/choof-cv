@@ -223,3 +223,16 @@ it("device configuration refuses phone-local addresses without making network re
   assert.equal((await client.get("/health")).ok, true);
   assert.equal(calls, 1);
 });
+
+it("morceau binaire : octets envoyés tels quels, en application/octet-stream", async () => {
+  let sent: { headers: Record<string, string>; body: unknown } | undefined;
+  const doFetch: typeof fetch = (_url, init) => {
+    sent = { headers: init?.headers as Record<string, string>, body: init?.body };
+    return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+  };
+  const client = createApiClient({ baseUrl: "http://192.168.1.6:3000", fetch: doFetch });
+  const bytes = Uint8Array.from([0, 1, 2, 255]);
+  assert.equal((await client.put("/v1/candidate/video-uploads/x/chunks/0", bytes)).ok, true);
+  assert.equal(sent?.headers["Content-Type"], "application/octet-stream");
+  assert.equal(sent?.body, bytes);
+});

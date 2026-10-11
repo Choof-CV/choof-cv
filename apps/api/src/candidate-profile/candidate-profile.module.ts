@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { CandidateVideoUploadsController } from "./video-uploads.controller.js";
+import { VideoUploadsService } from "./video-uploads.service.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { MediaModule } from "../media/media.module.js";
 import { StreamsModule } from "../media/streams/streams.module.js";
@@ -33,6 +35,7 @@ import { CandidateVideoService } from "./candidate-video.service.js";
     CandidateMediaController,
     CandidateVideoSettingsController,
     CandidateVideoController,
+    CandidateVideoUploadsController,
     CandidateExperiencesController,
     CandidateEducationsController,
     CandidateSkillsController,
@@ -40,6 +43,7 @@ import { CandidateVideoService } from "./candidate-video.service.js";
     CandidateLanguagesController,
   ],
   providers: [
+    VideoUploadsService,
     CandidateProfileRepository,
     CandidateProfileService,
     CandidateSectionsRepository,

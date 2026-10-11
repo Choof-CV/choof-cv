@@ -94,7 +94,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     };
     // Formulaire multipart : l'en-tête Content-Type (avec sa frontière) est posé par `fetch`.
     const form = typeof FormData !== "undefined" && body instanceof FormData ? body : undefined;
-    if (body !== undefined && form === undefined) {
+    // Octets bruts (morceau d'un envoi par morceaux) : envoyés tels quels.
+    const binary = body instanceof Uint8Array ? body : undefined;
+    if (binary !== undefined) {
+      headers["Content-Type"] = "application/octet-stream";
+    } else if (body !== undefined && form === undefined) {
       headers["Content-Type"] = "application/json";
     }
     if (requestOptions.token !== undefined) {
@@ -109,7 +113,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       response = await doFetch(`${resolved.baseUrl}${path}`, {
         method,
         headers,
-        body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+        // React Native accepte les vues binaires (convertRequestBody) ; ses types ne les déclarent pas.
+        body:
+          form ??
+          (binary as unknown as BodyInit | undefined) ??
+          (body === undefined ? undefined : JSON.stringify(body)),
         signal: controller.signal,
       });
     } catch (error) {

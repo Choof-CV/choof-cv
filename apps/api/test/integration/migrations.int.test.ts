@@ -38,6 +38,7 @@ const ANALYTICS = "20261017090000000_analytics_events";
 const REPORT_TARGETS = "20261018090000000_report_targets";
 const VIDEO_STREAMS = "20261019090000000_video_streams";
 const VIDEO_SUBTITLES = "20261020090000000_video_subtitles";
+const VIDEO_UPLOADS = "20261021090000000_video_uploads";
 /** Toutes les migrations, dans l'ordre d'application. */
 const ALL = [
   LOT08,
@@ -67,6 +68,7 @@ const ALL = [
   REPORT_TARGETS,
   VIDEO_STREAMS,
   VIDEO_SUBTITLES,
+  VIDEO_UPLOADS,
 ];
 const AUTH_TABLES = ["sessions", "user_consents", "users", "verification_codes"];
 const PROFILE_TABLES = [
@@ -115,6 +117,9 @@ const JOB_TABLES = [
   "app_settings",
   // Streaming adaptatif : clé de signature des liens de lecture.
   "media_stream_settings",
+  // Envoi par morceaux, avec reprise.
+  "video_upload_chunks",
+  "video_uploads",
   "banners",
   "content_page_versions",
   "content_pages",
@@ -261,6 +266,7 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
 
   it("rollback complet : down supprime tables, déclencheurs, index et fonctions du LOT 08", async () => {
     expect(await run("down")).toEqual([
+      VIDEO_UPLOADS,
       VIDEO_SUBTITLES,
       VIDEO_STREAMS,
       REPORT_TARGETS,
@@ -360,12 +366,12 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
     it("down annule la dernière migration, up la réapplique, un second up ne fait rien", async () => {
       const down = cli("down");
       expect(down.status, down.stderr).toBe(0);
-      expect(down.stdout).toContain(`Annulées : ${VIDEO_SUBTITLES}`);
+      expect(down.stdout).toContain(`Annulées : ${VIDEO_UPLOADS}`);
       expect(await appliedMigrations()).toEqual(ALL.slice(0, -1));
 
       const up = cli("up");
       expect(up.status, up.stderr).toBe(0);
-      expect(up.stdout).toContain(`Appliquées : ${VIDEO_SUBTITLES}`);
+      expect(up.stdout).toContain(`Appliquées : ${VIDEO_UPLOADS}`);
       expect(await appliedMigrations()).toEqual(ALL);
 
       const again = cli("up");

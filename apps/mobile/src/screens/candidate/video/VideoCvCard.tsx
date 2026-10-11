@@ -20,11 +20,13 @@ import {
   currentVideoCv,
   describeUploadError,
   describeVideoCvError,
+  deviceVideoFile,
   formatDuration,
   type PickedVideo,
   shouldPoll,
   UPLOAD_RETRY_HINTS,
   type UploadRetry,
+  uploadInChunks,
   uploadReceived,
   type VideoCv,
   videoCvActions,
@@ -96,6 +98,9 @@ export function VideoCvCard({
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState<"upload" | "action" | null>(null);
+  // Envoi par morceaux : avancement (%) et session à reprendre après une coupure (même vidéo).
+  const [progress, setProgress] = useState<number | null>(null);
+  const resumable = useRef<{ uri: string; uploadId: string; percent: number } | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const reloadVersion = useRef(0);
   const reloading = useRef(false);
@@ -207,16 +212,70 @@ export function VideoCvCard({
       }
     });
 
+  /**
+   * Envoi par morceaux avec reprise (§12.2) ; après une coupure, « Renvoyer » reprend où le serveur en est.
+   * Fichier illisible par morceaux (source particulière) : envoi en une fois, comme avant.
+   */
+  const upload = async (pending: Preview, file: PickedFile) => {
+    let size: number;
+    try {
+      size = file.size ?? deviceVideoFile.size(file.uri);
+    } catch {
+      size = 0;
+    }
+    if (size > 0) {
+      try {
+        const previous = resumable.current?.uri === file.uri ? resumable.current.uploadId : null;
+        const chunked = await uploadInChunks(
+          {
+            start: () => videoCvApi.startUpload(token, size, file.mimeType),
+            status: (uploadId) => videoCvApi.uploadStatus(token, uploadId),
+            send: (uploadId, position, bytes) =>
+              videoCvApi.sendChunk(token, uploadId, position, bytes),
+            read: (position, length) => deviceVideoFile.read(file.uri, position, length),
+            onProgress: (received, total) => setProgress(Math.floor((received * 100) / total)),
+          },
+          previous,
+        );
+        if (!chunked.ok) {
+          resumable.current =
+            chunked.uploadId === null
+              ? null
+              : {
+                  uri: file.uri,
+                  uploadId: chunked.uploadId,
+                  percent: Math.floor((chunked.receivedBytes * 100) / size),
+                };
+          return { ok: false as const, error: chunked.error };
+        }
+        resumable.current = null;
+        return pending.replaceId === null
+          ? await videoCvApi.createFromUpload(token, chunked.uploadId, pending.thumbnail)
+          : await videoCvApi.replaceFromUpload(
+              token,
+              pending.replaceId,
+              chunked.uploadId,
+              pending.thumbnail,
+            );
+      } catch {
+        // Lecture par morceaux impossible sur ce fichier : envoi en une fois.
+        resumable.current = null;
+      }
+    }
+    return pending.replaceId === null
+      ? await videoCvApi.create(token, file, pending.thumbnail)
+      : await videoCvApi.replaceMedia(token, pending.replaceId, file, pending.thumbnail);
+  };
+
   const send = async (pending: Preview) =>
     mutation.current.run(async () => {
       setBusy("upload");
       setMessage(null);
+      setProgress(null);
       const before = current;
       const file = { ...pending.video };
-      const result =
-        pending.replaceId === null
-          ? await videoCvApi.create(token, file, pending.thumbnail)
-          : await videoCvApi.replaceMedia(token, pending.replaceId, file, pending.thumbnail);
+      const result = await upload(pending, file);
+      setProgress(null);
       if (!result.ok) {
         const view = describeUploadError(result.error);
         if (view.uncertain) {
@@ -332,7 +391,20 @@ export function VideoCvCard({
             {t("videoCv.duration", { duration: formatDuration(preview.video.durationMs) })}
           </AppText>
         )}
-        {busy === "upload" ? <Loading label={t("videoCv.uploading")} /> : null}
+        {busy === "upload" ? (
+          <Loading
+            label={
+              progress === null
+                ? t("videoCv.uploading")
+                : t("videoCv.uploadingProgress", { percent: String(progress) })
+            }
+          />
+        ) : null}
+        {busy === null && resumable.current?.uri === preview.video.uri ? (
+          <AppText variant="caption" tone="muted">
+            {t("videoCv.uploadResumable", { percent: String(resumable.current.percent) })}
+          </AppText>
+        ) : null}
         <View style={styles.actions}>
           {/* Fichier refusé par l'API : le renvoyer tel quel échouerait de nouveau. */}
           {message?.retry === "other" ? null : (

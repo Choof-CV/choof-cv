@@ -7,6 +7,7 @@ import {
   isVideoCvResponse,
   isVideoCvSettingsResponse,
 } from "./responses.ts";
+import type { UploadSession } from "./resumableUpload.ts";
 import type { Subtitles } from "./subtitles.ts";
 import type { VideoCv, VideoCvMetadataInput, VideoCvSettings } from "./types.ts";
 
@@ -42,6 +43,16 @@ export function createVideoCvApi(client: ApiClient, appendPart: AppendPart) {
 
   const one = async (pending: Promise<ApiResult<unknown>>) =>
     expectShape(await pending, isVideoCvResponse);
+  const uploads = "/v1/candidate/video-uploads";
+  const session = async (pending: Promise<ApiResult<unknown>>) =>
+    expectShape(await pending, isUploadResponse);
+  /** Miniature et identifiant de session : la vidéo a été envoyée par morceaux. */
+  const fromUpload = (uploadId: string, thumbnail: PickedFile) => {
+    const form = new FormData();
+    form.append("uploadId", uploadId);
+    appendPart(form, "thumbnail", thumbnail);
+    return form;
+  };
 
   return {
     settings: async (token: string): Promise<ApiResult<{ settings: VideoCvSettings }>> =>
@@ -67,6 +78,50 @@ export function createVideoCvApi(client: ApiClient, appendPart: AppendPart) {
     ): Promise<ApiResult<{ videoCv: VideoCv }>> =>
       one(
         client.upload(`${base}/${id(videoCvId)}/media`, files(video, thumbnail), {
+          token,
+          ...upload,
+        }),
+      ),
+    /** Envoi par morceaux, avec reprise (§12.2). */
+    startUpload: (
+      token: string,
+      sizeBytes: number,
+      mimeType: string,
+    ): Promise<ApiResult<{ upload: UploadSession }>> =>
+      session(client.post(uploads, { sizeBytes, mimeType }, { token })),
+    uploadStatus: (
+      token: string,
+      uploadId: string,
+    ): Promise<ApiResult<{ upload: UploadSession }>> =>
+      session(client.get(`${uploads}/${id(uploadId)}`, { token })),
+    sendChunk: (
+      token: string,
+      uploadId: string,
+      position: number,
+      bytes: Uint8Array,
+    ): Promise<ApiResult<{ upload: UploadSession }>> =>
+      session(
+        client.put(`${uploads}/${id(uploadId)}/chunks/${String(position)}`, bytes, {
+          token,
+          timeoutMs: CHUNK_TIMEOUT_MS,
+        }),
+      ),
+    createFromUpload: (
+      token: string,
+      uploadId: string,
+      thumbnail: PickedFile,
+    ): Promise<ApiResult<{ videoCv: VideoCv }>> =>
+      one(
+        client.upload(base, fromUpload(uploadId, thumbnail), { token, ...upload, method: "POST" }),
+      ),
+    replaceFromUpload: (
+      token: string,
+      videoCvId: string,
+      uploadId: string,
+      thumbnail: PickedFile,
+    ): Promise<ApiResult<{ videoCv: VideoCv }>> =>
+      one(
+        client.upload(`${base}/${id(videoCvId)}/media`, fromUpload(uploadId, thumbnail), {
           token,
           ...upload,
         }),
@@ -98,3 +153,21 @@ export function createVideoCvApi(client: ApiClient, appendPart: AppendPart) {
 }
 
 export type VideoCvApi = ReturnType<typeof createVideoCvApi>;
+
+/** Délai d'un morceau (1 Mio) sur une connexion mobile lente. */
+const CHUNK_TIMEOUT_MS = 60_000;
+
+function isUploadResponse(value: unknown): value is { upload: UploadSession } {
+  if (typeof value !== "object" || value === null) return false;
+  const upload = (value as { upload?: unknown }).upload;
+  if (typeof upload !== "object" || upload === null) return false;
+  const { id, sizeBytes, receivedBytes, chunkSizeBytes } = upload as Record<string, unknown>;
+  return (
+    typeof id === "string" &&
+    Number.isSafeInteger(sizeBytes) &&
+    Number.isSafeInteger(receivedBytes) &&
+    Number.isSafeInteger(chunkSizeBytes) &&
+    (chunkSizeBytes as number) > 0 &&
+    (receivedBytes as number) <= (sizeBytes as number)
+  );
+}
