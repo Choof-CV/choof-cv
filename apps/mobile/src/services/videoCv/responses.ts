@@ -21,6 +21,7 @@ export function isVideoCv(value: unknown): value is VideoCv {
     isNumber(value["height"]) &&
     isNumber(value["sizeBytes"]) &&
     isText(value["mimeType"]) &&
+    (value["hasStream"] === undefined || typeof value["hasStream"] === "boolean") &&
     isRecord(thumbnail) &&
     isText(thumbnail["mimeType"]) &&
     isNumber(thumbnail["width"]) &&

@@ -326,10 +326,10 @@ describe("professional campaigns: API and disposable PostgreSQL", () => {
     ).toEqual([]);
   });
   it("migration rollback and reapply succeeds on this disposable DB", async () => {
-    // Cibles de signalement, mesure et médias des annonces (migrations suivantes) puis annonces.
+    // Streaming, cibles de signalement, mesure et médias des annonces (migrations suivantes) puis annonces.
     await migrate({
       direction: "down",
-      count: 4,
+      count: 5,
       database: connectionConfig(container as StartedPostgreSqlContainer),
     });
     expect(
@@ -337,7 +337,7 @@ describe("professional campaigns: API and disposable PostgreSQL", () => {
     ).toBe(null);
     await migrate({
       direction: "up",
-      count: 4,
+      count: 5,
       database: connectionConfig(container as StartedPostgreSqlContainer),
     });
   });

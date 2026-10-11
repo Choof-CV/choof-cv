@@ -8,6 +8,7 @@ import { parseRange } from "../candidate-profile/candidate-video.service.js";
 import { ErrorCode } from "../common/errors/problem-details.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
 import { MEDIA_STORAGE, type MediaStorage } from "../media/media-storage.js";
+import { StreamsService } from "../media/streams/streams.service.js";
 import { CompanyService } from "./company.service.js";
 import {
   type DiscoveryRow,
@@ -32,6 +33,7 @@ export function view(row: DiscoveryRow): DiscoveryCandidateView {
       durationMs: row.duration_ms,
       width: row.width,
       height: row.height,
+      hasStream: row.has_stream,
       occupation: row.occupation,
       skills: row.video_skills,
       publishedAt: row.published_at.toISOString(),
@@ -68,6 +70,7 @@ export class RecruiterDiscoveryService {
     @Inject(CompanyService) private readonly company: CompanyService,
     @Inject(CandidateSectionsRepository) private readonly sections: CandidateSectionsRepository,
     @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage | null,
+    @Inject(StreamsService) private readonly streams: StreamsService,
   ) {}
 
   async search(
@@ -213,6 +216,12 @@ export class RecruiterDiscoveryService {
     );
     if (bytes === null) throw notFound();
     return { bytes, mimeType: row.video_mime, size, range };
+  }
+
+  /** Streaming adaptatif : liste principale HLS, mêmes droits que la vidéo. */
+  async stream(recruiter: RecruiterIdentity, videoCvId: string): Promise<string> {
+    await this.visible(recruiter, videoCvId);
+    return this.streams.master({ table: "video_cvs", id: videoCvId });
   }
 
   async thumbnail(

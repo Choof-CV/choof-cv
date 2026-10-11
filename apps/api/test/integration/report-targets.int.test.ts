@@ -218,11 +218,12 @@ describe("signalement des offres, entreprises et annonces", () => {
 
   it("rollback de la migration puis réapplication", async () => {
     const database = connectionConfig(container as StartedPostgreSqlContainer);
-    await migrate({ direction: "down", count: 1, database });
+    // Streaming vidéo (migration suivante), puis cibles de signalement.
+    await migrate({ direction: "down", count: 2, database });
     const { rows } = await sql().query<{ n: number }>(
       "SELECT count(*)::int AS n FROM reports WHERE target_type IN ('JOB_OFFER','COMPANY','CAMPAIGN')",
     );
     expect(rows[0]?.n).toBe(0);
-    await migrate({ direction: "up", count: 1, database });
+    await migrate({ direction: "up", count: 2, database });
   });
 });

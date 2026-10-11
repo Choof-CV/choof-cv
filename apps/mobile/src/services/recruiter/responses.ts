@@ -218,6 +218,7 @@ export function isReceivedApplicationResponse(
     isNumber(video["width"]) &&
     isNumber(video["height"]) &&
     isText(video["mimeType"]) &&
+    (video["hasStream"] === undefined || typeof video["hasStream"] === "boolean") &&
     (cv === null || (isRecord(cv) && isText(cv["filename"]) && isNumber(cv["sizeBytes"]))) &&
     Array.isArray(history) &&
     history.every(

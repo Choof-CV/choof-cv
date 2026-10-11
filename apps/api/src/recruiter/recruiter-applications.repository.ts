@@ -32,6 +32,7 @@ export interface ReceivedApplicationRow {
   video_size_bytes: string;
   thumbnail_key: string;
   thumbnail_mime: string;
+  has_stream: boolean;
   cv_key: string | null;
   cv_filename: string | null;
   cv_size_bytes: number | null;
@@ -50,7 +51,7 @@ const select = (
     CASE WHEN ci.id IS NULL THEN NULL ELSE json_build_object('id', ci.id, 'code', ci.code, 'labelFr', ci.label_fr,
       'labelAr', ci.label_ar, 'regionId', ci.region_id) END AS city,
     a.video_title, a.video_duration_ms, a.video_width, a.video_height, a.video_mime, a.video_key,
-    a.video_size_bytes, a.thumbnail_key, a.thumbnail_mime, a.cv_key, a.cv_filename, a.cv_size_bytes,
+    a.video_size_bytes, a.thumbnail_key, a.thumbnail_mime, (a.stream_key IS NOT NULL) AS has_stream, a.cv_key, a.cv_filename, a.cv_size_bytes,
     a.status_changed_at, a.created_at${extra}
   FROM applications a
     JOIN job_offers j ON j.id = a.job_offer_id

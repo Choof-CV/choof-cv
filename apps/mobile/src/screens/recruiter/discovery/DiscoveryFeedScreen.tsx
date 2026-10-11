@@ -655,7 +655,7 @@ function Reel({
   labels: ReelLabels;
 }) {
   const { t } = useTranslation();
-  const videoUrl = discoveryApi.mediaUrl(item.id, "video");
+  const videoUrl = discoveryApi.playbackUrl(item);
   const name = `${item.candidate.firstName} ${item.candidate.lastName}`;
   return (
     <View style={[styles.page, { height }]}>

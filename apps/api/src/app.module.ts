@@ -18,6 +18,7 @@ import { HealthModule } from "./health/health.module.js";
 import { InvitationsModule } from "./invitations/invitations.module.js";
 import { LoggingModule } from "./logging/logging.module.js";
 import { MatchingModule } from "./matching/matching.module.js";
+import { StreamsModule } from "./media/streams/streams.module.js";
 import { MessagingModule } from "./messaging/messaging.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
 import { RecruiterModule } from "./recruiter/recruiter.module.js";
@@ -60,6 +61,7 @@ export class AppModule {
         SpeedMeetingsModule,
         CompanySpaceModule,
         CampaignsModule,
+        StreamsModule,
         AccountModule,
         AdminPlatformModule,
       ],

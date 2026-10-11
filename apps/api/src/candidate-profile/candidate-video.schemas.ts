@@ -45,6 +45,8 @@ export const videoCvSchema = z.object({
   height: z.int(),
   sizeBytes: z.int(),
   mimeType: z.string(),
+  /** Streaming adaptatif disponible (`…/video/stream.m3u8`) ; sinon lecture progressive (`…/video`). */
+  hasStream: z.boolean(),
   thumbnail: z.object({ mimeType: z.string(), width: z.int(), height: z.int() }),
   refusalReason: z.enum(VIDEO_CV_REFUSAL_REASONS).nullable(),
   /** Motif écrit par la modération (refus MODERATION) ; `null` sinon. */

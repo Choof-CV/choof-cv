@@ -34,7 +34,7 @@ export function createVideoCvApi(client: ApiClient, appendPart: AppendPart) {
   };
   const upload = { timeoutMs: VIDEO_UPLOAD_TIMEOUT_MS };
   /** Adresse de lecture authentifiée ; `version` évite une ancienne vidéo en cache après remplacement. */
-  const contentUrl = (videoCv: VideoCv, path: "video" | "thumbnail") =>
+  const contentUrl = (videoCv: VideoCv, path: "video" | "video/stream.m3u8" | "thumbnail") =>
     client.baseUrl === undefined
       ? null
       : `${client.baseUrl}${base}/${id(videoCv.id)}/${path}?v=${encodeURIComponent(videoCv.updatedAt)}`;
@@ -82,7 +82,9 @@ export function createVideoCvApi(client: ApiClient, appendPart: AppendPart) {
       one(client.post(`${base}/${id(videoCvId)}/archive`, undefined, { token })),
     remove: (token: string, videoCvId: string): Promise<ApiResult<undefined>> =>
       client.delete(`${base}/${id(videoCvId)}`, { token }),
-    videoUrl: (videoCv: VideoCv) => contentUrl(videoCv, "video"),
+    /** Streaming adaptatif (HLS) s'il existe, sinon fichier progressif. */
+    videoUrl: (videoCv: VideoCv) =>
+      contentUrl(videoCv, videoCv.hasStream === true ? "video/stream.m3u8" : "video"),
     thumbnailUrl: (videoCv: VideoCv) => contentUrl(videoCv, "thumbnail"),
   };
 }

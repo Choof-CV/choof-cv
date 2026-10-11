@@ -32,6 +32,8 @@ export interface VideoCv {
   height: number;
   sizeBytes: number;
   mimeType: string;
+  /** Streaming adaptatif (HLS) disponible ; absent ou faux : lecture progressive. */
+  hasStream?: boolean;
   thumbnail: { mimeType: string; width: number; height: number };
   /** Échec du traitement, ou refus par la modération après publication (Lot 3.K, A7). */
   refusalReason: "PROCESSING_FAILED" | "MODERATION" | null;

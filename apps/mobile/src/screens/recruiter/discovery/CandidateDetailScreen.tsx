@@ -139,7 +139,7 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
     setLoad({ status: "ready", candidate: { ...item, isFavorite: !item.isFavorite } });
   };
 
-  const videoUrl = discoveryApi.mediaUrl(item.id, "video");
+  const videoUrl = discoveryApi.playbackUrl(item);
   const photoUrl = discoveryApi.mediaUrl(item.id, "photo");
   const label = (ref: { labelFr: string; labelAr: string }) => referentialLabel(ref, language);
   const name = `${candidate.firstName} ${candidate.lastName}`;

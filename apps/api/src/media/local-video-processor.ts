@@ -10,6 +10,17 @@ import {
   type ProcessedVideo,
   type VideoProcessor,
 } from "./video-processor.js";
+import { packageStream, type RenditionOutput, StreamPackagingError } from "./video-stream.js";
+
+/**
+ * Qualités du streaming adaptatif (9:16 exact, largeurs multiples de 18) : seules celles qui ne dépassent pas la
+ * vidéo d'origine sont produites. Morceaux de 4 s, une image clé toutes les 4 s (30 images/s).
+ */
+export const STREAM_LADDER = [
+  { width: 360, videoBitrate: "700k" },
+  { width: 540, videoBitrate: "1400k" },
+  { width: 720, videoBitrate: "2500k" },
+] as const;
 
 const execute = promisify(execFile);
 export type VideoCommandRunner = (executable: string, args: string[]) => Promise<void>;
@@ -97,12 +108,86 @@ export class LocalVideoProcessor implements VideoProcessor {
         image.length === 0
       )
         throw new VideoProcessingError(false, "sortie vidéo invalide");
+      const stream = await this.stream(directory, source, original.value.width);
       return {
         ...decoded.value,
-        media: { video, thumbnail: image, thumbnailWidth: width, thumbnailHeight: height },
+        media: { video, thumbnail: image, thumbnailWidth: width, thumbnailHeight: height, stream },
       };
     } finally {
       await rm(directory, { recursive: true, force: true });
+    }
+  }
+
+  /** Qualités HLS fMP4 (un fichier chacune), regroupées dans un seul objet. */
+  private async stream(directory: string, source: string, sourceWidth: number) {
+    const rungs = STREAM_LADDER.filter((rung) => rung.width <= sourceWidth);
+    const ladder =
+      rungs.length > 0
+        ? rungs
+        : [
+            {
+              width: Math.max(18, Math.floor(sourceWidth / 18) * 18),
+              videoBitrate: STREAM_LADDER[0].videoBitrate,
+            },
+          ];
+    const outputs: RenditionOutput[] = [];
+    for (const [index, rung] of ladder.entries()) {
+      const height = (rung.width * 16) / 9;
+      const playlist = join(directory, `stream-${String(index)}.m3u8`);
+      const file = join(directory, `stream-${String(index)}.mp4`);
+      await this.run([
+        "-nostdin",
+        "-v",
+        "error",
+        "-i",
+        source,
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a?",
+        "-vf",
+        `scale=${String(rung.width)}:${String(height)},setsar=1`,
+        "-c:v",
+        "libopenh264",
+        "-b:v",
+        rung.videoBitrate,
+        "-g",
+        "120",
+        "-pix_fmt",
+        "yuv420p",
+        "-r",
+        "30",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "96k",
+        "-map_metadata",
+        "-1",
+        "-f",
+        "hls",
+        "-hls_time",
+        "4",
+        "-hls_playlist_type",
+        "vod",
+        "-hls_segment_type",
+        "fmp4",
+        "-hls_flags",
+        "single_file+independent_segments",
+        "-hls_segment_filename",
+        file,
+        "-y",
+        playlist,
+      ]);
+      const [text, bytes] = await Promise.all([readFile(playlist, "utf8"), readFile(file)]);
+      outputs.push({ width: rung.width, height, playlist: text, file: bytes });
+    }
+    try {
+      return packageStream(outputs);
+    } catch (error) {
+      if (error instanceof StreamPackagingError) {
+        throw new VideoProcessingError(false, "sortie de streaming invalide");
+      }
+      throw error;
     }
   }
 

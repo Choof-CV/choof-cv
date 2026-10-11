@@ -214,7 +214,16 @@ export class CandidateApplicationsRepository {
         invitationId,
       ],
     );
-    return rows[0]?.id ?? "";
+    const id = rows[0]?.id ?? "";
+    // Streaming adaptatif figé avec la vidéo (même objet), seulement s'il correspond à la vidéo copiée.
+    await db.query(
+      `UPDATE applications a SET stream_key = v.stream_key, stream_size_bytes = v.stream_size_bytes,
+         stream_renditions = v.stream_renditions
+       FROM video_cvs v
+       WHERE a.id = $1 AND v.id = a.video_cv_id AND v.video_key = a.video_key AND v.stream_key IS NOT NULL`,
+      [id],
+    );
+    return id;
   }
 
   async lock(

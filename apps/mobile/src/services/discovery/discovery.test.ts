@@ -121,6 +121,20 @@ describe("fil de découverte : client API", () => {
     assert.equal(api.mediaUrl(ID, "photo"), `${baseUrl}/v1/recruiter/candidates/${ID}/photo`);
   });
 
+  it("lecture : streaming adaptatif (HLS) s'il existe, sinon fichier progressif", () => {
+    const api = createDiscoveryApi(createApiClient({ baseUrl }));
+    assert.equal(
+      api.playbackUrl({ id: ID, video: { hasStream: true } }),
+      `${baseUrl}/v1/recruiter/candidates/${ID}/video/stream.m3u8`,
+    );
+    for (const video of [{ hasStream: false }, {}]) {
+      assert.equal(
+        api.playbackUrl({ id: ID, video }),
+        `${baseUrl}/v1/recruiter/candidates/${ID}/video`,
+      );
+    }
+  });
+
   it("tous les filtres encodés ; compétences séparées par des virgules", async () => {
     const api = createDiscoveryApi(createApiClient({ baseUrl }));
     await api.search("jeton", {

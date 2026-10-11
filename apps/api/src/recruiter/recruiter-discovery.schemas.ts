@@ -129,6 +129,8 @@ export const discoveryCandidateSchema = z.object({
     durationMs: z.int(),
     width: z.int(),
     height: z.int(),
+    /** Streaming adaptatif disponible (`…/video/stream.m3u8`) ; sinon lecture progressive (`…/video`). */
+    hasStream: z.boolean(),
     occupation: reference.nullable(),
     skills: z.array(reference),
     publishedAt: z.string(),

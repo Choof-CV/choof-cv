@@ -86,7 +86,7 @@ réel n'est consignée dans un procès-verbal (SM-14) et la documentation d'expl
 | A-3 | Aucune procédure de sauvegarde, de restauration, de déploiement ni de reprise par un tiers (§11, §12.3, §15 « Sauvegarde ») | Sauvegarde et restauration : [BACKUP-RESTORE.md](BACKUP-RESTORE.md) (10/10/2026) ; déploiement et reprise par un tiers : L-3 reste YELLOW |
 | A-4 | Contradiction du CDC sur l'annonce sponsorisée : §4 classe « options sponsorisées » en évolution, §7.5 décrit annonces et publicités, §15 en fait un parcours critique de recette | Décision A1 OUVERTE ; exigence conservée (G-15) |
 | A-5 | Ancien écart de lien des consentements et de version affichée | Instantanés immuables et IDs affichés acceptés explicitement ; régression publication entre lecture et acceptation testée. Textes approuvés absents : blocage mobile, preuves historiques provisoires non promues en preuves légales |
-| A-6 | Médias privés servis par l'API authentifiée (jamais publics), sans lien à durée limitée ; aucune compression ni diffusion adaptative côté serveur (vidéo servie telle qu'envoyée) | O-003, D-010, D-011 (fournisseur vidéo) |
+| A-6 | Médias privés servis par l'API authentifiée (jamais publics), sans lien à durée limitée ; aucune compression ni diffusion adaptative côté serveur (vidéo servie telle qu'envoyée) | Compression FFmpeg (Lot local MVP) puis **streaming adaptatif HLS** des CV vidéo (10/10/2026, D-011) : 360p/540p/720p, liens de lecture signés valables 1 h (`video-stream.int.test.ts`, vrai encodeur) ; restent en lecture progressive authentifiée : vidéos des annonces et console d'administration ; fournisseur vidéo (O-003) non requis |
 
 
 

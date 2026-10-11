@@ -26,6 +26,7 @@ export interface DiscoveryRow {
   video_size_bytes: string;
   thumbnail_key: string;
   thumbnail_mime: string;
+  has_stream: boolean;
   occupation: Reference | null;
   video_skills: Reference[];
   published_at: Date;
@@ -82,6 +83,7 @@ export const VISIBLE_TO_COMPANY = (v: string, p: string) => `(${v}.status = 'PUB
 /** Colonnes d'un candidat du fil, vues par le recruteur `$2` (favori). Alias : `v` (CV vidéo), `p` (profil). */
 export const COLUMNS = `v.id AS video_cv_id, v.user_id AS candidate_user_id, v.title AS video_title, v.duration_ms,
     v.width, v.height, v.video_key, v.video_mime, v.video_size_bytes, v.thumbnail_key, v.thumbnail_mime,
+    (v.stream_key IS NOT NULL) AS has_stream,
     CASE WHEN o.id IS NULL THEN NULL ELSE ${reference("o")} END AS occupation,
     COALESCE((SELECT json_agg(${reference("s")} ORDER BY s.label_fr, s.code)
               FROM video_cv_skills vs JOIN skills s ON s.id = vs.skill_id WHERE vs.video_cv_id = v.id),

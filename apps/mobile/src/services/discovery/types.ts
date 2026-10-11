@@ -13,6 +13,8 @@ export interface DiscoveryCandidate {
     durationMs: number;
     width: number;
     height: number;
+    /** Streaming adaptatif (HLS) disponible ; absent ou faux : lecture progressive. */
+    hasStream?: boolean;
     occupation: LabelledRef | null;
     skills: LabelledRef[];
     publishedAt: string;

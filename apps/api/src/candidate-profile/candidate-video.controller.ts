@@ -27,6 +27,7 @@ import { type CandidateIdentity, CurrentCandidate } from "../auth/candidate-owne
 import { PROBLEM_CONTENT_TYPE } from "../common/errors/problem-details.js";
 import { ZodValidationPipe } from "../common/validation/zod-validation.pipe.js";
 import { PHOTO_TYPES } from "../media/file-inspection.js";
+import { HLS_CONTENT_TYPE } from "../media/streams/streams.service.js";
 import { VIDEO_MAX_BYTES, VIDEO_TYPES } from "../media/video-inspection.js";
 import { PROBLEM_DETAILS_REF, zodToOpenApi } from "../openapi/openapi.js";
 import { CandidateVideoService, type UploadedVideoCv } from "./candidate-video.service.js";
@@ -253,6 +254,21 @@ export class CandidateVideoController {
       length: content.bytes.length,
       disposition: "inline",
     });
+  }
+
+  /** Streaming adaptatif (HLS) : liste principale, liens signés à durée limitée ; 404 sans streaming. */
+  @Get(":id/video/stream.m3u8")
+  @Header("Cache-Control", "private, no-store")
+  @ApiProduces(HLS_CONTENT_TYPE)
+  @ApiResponse({ status: HttpStatus.OK, description: "Liste principale HLS" })
+  async stream(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<string> {
+    const playlist = await this.videos.stream(candidate, id);
+    response.type(HLS_CONTENT_TYPE);
+    return playlist;
   }
 
   /** Lecture privée : réponse entière (200) ou partielle (206, en-tête `Range`), pour les lecteurs vidéo. */

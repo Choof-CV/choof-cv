@@ -145,6 +145,11 @@ export function createRecruiterApi(client: ApiClient, appendFile: AppendFile) {
     /** Fichiers envoyés par le candidat et sa photo : lecture authentifiée uniquement. */
     mediaUrl: (applicationId: string, media: "video" | "thumbnail" | "cv" | "photo") =>
       url(`applications/${id(applicationId)}/${media}`),
+    /** Lecture de la vidéo envoyée : streaming adaptatif (HLS) s'il existe, sinon fichier progressif. */
+    playbackUrl: (application: { id: string; video: { hasStream?: boolean } }) =>
+      url(
+        `applications/${id(application.id)}/video${application.video.hasStream === true ? "/stream.m3u8" : ""}`,
+      ),
   };
 }
 

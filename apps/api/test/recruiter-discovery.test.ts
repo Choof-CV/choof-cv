@@ -104,6 +104,7 @@ describe("OpenAPI : routes du fil de découverte", () => {
         "GET /v1/recruiter/candidates/{videoCvId}/photo",
         "GET /v1/recruiter/candidates/{videoCvId}/thumbnail",
         "GET /v1/recruiter/candidates/{videoCvId}/video",
+        "GET /v1/recruiter/candidates/{videoCvId}/video/stream.m3u8",
         "POST /v1/recruiter/candidates/{videoCvId}/dismiss",
         "POST /v1/recruiter/candidates/{videoCvId}/favorite",
         "POST /v1/recruiter/candidates/{videoCvId}/view",

@@ -30,6 +30,7 @@ function isVideo(value: unknown): boolean {
     isNumber(value["durationMs"]) &&
     isNumber(value["width"]) &&
     isNumber(value["height"]) &&
+    (value["hasStream"] === undefined || typeof value["hasStream"] === "boolean") &&
     (value["occupation"] === null || isLabelledRef(value["occupation"])) &&
     isListOf(value["skills"], isLabelledRef) &&
     isText(value["publishedAt"])

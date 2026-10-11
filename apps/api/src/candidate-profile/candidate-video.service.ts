@@ -20,7 +20,9 @@ import {
   stripJpegMetadata,
 } from "../media/file-inspection.js";
 import { MEDIA_STORAGE, type MediaStorage } from "../media/media-storage.js";
+import { StreamsService } from "../media/streams/streams.service.js";
 import { inspectVideo, VIDEO_MAX_BYTES, type VideoFailure } from "../media/video-inspection.js";
+import type { PackagedStream } from "../media/video-stream.js";
 import {
   VIDEO_PROCESSOR,
   VideoProcessingError,
@@ -69,6 +71,7 @@ function view(row: VideoCvRow): VideoCvView {
     height: row.height,
     sizeBytes: Number(row.video_size_bytes),
     mimeType: row.video_mime,
+    hasStream: row.has_stream,
     thumbnail: {
       mimeType: row.thumbnail_mime,
       width: row.thumbnail_width,
@@ -108,6 +111,7 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
     @Inject(CandidateVideoRepository) private readonly videos: CandidateVideoRepository,
     @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage | null,
     @Inject(VIDEO_PROCESSOR) private readonly processor: VideoProcessor | null,
+    @Inject(StreamsService) private readonly streams: StreamsService,
   ) {}
 
   /** Reprise des traitements interrompus, puis vérification périodique (échecs transitoires). */
@@ -310,6 +314,12 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
    * Vidéo du candidat, entière ou partielle (`Range: bytes=…`, lecture progressive des lecteurs vidéo).
    * `range` : plage déjà validée par rapport à la taille connue.
    */
+  /** Streaming adaptatif de sa propre vidéo (aperçu) : liste principale HLS. */
+  async stream(candidate: CandidateIdentity, id: string): Promise<string> {
+    ownedByCandidate(await this.videos.find(candidate.userId, id), candidate, ownerOf);
+    return this.streams.master({ table: "video_cvs", id });
+  }
+
   async video(
     candidate: CandidateIdentity,
     id: string,
@@ -375,6 +385,7 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
           {
             video: generated.video,
             thumbnail: generated.thumbnail,
+            ...(generated.stream === undefined ? {} : { stream: generated.stream }),
             info: {
               videoMime: "video/mp4",
               durationMs: processed.durationMs,
@@ -467,7 +478,7 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
    */
   private async store<T>(
     storage: MediaStorage,
-    validated: Awaited<ReturnType<CandidateVideoService["validate"]>>,
+    validated: Awaited<ReturnType<CandidateVideoService["validate"]>> & { stream?: PackagedStream },
     reference: (
       db: Parameters<Parameters<CandidateProfileRepository["transaction"]>[0]>[0],
       media: VideoCvMedia,
@@ -480,12 +491,29 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
       videoSizeBytes: validated.video.length,
       videoSha256: createHash("sha256").update(validated.video).digest("hex"),
       thumbnailSizeBytes: validated.thumbnail.length,
+      ...(validated.stream === undefined
+        ? {}
+        : {
+            stream: {
+              key: `candidate-media/${randomUUID()}`,
+              sizeBytes: validated.stream.bytes.length,
+              sha256: createHash("sha256").update(validated.stream.bytes).digest("hex"),
+              renditions: validated.stream.renditions,
+            },
+          }),
     };
-    const keys = [media.videoKey, media.thumbnailKey];
+    const keys = [
+      media.videoKey,
+      media.thumbnailKey,
+      ...(media.stream === undefined ? [] : [media.stream.key]),
+    ];
     for (const key of keys) await this.mediaRepository.markUploadPending(key);
     try {
       await storage.put(media.videoKey, validated.video, media.videoMime);
       await storage.put(media.thumbnailKey, validated.thumbnail, media.thumbnailMime);
+      if (media.stream !== undefined && validated.stream !== undefined) {
+        await storage.put(media.stream.key, validated.stream.bytes, "video/mp4");
+      }
     } catch (error) {
       for (const key of keys) await this.media.discard(key);
       this.logger.error(

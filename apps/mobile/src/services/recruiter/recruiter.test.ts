@@ -172,6 +172,14 @@ describe("espace recruteur : client API", () => {
       `${baseUrl}/v1/recruiter/applications/${OTHER}/video`,
     );
     assert.equal(api.mediaUrl(OTHER, "cv"), `${baseUrl}/v1/recruiter/applications/${OTHER}/cv`);
+    assert.equal(
+      api.playbackUrl({ id: OTHER, video: { hasStream: true } }),
+      `${baseUrl}/v1/recruiter/applications/${OTHER}/video/stream.m3u8`,
+    );
+    assert.equal(
+      api.playbackUrl({ id: OTHER, video: {} }),
+      `${baseUrl}/v1/recruiter/applications/${OTHER}/video`,
+    );
     assert.equal(api.exportUrl(ID), `${baseUrl}/v1/recruiter/jobs/${ID}/applications/export`);
   });
 

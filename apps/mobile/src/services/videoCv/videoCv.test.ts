@@ -198,6 +198,11 @@ describe("CV vidéo : client API (/v1/candidate/video-cvs)", () => {
       api.thumbnailUrl(VIDEO_CV),
       `${baseUrl}/v1/candidate/video-cvs/${ID}/thumbnail?v=${version}`,
     );
+    // Streaming adaptatif (HLS) quand le serveur l'a produit.
+    assert.equal(
+      api.videoUrl({ ...VIDEO_CV, hasStream: true }),
+      `${baseUrl}/v1/candidate/video-cvs/${ID}/video/stream.m3u8?v=${version}`,
+    );
   });
 
   it("session expirée : message et retour à la connexion", async () => {

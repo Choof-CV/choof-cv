@@ -198,7 +198,7 @@ export function RecruiterApplicationDetailScreen({ route, navigation }: Props) {
     }
   };
 
-  const videoUrl = recruiterApi.mediaUrl(application.id, "video");
+  const videoUrl = recruiterApi.playbackUrl(application);
   const photoUrl = recruiterApi.mediaUrl(application.id, "photo");
   const name =
     profile === null

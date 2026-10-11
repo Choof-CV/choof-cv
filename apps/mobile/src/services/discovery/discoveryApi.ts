@@ -97,6 +97,13 @@ export function createDiscoveryApi(client: ApiClient) {
       client.baseUrl === undefined
         ? null
         : `${client.baseUrl}${base}/candidates/${id(videoCvId)}/${media}`,
+    /** Lecture de la vidéo : streaming adaptatif (HLS) s'il existe, sinon fichier progressif. */
+    playbackUrl: (candidate: { id: string; video: { hasStream?: boolean } }) =>
+      client.baseUrl === undefined
+        ? null
+        : `${client.baseUrl}${base}/candidates/${id(candidate.id)}/video${
+            candidate.video.hasStream === true ? "/stream.m3u8" : ""
+          }`,
   };
 }
 

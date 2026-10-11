@@ -169,7 +169,15 @@ export interface ReceivedApplicationDetail extends ReceivedApplication {
     skills: LabelledRef[];
     languages: { language: LabelledRef; level: LanguageLevel }[];
   } | null;
-  video: { title: string; durationMs: number; width: number; height: number; mimeType: string };
+  video: {
+    title: string;
+    durationMs: number;
+    width: number;
+    height: number;
+    mimeType: string;
+    /** Streaming adaptatif (HLS) disponible ; absent ou faux : lecture progressive. */
+    hasStream?: boolean;
+  };
   cv: { filename: string; sizeBytes: number } | null;
   history: {
     from: ApplicationStatus | null;

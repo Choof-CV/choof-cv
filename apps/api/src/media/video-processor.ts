@@ -1,5 +1,6 @@
 import type { MediaStorage } from "./media-storage.js";
 import { probeVideo } from "./video-inspection.js";
+import type { PackagedStream } from "./video-stream.js";
 
 /** Résultat du traitement d'une vidéo stockée. */
 export interface ProcessedVideo {
@@ -7,7 +8,14 @@ export interface ProcessedVideo {
   width: number;
   height: number;
   /** Optional real encoded output. Verification-only adapters never manufacture these bytes. */
-  media?: { video: Buffer; thumbnail: Buffer; thumbnailWidth: number; thumbnailHeight: number };
+  media?: {
+    video: Buffer;
+    thumbnail: Buffer;
+    thumbnailWidth: number;
+    thumbnailHeight: number;
+    /** Streaming adaptatif (HLS, plusieurs qualités regroupées), quand l'encodeur le produit. */
+    stream?: PackagedStream;
+  };
 }
 
 /** Échec du traitement : `transient` (stockage indisponible, nouvelle tentative) ou définitif. */

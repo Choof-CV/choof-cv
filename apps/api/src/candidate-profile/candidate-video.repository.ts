@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type pg from "pg";
 import { DATABASE_POOL } from "../database/database.module.js";
+import type { StreamRendition } from "../media/video-stream.js";
 import type { VideoCvStatus } from "./candidate-video.schemas.js";
 
 type Queryable = pg.Pool | pg.PoolClient;
@@ -23,6 +24,7 @@ export interface VideoCvRow {
   thumbnail_mime: string;
   thumbnail_width: number;
   thumbnail_height: number;
+  has_stream: boolean;
   refusal_reason: "PROCESSING_FAILED" | "MODERATION" | null;
   moderation_reason: string | null;
   processing_attempts: number;
@@ -47,6 +49,15 @@ export interface VideoCvMedia {
   thumbnailSizeBytes: number;
   thumbnailWidth: number;
   thumbnailHeight: number;
+  /** Streaming adaptatif (HLS), produit par le traitement ; absent pour une vidéo envoyée. */
+  stream?: VideoCvStream;
+}
+
+export interface VideoCvStream {
+  key: string;
+  sizeBytes: number;
+  sha256: string;
+  renditions: StreamRendition[];
 }
 
 const reference = (alias: string) =>
@@ -59,6 +70,7 @@ const SELECT = `SELECT v.id, v.user_id, v.status, v.title,
               WHERE vs.video_cv_id = v.id), '[]'::json) AS skills,
     v.video_key, v.video_mime, v.video_size_bytes, v.duration_ms, v.width, v.height,
     v.thumbnail_key, v.thumbnail_mime, v.thumbnail_width, v.thumbnail_height,
+    (v.stream_key IS NOT NULL) AS has_stream,
     v.refusal_reason, v.moderation_reason, v.processing_attempts, v.processed_at, v.published_at,
     v.archived_at,
     v.created_at, v.updated_at
@@ -147,10 +159,19 @@ export class CandidateVideoRepository {
       `UPDATE video_cvs SET video_key = $3, video_mime = $4, video_size_bytes = $5, video_sha256 = $6,
          duration_ms = $7, width = $8, height = $9, thumbnail_key = $10, thumbnail_mime = $11,
          thumbnail_size_bytes = $12, thumbnail_width = $13, thumbnail_height = $14,
+         stream_key = $15, stream_size_bytes = $16, stream_sha256 = $17, stream_renditions = $18,
          status = 'PROCESSING', refusal_reason = NULL, processing_attempts = 0,
          processed_at = NULL, published_at = NULL
        WHERE id = $1 AND user_id = $2`,
-      [id, ownerUserId, ...mediaValues(media)],
+      [
+        id,
+        ownerUserId,
+        ...mediaValues(media),
+        media.stream?.key ?? null,
+        media.stream?.sizeBytes ?? null,
+        media.stream?.sha256 ?? null,
+        media.stream === undefined ? null : JSON.stringify(media.stream.renditions),
+      ],
     );
   }
 
