@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   visibilityPressed: {
-    backgroundColor: "#E6E3DC",
+    backgroundColor: "#E6E6E6",
   },
   visibilityText: {
     fontSize: 13,

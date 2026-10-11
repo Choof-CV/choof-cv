@@ -31,7 +31,7 @@ export interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const HEIGHT: Record<ButtonSize, number> = { lg: 52, md: 44, sm: 36 };
+const HEIGHT: Record<ButtonSize, number> = { lg: 56, md: 44, sm: 36 };
 
 const VARIANTS: Record<
   ButtonVariant,
@@ -44,7 +44,7 @@ const VARIANTS: Record<
     color: colors.onPrimary,
   },
   secondary: {
-    box: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
+    box: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.text },
     pressed: { backgroundColor: colors.surfaceMuted },
     text: "default",
     color: colors.text,
@@ -108,7 +108,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        { minHeight: HEIGHT[size], borderRadius: size === "sm" ? radius.sm : radius.md },
+        { minHeight: HEIGHT[size], borderRadius: size === "sm" ? radius.sm + 2 : radius.md + 2 },
         size === "lg" ? styles.padLg : styles.padMd,
         look.box,
         selected === true && styles.selected,

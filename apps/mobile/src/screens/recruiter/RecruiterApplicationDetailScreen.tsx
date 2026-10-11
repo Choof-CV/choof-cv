@@ -864,9 +864,9 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     padding: spacing.ms,
     borderRadius: radius.md,
-    backgroundColor: "#FBF6EC",
+    backgroundColor: "#F2F2F2",
     borderWidth: 1,
-    borderColor: "#F0E4CC",
+    borderColor: "#E6E6E6",
   },
   timelineItem: {
     flexDirection: "row",

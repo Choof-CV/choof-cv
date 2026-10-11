@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   },
   selected: {
     backgroundColor: colors.surface,
-    shadowColor: "#111827",
+    shadowColor: "#000000",
     shadowOpacity: 0.08,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },

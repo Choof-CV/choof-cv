@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               },
             ]}
           >
-            <Icon name={toast.icon} size={18} color="#86EFAC" />
+            <Icon name={toast.icon} size={18} color={colors.onPrimary} />
             <AppText variant="bodySmall" tone="inverse" style={styles.text}>
               {toast.message}
             </AppText>

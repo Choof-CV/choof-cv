@@ -835,7 +835,7 @@ const styles = StyleSheet.create({
     end: 0,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
-    backgroundColor: "rgba(11, 13, 20, 0.9)",
+    backgroundColor: "rgba(0, 0, 0, 0.9)",
   },
   searchRow: {
     flexDirection: "row",
@@ -852,7 +852,7 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: "rgba(11, 13, 20, 0.5)",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -933,6 +933,6 @@ const styles = StyleSheet.create({
   },
   objectiveText: {
     flex: 1,
-    color: "#0B5566",
+    color: "#0A0A0A",
   },
 });

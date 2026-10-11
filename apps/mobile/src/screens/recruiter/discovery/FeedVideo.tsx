@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     paddingBottom: 160,
   },
   veil: {
-    backgroundColor: "rgba(11, 13, 20, 0.45)",
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
   },
   text: {
     textAlign: "center",

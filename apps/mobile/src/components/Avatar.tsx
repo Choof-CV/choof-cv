@@ -4,15 +4,8 @@ import { colors, radius } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
 
 /** Couleurs des avatars et monogrammes sans photo ni logo (choix stable d'après le nom). */
-const PALETTE = [
-  "#2A3FD1",
-  "#0E7490",
-  "#9A3412",
-  "#4D7C0F",
-  "#5B21B6",
-  "#1E2C9A",
-  "#B45309",
-] as const;
+// Noir et gris foncés : initiales blanches toujours lisibles (direction noir et blanc).
+const PALETTE = ["#0A0A0A", "#262626", "#3A3A3A", "#1A1A1A", "#4A4A4A"] as const;
 
 /** Initiales (2 lettres au plus) d'un nom de personne ou d'entreprise. */
 export function initialsOf(name: string): string {

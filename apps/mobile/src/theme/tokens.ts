@@ -1,43 +1,47 @@
-// Jetons de design CHOOF CV (refonte UI-1, d'après les maquettes UI-0 validées le 02/10/2026).
+// Jetons de design CHOOF CV : direction « noir et blanc » (maquette du 11/10/2026, choisie par Omar).
 // Proposition de design : palette et typographie non validées officiellement par Choof CV ; wordmark provisoire.
 // Espacements et alignements en propriétés logiques (start/end) uniquement, pour le RTL.
 
 export const colors = {
-  primary: "#2A3FD1",
-  primaryDark: "#1E2C9A",
-  primaryTint: "#EEF0FC",
-  primaryTintStrong: "#DFE3FA",
-  accent: "#E8A33D",
-  accentTint: "#FDF3E3",
-  /** Texte sur fond accent ou accent clair (jamais de blanc sur l'accent : contraste insuffisant). */
-  accentInk: "#7A4A07",
-  onAccent: "#2B1A02",
-  background: "#F6F5F2",
+  primary: "#0A0A0A",
+  /** Appui sur une action noire, et texte sur les teintes claires. */
+  primaryDark: "#262626",
+  primaryTint: "#F2F2F2",
+  primaryTintStrong: "#E6E6E6",
+  accent: "#0A0A0A",
+  accentTint: "#F2F2F2",
+  accentInk: "#0A0A0A",
+  onAccent: "#FFFFFF",
+  background: "#FFFFFF",
   surface: "#FFFFFF",
-  surfaceMuted: "#EFEDE8",
-  text: "#111827",
-  textSecondary: "#4B5563",
-  textTertiary: "#6B7280",
-  border: "#E2DFD8",
-  borderStrong: "#CFCAC0",
-  success: "#157F3D",
-  successTint: "#E6F3EB",
-  warning: "#B45309",
-  warningTint: "#FCEFE1",
+  surfaceMuted: "#F2F2F2",
+  text: "#0A0A0A",
+  /** 6,7:1 sur blanc. */
+  textSecondary: "#5C5C5C",
+  /** 4,7:1 sur blanc. */
+  textTertiary: "#737373",
+  border: "#E6E6E6",
+  borderStrong: "#D4D4D4",
+  // États : lus par la forme (plein, contour, icône) plutôt que par la couleur. Seules les erreurs gardent un
+  // rouge sombre, pour qu'un problème ne passe jamais inaperçu.
+  success: "#0A0A0A",
+  successTint: "#F2F2F2",
+  warning: "#0A0A0A",
+  warningTint: "#F2F2F2",
   error: "#B42318",
   errorTint: "#FDECEB",
-  info: "#0E7490",
-  infoTint: "#E2F2F6",
+  info: "#0A0A0A",
+  infoTint: "#F2F2F2",
   /** Fond des surfaces vidéo et voile posé sur la vidéo. */
-  video: "#0B0D14",
-  overlay: "rgba(11, 13, 20, 0.6)",
-  glass: "rgba(255, 255, 255, 0.16)",
+  video: "#0A0A0A",
+  overlay: "rgba(0, 0, 0, 0.6)",
+  glass: "rgba(255, 255, 255, 0.14)",
   glassBorder: "rgba(255, 255, 255, 0.22)",
   onPrimary: "#FFFFFF",
-  disabled: "#C9CEF2",
+  disabled: "#D4D4D4",
   // Alias des écrans antérieurs à la refonte.
-  textMuted: "#4B5563",
-  primaryPressed: "#1E2C9A",
+  textMuted: "#5C5C5C",
+  primaryPressed: "#262626",
   danger: "#B42318",
   dangerSurface: "#FDECEB",
 } as const;
@@ -56,15 +60,15 @@ export const spacing = {
 
 export const radius = {
   sm: 8,
-  md: 12,
-  lg: 20,
+  md: 14,
+  lg: 22,
   pill: 999,
 } as const;
 
 /** Polices système (SF Pro sur iOS, Roboto sur Android ; arabe : SF Arabic, Noto Sans Arabic). */
 export const typography = {
-  display: { fontSize: 32, lineHeight: 38, fontWeight: "800", letterSpacing: -0.6 },
-  h1: { fontSize: 26, lineHeight: 32, fontWeight: "800", letterSpacing: -0.4 },
+  display: { fontSize: 36, lineHeight: 38, fontWeight: "900", letterSpacing: -1.2 },
+  h1: { fontSize: 30, lineHeight: 34, fontWeight: "800", letterSpacing: -0.9 },
   h2: { fontSize: 21, lineHeight: 28, fontWeight: "700", letterSpacing: -0.2 },
   h3: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
   body: { fontSize: 16, lineHeight: 24, fontWeight: "400" },
@@ -73,7 +77,7 @@ export const typography = {
   label: { fontSize: 14, lineHeight: 18, fontWeight: "600" },
   button: { fontSize: 16, lineHeight: 20, fontWeight: "600" },
   // Alias des écrans antérieurs à la refonte.
-  title: { fontSize: 26, lineHeight: 32, fontWeight: "800", letterSpacing: -0.4 },
+  title: { fontSize: 30, lineHeight: 34, fontWeight: "800", letterSpacing: -0.9 },
   subtitle: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
 } as const;
 
@@ -82,7 +86,7 @@ export type TypographyVariant = keyof typeof typography;
 /** Ombre unique, réservée aux éléments flottants (feuilles, messages éphémères). */
 export const shadow = {
   float: {
-    shadowColor: "#111827",
+    shadowColor: "#000000",
     shadowOpacity: 0.16,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },

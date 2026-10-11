@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     flex: 1,
-    color: "#0B5566",
+    color: "#0A0A0A",
   },
   hero: {
     height: 290,

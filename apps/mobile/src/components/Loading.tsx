@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   skeleton: {
-    backgroundColor: "#ECE9E3",
+    backgroundColor: "#EDEDED",
   },
   card: {
     backgroundColor: colors.surface,
