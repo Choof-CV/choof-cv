@@ -1,3 +1,4 @@
+import { isSubtitles } from "../videoCv/subtitles.ts";
 import {
   isListOf,
   isNullableText,
@@ -219,6 +220,9 @@ export function isReceivedApplicationResponse(
     isNumber(video["height"]) &&
     isText(video["mimeType"]) &&
     (video["hasStream"] === undefined || typeof video["hasStream"] === "boolean") &&
+    (video["subtitles"] === undefined ||
+      video["subtitles"] === null ||
+      isSubtitles(video["subtitles"])) &&
     (cv === null || (isRecord(cv) && isText(cv["filename"]) && isNumber(cv["sizeBytes"]))) &&
     Array.isArray(history) &&
     history.every(

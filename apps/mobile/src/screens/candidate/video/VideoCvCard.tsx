@@ -37,6 +37,7 @@ import {
 import { colors, radius, spacing } from "../../../theme/tokens.ts";
 import { importVideo, recordVideo, thumbnailOf, type VideoPick } from "./videoDevice.ts";
 import { VideoGuide, VideoMetadataEditor, VideoPlayer } from "./VideoCvParts.tsx";
+import { VideoSubtitlesEditor } from "./VideoSubtitlesEditor.tsx";
 
 type Load =
   | { status: "loading" }
@@ -50,6 +51,8 @@ type Message = {
     | "videoCv.saved"
     | "videoCv.published"
     | "videoCv.archived"
+    | "videoCv.subtitles.saved"
+    | "videoCv.subtitles.cleared"
     | "videoCv.deleted";
   ok: boolean;
   /** Après un envoi échoué : la suite possible (renvoyer, plus tard, autre vidéo, se reconnecter). */
@@ -381,7 +384,9 @@ export function VideoCvCard({
             </View>
           </View>
         ) : null}
-        {actions.canPlay && url !== null ? <VideoPlayer uri={url} token={token} /> : null}
+        {actions.canPlay && url !== null ? (
+          <VideoPlayer uri={url} token={token} subtitles={current.subtitles} />
+        ) : null}
         <View style={styles.meta}>
           {current.title === null ? null : <AppText variant="label">{current.title}</AppText>}
           <AppText variant="caption" tone="muted">
@@ -410,6 +415,22 @@ ${t("videoCv.moderationReason", { reason: current.moderationReason })}`
             videoCv={current}
             busy={busy === "action"}
             onSave={(metadata) => saveMetadata(current, metadata)}
+          />
+        ) : null}
+        {actions.canPlay && ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(current.status) ? (
+          <VideoSubtitlesEditor
+            key={current.updatedAt}
+            videoCv={current}
+            language={language}
+            busy={busy === "action"}
+            onSave={(subtitles) =>
+              void act(
+                () => videoCvApi.updateSubtitles(token, current.id, subtitles),
+                subtitles.cues.length === 0
+                  ? "videoCv.subtitles.cleared"
+                  : "videoCv.subtitles.saved",
+              )
+            }
           />
         ) : null}
         {current.status === "DRAFT" && current.missingForPublication.length > 0 ? (

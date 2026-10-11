@@ -355,6 +355,7 @@ export class AdminService {
     ]);
     return {
       ...videoView(row),
+      subtitles: row.subtitles,
       reports: reports.map(reportView),
       history: history.map(decisionView),
     };

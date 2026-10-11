@@ -80,6 +80,8 @@ function editor(fail = false, city = false) {
     if (name.includes("SectionParts")) return { Tag: "Tag" };
     if (name.includes("videoCv/index")) return { VIDEO_GUIDE_STEPS: [] };
     if (name === "expo" || name === "expo-video") return {};
+    if (name.includes("SubtitleOverlay"))
+      return { SubtitleOverlay: "SubtitleOverlay", usePlaybackPosition: () => 0 };
     throw new Error(`Unexpected dependency: ${name}`);
   };
   const source = readFileSync(

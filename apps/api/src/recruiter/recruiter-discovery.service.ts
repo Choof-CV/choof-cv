@@ -7,6 +7,7 @@ import { CandidateSectionsRepository } from "../candidate-profile/candidate-sect
 import { parseRange } from "../candidate-profile/candidate-video.service.js";
 import { ErrorCode } from "../common/errors/problem-details.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
+import type { VideoCvSubtitles } from "../candidate-profile/candidate-video.schemas.js";
 import { MEDIA_STORAGE, type MediaStorage } from "../media/media-storage.js";
 import { StreamsService } from "../media/streams/streams.service.js";
 import { CompanyService } from "./company.service.js";
@@ -34,6 +35,7 @@ export function view(row: DiscoveryRow): DiscoveryCandidateView {
       width: row.width,
       height: row.height,
       hasStream: row.has_stream,
+      hasSubtitles: row.has_subtitles,
       occupation: row.occupation,
       skills: row.video_skills,
       publishedAt: row.published_at.toISOString(),
@@ -216,6 +218,15 @@ export class RecruiterDiscoveryService {
     );
     if (bytes === null) throw notFound();
     return { bytes, mimeType: row.video_mime, size, range };
+  }
+
+  /** Sous-titres du CV vidéo publié (§6.3), mêmes droits que la vidéo. */
+  async subtitles(
+    recruiter: RecruiterIdentity,
+    videoCvId: string,
+  ): Promise<VideoCvSubtitles | null> {
+    await this.visible(recruiter, videoCvId);
+    return this.discovery.subtitles(videoCvId);
   }
 
   /** Streaming adaptatif : liste principale HLS, mêmes droits que la vidéo. */

@@ -139,6 +139,10 @@ describe("CV vidéo : client API (/v1/candidate/video-cvs)", () => {
       occupationId: ID,
       skillIds: [ID],
     });
+    await api.updateSubtitles("jeton", ID, {
+      language: "ar",
+      cues: [{ startMs: 0, endMs: 2000, text: "مرحبا" }],
+    });
     await api.publish("jeton", ID);
     await api.archive("jeton", ID);
     const removed = await api.remove("jeton", ID);
@@ -152,6 +156,7 @@ describe("CV vidéo : client API (/v1/candidate/video-cvs)", () => {
         "POST /v1/candidate/video-cvs",
         `PUT /v1/candidate/video-cvs/${ID}/media`,
         `PUT /v1/candidate/video-cvs/${ID}/metadata`,
+        `PUT /v1/candidate/video-cvs/${ID}/subtitles`,
         `POST /v1/candidate/video-cvs/${ID}/publish`,
         `POST /v1/candidate/video-cvs/${ID}/archive`,
         `DELETE /v1/candidate/video-cvs/${ID}`,
@@ -162,6 +167,10 @@ describe("CV vidéo : client API (/v1/candidate/video-cvs)", () => {
       title: "Présentation",
       occupationId: ID,
       skillIds: [ID],
+    });
+    assert.deepEqual(JSON.parse(Buffer.from(calls[5]?.body ?? "{}", "latin1").toString("utf8")), {
+      language: "ar",
+      cues: [{ startMs: 0, endMs: 2000, text: "مرحبا" }],
     });
   });
 

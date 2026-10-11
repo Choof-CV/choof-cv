@@ -64,6 +64,8 @@ it("feed retry handles a rejected native replacement and prevents concurrent ret
     if (name === "react-i18next") return { useTranslation: () => ({ t: (key: string) => key }) };
     if (name.includes("components/index")) return new Proxy({}, { get: (_target, key) => key });
     if (name.includes("theme/tokens")) return { colors: {}, spacing: {} };
+    if (name.includes("SubtitleOverlay"))
+      return { SubtitleOverlay: "SubtitleOverlay", usePlaybackPosition: () => 0 };
     throw new Error(`Unexpected dependency: ${name}`);
   };
   const source = readFileSync(new URL("./FeedVideo.tsx", import.meta.url), "utf8");

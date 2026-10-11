@@ -415,6 +415,7 @@ export function ResourceScreen({
               {detail && (
                 <>
                   {resource.id === "video-cvs" && <PrivateVideo id={String(detail["id"])} />}
+                  {resource.id === "video-cvs" && <SubtitlesText value={detail["subtitles"]} />}
                   <Details value={detail} />
                   <div className="actions">
                     {allowedActions(resource.id, detail, session.user.id).map((a) => (
@@ -515,4 +516,30 @@ function reportedCompanyLink(detail: Row): string | undefined {
     default:
       return undefined;
   }
+}
+
+/** Sous-titres saisis par le candidat (§6.3), lisibles pour la modération : temps et texte de chaque phrase. */
+function SubtitlesText({ value }: { value: unknown }) {
+  const subtitles = value as
+    | { language: string; cues: { startMs: number; endMs: number; text: string }[] }
+    | null
+    | undefined;
+  if (subtitles === null || subtitles === undefined) return null;
+  const time = (ms: number) =>
+    `${String(Math.floor(ms / 60_000))}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
+  return (
+    <section aria-label="Sous-titres">
+      <h3>Sous-titres ({subtitles.language === "ar" ? "arabe" : "français"})</h3>
+      <ol dir={subtitles.language === "ar" ? "rtl" : "ltr"} lang={subtitles.language}>
+        {subtitles.cues.map((cue) => (
+          <li key={`${String(cue.startMs)}-${String(cue.endMs)}`}>
+            <span className="muted">
+              {time(cue.startMs)}–{time(cue.endMs)}
+            </span>{" "}
+            <span style={{ whiteSpace: "pre-line" }}>{cue.text}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }

@@ -1,5 +1,6 @@
 import { isListOf, isNullableText, isNumber, isOneOf, isRecord, isText } from "../api/shape.ts";
 import { isLabelledRef } from "../candidateProfile/responses.ts";
+import { isSubtitles } from "./subtitles.ts";
 import { VIDEO_CV_STATUSES, type VideoCv, type VideoCvSettings } from "./types.ts";
 
 // Contrôle des réponses 2xx de `/v1/candidate/video-cvs` et `/v1/candidate/video-cv-settings`
@@ -22,6 +23,9 @@ export function isVideoCv(value: unknown): value is VideoCv {
     isNumber(value["sizeBytes"]) &&
     isText(value["mimeType"]) &&
     (value["hasStream"] === undefined || typeof value["hasStream"] === "boolean") &&
+    (value["subtitles"] === undefined ||
+      value["subtitles"] === null ||
+      isSubtitles(value["subtitles"])) &&
     isRecord(thumbnail) &&
     isText(thumbnail["mimeType"]) &&
     isNumber(thumbnail["width"]) &&

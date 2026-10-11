@@ -34,6 +34,7 @@ import { CandidateVideoService, type UploadedVideoCv } from "./candidate-video.s
 import {
   type VideoCvSettings,
   videoCvMetadataSchema,
+  videoCvSubtitlesSchema,
   videoCvSchema,
   videoCvSettingsSchema,
   type VideoCvView,
@@ -200,6 +201,25 @@ export class CandidateVideoController {
     body: z.output<typeof videoCvMetadataSchema>,
   ): Promise<{ videoCv: VideoCvView }> {
     return { videoCv: await this.videos.updateMetadata(candidate, id, body) };
+  }
+
+  /** PUT : sous-titres saisis ou corrigés (§6.3), remplacement complet ; liste vide : supprimés. */
+  @Put(":id/subtitles")
+  @ApiBody({ schema: zodToOpenApi(videoCvSubtitlesSchema) })
+  @item(HttpStatus.OK, "Sous-titres enregistrés")
+  @problem(
+    HttpStatus.BAD_REQUEST,
+    "VALIDATION_FAILED (phrase trop longue, chevauchement, durée, fin après la vidéo)",
+  )
+  @notFound
+  @conflict("Vidéo en traitement ou refusée (invalid_status)")
+  async updateSubtitles(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(videoCvSubtitlesSchema))
+    body: z.output<typeof videoCvSubtitlesSchema>,
+  ): Promise<{ videoCv: VideoCvView }> {
+    return { videoCv: await this.videos.updateSubtitles(candidate, id, body) };
   }
 
   @Post(":id/publish")

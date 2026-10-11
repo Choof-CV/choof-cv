@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type pg from "pg";
 import { DATABASE_POOL } from "../database/database.module.js";
 import type { StreamRendition } from "../media/video-stream.js";
-import type { VideoCvStatus } from "./candidate-video.schemas.js";
+import type { VideoCvStatus, VideoCvSubtitles } from "./candidate-video.schemas.js";
 
 type Queryable = pg.Pool | pg.PoolClient;
 type Reference = { id: string; code: string; labelFr: string; labelAr: string };
@@ -25,6 +25,7 @@ export interface VideoCvRow {
   thumbnail_width: number;
   thumbnail_height: number;
   has_stream: boolean;
+  subtitles: VideoCvSubtitles | null;
   refusal_reason: "PROCESSING_FAILED" | "MODERATION" | null;
   moderation_reason: string | null;
   processing_attempts: number;
@@ -70,7 +71,7 @@ const SELECT = `SELECT v.id, v.user_id, v.status, v.title,
               WHERE vs.video_cv_id = v.id), '[]'::json) AS skills,
     v.video_key, v.video_mime, v.video_size_bytes, v.duration_ms, v.width, v.height,
     v.thumbnail_key, v.thumbnail_mime, v.thumbnail_width, v.thumbnail_height,
-    (v.stream_key IS NOT NULL) AS has_stream,
+    (v.stream_key IS NOT NULL) AS has_stream, v.subtitles,
     v.refusal_reason, v.moderation_reason, v.processing_attempts, v.processed_at, v.published_at,
     v.archived_at,
     v.created_at, v.updated_at
@@ -119,17 +120,17 @@ export class CandidateVideoRepository {
     ownerUserId: string,
     id: string,
   ): Promise<
-    | (Pick<VideoCvRow, "user_id" | "status" | "title" | "width" | "height"> & {
+    | (Pick<VideoCvRow, "user_id" | "status" | "title" | "width" | "height" | "duration_ms"> & {
         occupation_id: string | null;
       })
     | undefined
   > {
     const { rows } = await db.query<
-      Pick<VideoCvRow, "user_id" | "status" | "title" | "width" | "height"> & {
+      Pick<VideoCvRow, "user_id" | "status" | "title" | "width" | "height" | "duration_ms"> & {
         occupation_id: string | null;
       }
     >(
-      "SELECT user_id, status, title, occupation_id, width, height FROM video_cvs WHERE id = $1 AND user_id = $2 FOR UPDATE",
+      "SELECT user_id, status, title, occupation_id, width, height, duration_ms FROM video_cvs WHERE id = $1 AND user_id = $2 FOR UPDATE",
       [id, ownerUserId],
     );
     return rows[0];
@@ -160,6 +161,7 @@ export class CandidateVideoRepository {
          duration_ms = $7, width = $8, height = $9, thumbnail_key = $10, thumbnail_mime = $11,
          thumbnail_size_bytes = $12, thumbnail_width = $13, thumbnail_height = $14,
          stream_key = $15, stream_size_bytes = $16, stream_sha256 = $17, stream_renditions = $18,
+         subtitles = NULL,
          status = 'PROCESSING', refusal_reason = NULL, processing_attempts = 0,
          processed_at = NULL, published_at = NULL
        WHERE id = $1 AND user_id = $2`,
@@ -173,6 +175,20 @@ export class CandidateVideoRepository {
         media.stream === undefined ? null : JSON.stringify(media.stream.renditions),
       ],
     );
+  }
+
+  /** Sous-titres (§6.3) : remplacés en bloc ; `null` les supprime. */
+  async updateSubtitles(
+    db: Queryable,
+    ownerUserId: string,
+    id: string,
+    subtitles: VideoCvSubtitles | null,
+  ): Promise<void> {
+    await db.query("UPDATE video_cvs SET subtitles = $3 WHERE id = $1 AND user_id = $2", [
+      id,
+      ownerUserId,
+      subtitles === null ? null : JSON.stringify(subtitles),
+    ]);
   }
 
   async updateMetadata(

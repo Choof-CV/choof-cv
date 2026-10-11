@@ -347,7 +347,9 @@ export function RecruiterApplicationDetailScreen({ route, navigation }: Props) {
         </View>
       ) : (
         <Card title={t("recruiter.application.video")} icon="video">
-          {videoUrl === null ? null : <VideoPlayer uri={videoUrl} token={token} />}
+          {videoUrl === null ? null : (
+            <VideoPlayer uri={videoUrl} token={token} subtitles={application.video.subtitles} />
+          )}
           <View>
             <AppText variant="label">{application.video.title}</AppText>
             <AppText variant="caption" tone="muted">

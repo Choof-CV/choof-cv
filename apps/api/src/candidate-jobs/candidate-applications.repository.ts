@@ -223,6 +223,12 @@ export class CandidateApplicationsRepository {
        WHERE a.id = $1 AND v.id = a.video_cv_id AND v.video_key = a.video_key AND v.stream_key IS NOT NULL`,
       [id],
     );
+    // Sous-titres figés avec la vidéo (même horodatage).
+    await db.query(
+      `UPDATE applications a SET subtitles = v.subtitles FROM video_cvs v
+       WHERE a.id = $1 AND v.id = a.video_cv_id AND v.video_key = a.video_key AND v.subtitles IS NOT NULL`,
+      [id],
+    );
     return id;
   }
 

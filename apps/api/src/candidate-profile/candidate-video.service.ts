@@ -37,7 +37,12 @@ import {
   type VideoCvMedia,
   type VideoCvRow,
 } from "./candidate-video.repository.js";
-import type { VideoCvMetadata, VideoCvSettings, VideoCvView } from "./candidate-video.schemas.js";
+import type {
+  VideoCvMetadata,
+  VideoCvSettings,
+  VideoCvSubtitles,
+  VideoCvView,
+} from "./candidate-video.schemas.js";
 
 /** Fichiers reçus : la vidéo et sa miniature (générée par l'appareil). */
 export interface UploadedVideoCv {
@@ -71,6 +76,7 @@ function view(row: VideoCvRow): VideoCvView {
     height: row.height,
     sizeBytes: Number(row.video_size_bytes),
     mimeType: row.video_mime,
+    subtitles: row.subtitles,
     hasStream: row.has_stream,
     thumbnail: {
       mimeType: row.thumbnail_mime,
@@ -198,6 +204,38 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
   }
 
   // Métadonnées, publication, archivage, suppression.
+
+  /**
+   * Sous-titres saisis ou corrigés (§6.3) : vidéo traitée (durée connue), brouillon, publiée ou archivée. Une liste
+   * vide les supprime. Remplacer la vidéo les supprime aussi (horodatage propre à la vidéo).
+   */
+  async updateSubtitles(
+    candidate: CandidateIdentity,
+    id: string,
+    subtitles: VideoCvSubtitles,
+  ): Promise<VideoCvView> {
+    await this.profiles.transaction(async (db) => {
+      const locked = ownedByCandidate(
+        await this.videos.lock(db, candidate.userId, id),
+        candidate,
+        ownerOf,
+      );
+      requireStatus(locked.status, ["DRAFT", "PUBLISHED", "ARCHIVED"]);
+      const last = subtitles.cues.at(-1);
+      if (last !== undefined && last.endMs > locked.duration_ms) {
+        throw invalid([
+          { path: `cues.${String(subtitles.cues.length - 1)}.endMs`, code: "after_video_end" },
+        ]);
+      }
+      await this.videos.updateSubtitles(
+        db,
+        candidate.userId,
+        id,
+        subtitles.cues.length === 0 ? null : subtitles,
+      );
+    });
+    return this.get(candidate, id);
+  }
 
   async updateMetadata(
     candidate: CandidateIdentity,

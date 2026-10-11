@@ -260,6 +260,7 @@ export class RecruiterApplicationsService {
         height: row.video_height,
         mimeType: row.video_mime,
         hasStream: row.has_stream,
+        subtitles: row.subtitles,
       },
       cv:
         row.cv_filename === null || row.cv_size_bytes === null

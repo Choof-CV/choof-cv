@@ -1,6 +1,7 @@
 import type { ApiClient } from "../api/client.ts";
 import { expectShape } from "../api/shape.ts";
 import type { ApiResult } from "../api/types.ts";
+import { isSubtitles, type Subtitles } from "../videoCv/subtitles.ts";
 import { PAGE_SIZE } from "../jobs/jobsApi.ts";
 import type { Page } from "../jobs/types.ts";
 import { discoveryParams } from "./discovery.ts";
@@ -51,6 +52,19 @@ export function createDiscoveryApi(client: ApiClient) {
       expectShape(
         await client.get(`${base}/candidates/${id(videoCvId)}`, { token }),
         isCandidateDetailResponse,
+      ),
+    /** Sous-titres du CV vidéo (§6.3) ; `null` sans sous-titres. */
+    subtitles: async (
+      token: string,
+      videoCvId: string,
+    ): Promise<ApiResult<{ subtitles: Subtitles | null }>> =>
+      expectShape(
+        await client.get(`${base}/candidates/${id(videoCvId)}/subtitles`, { token }),
+        (value: unknown): value is { subtitles: Subtitles | null } =>
+          typeof value === "object" &&
+          value !== null &&
+          ((value as { subtitles?: unknown }).subtitles === null ||
+            isSubtitles((value as { subtitles?: unknown }).subtitles)),
       ),
     addFavorite: async (
       token: string,

@@ -15,6 +15,8 @@ export interface DiscoveryCandidate {
     height: number;
     /** Streaming adaptatif (HLS) disponible ; absent ou faux : lecture progressive. */
     hasStream?: boolean;
+    /** Sous-titres saisis par le candidat (lecture : `subtitles`). */
+    hasSubtitles?: boolean;
     occupation: LabelledRef | null;
     skills: LabelledRef[];
     publishedAt: string;

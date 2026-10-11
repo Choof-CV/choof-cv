@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { ROLES } from "../auth/auth.constants.js";
 import { pageQuery } from "../candidate-jobs/pagination.js";
-import { VIDEO_CV_STATUSES } from "../candidate-profile/candidate-video.schemas.js";
+import {
+  subtitlesViewSchema,
+  VIDEO_CV_STATUSES,
+} from "../candidate-profile/candidate-video.schemas.js";
 import {
   REPORT_CATEGORIES,
   REPORT_STATUSES,
@@ -213,6 +216,8 @@ export const adminVideoSchema = z.object({
 });
 export type AdminVideoView = z.infer<typeof adminVideoSchema>;
 export const adminVideoDetailSchema = adminVideoSchema.extend({
+  /** Sous-titres saisis par le candidat (texte à modérer, §6.3, §10). */
+  subtitles: subtitlesViewSchema,
   reports: z.array(adminReportSchema),
   history: z.array(decisionSchema),
 });

@@ -1,4 +1,5 @@
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useCandidateSubtitles } from "./useCandidateSubtitles.ts";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -656,6 +657,7 @@ function Reel({
 }) {
   const { t } = useTranslation();
   const videoUrl = discoveryApi.playbackUrl(item);
+  const subtitles = useCandidateSubtitles(token, item, videoMode === "play");
   const name = `${item.candidate.firstName} ${item.candidate.lastName}`;
   return (
     <View style={[styles.page, { height }]}>
@@ -668,6 +670,7 @@ function Reel({
           muted={muted}
           label={t("discovery.videoOf", { name: item.candidate.firstName })}
           onProgress={active ? progress.set : undefined}
+          subtitles={subtitles}
         />
       )}
       <Pressable

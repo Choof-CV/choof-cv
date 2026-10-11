@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { AppText, Button, Icon, Loading } from "../../../components/index.ts";
 import { colors, spacing } from "../../../theme/tokens.ts";
+import type { Subtitles } from "../../../services/videoCv/subtitles.ts";
+import { SubtitleOverlay, usePlaybackPosition } from "../../candidate/video/SubtitleOverlay.tsx";
 
 /**
  * Vidéo verticale plein écran du fil recruteur, lue avec la session. `state` : « play » (à l'écran), « preload »
@@ -19,6 +21,7 @@ export function FeedVideo({
   muted,
   label,
   onProgress,
+  subtitles,
 }: {
   uri: string;
   token: string;
@@ -28,6 +31,8 @@ export function FeedVideo({
   label: string;
   /** Position et durée (secondes) de la vidéo à l'écran. */
   onProgress?: (currentTime: number, duration: number) => void;
+  /** Sous-titres affichés par-dessus la vidéo à l'écran (§6.3). */
+  subtitles?: Subtitles | null;
 }) {
   const { t } = useTranslation();
   const retrying = useRef(false);
@@ -70,6 +75,10 @@ export function FeedVideo({
     return () => subscription.remove();
   }, [player, state, onProgress]);
 
+  const positionMs = usePlaybackPosition(
+    player,
+    state === "play" && (subtitles?.cues.length ?? 0) > 0,
+  );
   return (
     <View style={styles.container}>
       {state === "idle" ? null : (
@@ -81,6 +90,9 @@ export function FeedVideo({
           accessibilityLabel={label}
         />
       )}
+      {state === "play" ? (
+        <SubtitleOverlay subtitles={subtitles} positionMs={positionMs} style={styles.subtitles} />
+      ) : null}
       {state === "play" && status === "loading" ? (
         <View style={styles.center}>
           <Loading inverse label={t("discovery.loadingVideo")} />
@@ -121,6 +133,7 @@ export function FeedVideo({
 }
 
 const styles = StyleSheet.create({
+  subtitles: { top: "50%" },
   container: {
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.video,

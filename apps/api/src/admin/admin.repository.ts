@@ -4,6 +4,7 @@ import type { Role } from "../auth/auth.constants.js";
 import { after } from "../candidate-jobs/candidate-jobs.repository.js";
 import { CURSOR_AT } from "../candidate-jobs/pagination.js";
 import { DATABASE_POOL } from "../database/database.module.js";
+import type { VideoCvSubtitles } from "../candidate-profile/candidate-video.schemas.js";
 import type { ReportTarget } from "../messaging/messaging.schemas.js";
 import type { Queryable } from "../recruiter/company.repository.js";
 import type {
@@ -106,6 +107,7 @@ export interface VideoRow {
   open_reports: number;
   refusal_reason: "PROCESSING_FAILED" | "MODERATION" | null;
   moderation_reason: string | null;
+  subtitles: VideoCvSubtitles | null;
   created_at: Date;
 }
 
@@ -162,7 +164,7 @@ const VIDEO_SELECT = (
 ) => `SELECT v.id, v.status, v.title, v.user_id, p.first_name, p.last_name,
     v.duration_ms, v.video_key, v.video_mime, v.video_size_bytes, v.thumbnail_key, v.thumbnail_mime,
     v.published_at, v.reviewed_at, ${PENDING_REVIEW("v")} AS pending_review, ${OPEN_REPORTS("v")} AS open_reports,
-    v.refusal_reason, v.moderation_reason, v.created_at${extra}
+    v.refusal_reason, v.moderation_reason, v.subtitles, v.created_at${extra}
   FROM video_cvs v JOIN candidate_profiles p ON p.user_id = v.user_id`;
 
 /**

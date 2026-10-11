@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useCandidateSubtitles } from "./useCandidateSubtitles.ts";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -140,6 +141,7 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
   };
 
   const videoUrl = discoveryApi.playbackUrl(item);
+  const subtitles = useCandidateSubtitles(token, item, true);
   const photoUrl = discoveryApi.mediaUrl(item.id, "photo");
   const label = (ref: { labelFr: string; labelAr: string }) => referentialLabel(ref, language);
   const name = `${candidate.firstName} ${candidate.lastName}`;
@@ -215,7 +217,9 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
       </Card>
 
       <Card title={t("discovery.video")} icon="video">
-        {videoUrl === null ? null : <VideoPlayer uri={videoUrl} token={token} />}
+        {videoUrl === null ? null : (
+          <VideoPlayer uri={videoUrl} token={token} subtitles={subtitles} />
+        )}
         <View>
           <AppText variant="label">{item.video.title}</AppText>
           <AppText variant="caption" tone="muted">

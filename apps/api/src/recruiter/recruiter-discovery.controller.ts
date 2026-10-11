@@ -23,6 +23,10 @@ import { pageOnlyQuerySchema } from "../candidate-jobs/candidate-jobs.schemas.js
 import { PAGE_DEFAULT, PAGE_MAX, pageSchema } from "../candidate-jobs/pagination.js";
 import { WORK_TYPES } from "../candidate-profile/candidate-profile.schemas.js";
 import { LANGUAGE_LEVELS } from "../candidate-profile/candidate-sections.schemas.js";
+import {
+  subtitlesViewSchema,
+  type VideoCvSubtitles,
+} from "../candidate-profile/candidate-video.schemas.js";
 import { PROBLEM_CONTENT_TYPE } from "../common/errors/problem-details.js";
 import { ZodValidationPipe } from "../common/validation/zod-validation.pipe.js";
 import { PHOTO_TYPES } from "../media/file-inspection.js";
@@ -174,6 +178,22 @@ export class RecruiterDiscoveryController {
       length: content.bytes.length,
       disposition: "inline",
     });
+  }
+
+  /** Sous-titres saisis par le candidat (§6.3) ; `null` sans sous-titres. */
+  @Get("candidates/:videoCvId/subtitles")
+  @Header("Cache-Control", NO_STORE)
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Sous-titres du CV vidéo",
+    schema: zodToOpenApi(z.object({ subtitles: subtitlesViewSchema })),
+  })
+  @notFound
+  async subtitles(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Param("videoCvId", ParseUUIDPipe) videoCvId: string,
+  ): Promise<{ subtitles: VideoCvSubtitles | null }> {
+    return { subtitles: await this.discovery.subtitles(recruiter, videoCvId) };
   }
 
   /** Streaming adaptatif (HLS) : liste principale, liens signés à durée limitée ; 404 sans streaming. */

@@ -1,4 +1,6 @@
 import { useEvent } from "expo";
+import type { Subtitles } from "../../../services/videoCv/subtitles.ts";
+import { SubtitleOverlay, usePlaybackPosition } from "./SubtitleOverlay.tsx";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -59,7 +61,16 @@ export function VideoGuide({ settings }: { settings: VideoCvSettings }) {
 }
 
 /** Lecteur vertical (9:16) : vidéo locale (aperçu) ou vidéo privée lue avec la session. */
-export function VideoPlayer({ uri, token }: { uri: string; token?: string }) {
+export function VideoPlayer({
+  uri,
+  token,
+  subtitles,
+}: {
+  uri: string;
+  token?: string;
+  /** Sous-titres affichés par-dessus la vidéo (§6.3). */
+  subtitles?: Subtitles | null;
+}) {
   const { t } = useTranslation();
   const player = useVideoPlayer(
     token === undefined ? { uri } : { uri, headers: { Authorization: `Bearer ${token}` } },
@@ -68,6 +79,7 @@ export function VideoPlayer({ uri, token }: { uri: string; token?: string }) {
     },
   );
   const { status } = useEvent(player, "statusChange", { status: player.status });
+  const positionMs = usePlaybackPosition(player, (subtitles?.cues.length ?? 0) > 0);
   return (
     <View style={styles.stage}>
       <View style={styles.player}>
@@ -78,6 +90,7 @@ export function VideoPlayer({ uri, token }: { uri: string; token?: string }) {
           contentFit="contain"
           accessibilityLabel={t("videoCv.player")}
         />
+        <SubtitleOverlay subtitles={subtitles} positionMs={positionMs} style={styles.subtitles} />
         {status === "loading" ? <Loading inverse label={t("sections.loading")} /> : null}
         {status === "error" ? (
           <AppText tone="inverse" style={styles.playerError}>
@@ -297,6 +310,7 @@ export function VideoMetadataEditor({
 }
 
 const styles = StyleSheet.create({
+  subtitles: { bottom: 72 },
   guide: {
     gap: spacing.ms,
     padding: spacing.md,

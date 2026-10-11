@@ -1,4 +1,5 @@
 // Contrat de `/v1/recruiter/*` (apps/api/src/recruiter/*).
+import type { Subtitles } from "../videoCv/subtitles.ts";
 import type { LabelledRef } from "../candidateProfile/types.ts";
 import type { ApplicationStatus, LanguageLevel } from "../jobs/types.ts";
 
@@ -177,6 +178,8 @@ export interface ReceivedApplicationDetail extends ReceivedApplication {
     mimeType: string;
     /** Streaming adaptatif (HLS) disponible ; absent ou faux : lecture progressive. */
     hasStream?: boolean;
+    /** Sous-titres figés avec la vidéo ; `null` ou absent : aucun. */
+    subtitles?: Subtitles | null;
   };
   cv: { filename: string; sizeBytes: number } | null;
   history: {

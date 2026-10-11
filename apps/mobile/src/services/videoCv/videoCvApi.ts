@@ -7,6 +7,7 @@ import {
   isVideoCvResponse,
   isVideoCvSettingsResponse,
 } from "./responses.ts";
+import type { Subtitles } from "./subtitles.ts";
 import type { VideoCv, VideoCvMetadataInput, VideoCvSettings } from "./types.ts";
 
 /** Délai d'envoi d'une vidéo (100 Mo au plus) sur un réseau mobile moyen. */
@@ -76,6 +77,13 @@ export function createVideoCvApi(client: ApiClient, appendPart: AppendPart) {
       metadata: VideoCvMetadataInput,
     ): Promise<ApiResult<{ videoCv: VideoCv }>> =>
       one(client.put(`${base}/${id(videoCvId)}/metadata`, metadata, { token })),
+    /** Sous-titres (remplacement complet) ; `cues` vide : supprimés. */
+    updateSubtitles: (
+      token: string,
+      videoCvId: string,
+      subtitles: Subtitles,
+    ): Promise<ApiResult<{ videoCv: VideoCv }>> =>
+      one(client.put(`${base}/${id(videoCvId)}/subtitles`, subtitles, { token })),
     publish: (token: string, videoCvId: string): Promise<ApiResult<{ videoCv: VideoCv }>> =>
       one(client.post(`${base}/${id(videoCvId)}/publish`, undefined, { token })),
     archive: (token: string, videoCvId: string): Promise<ApiResult<{ videoCv: VideoCv }>> =>

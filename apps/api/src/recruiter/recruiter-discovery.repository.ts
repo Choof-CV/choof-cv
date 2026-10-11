@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import type { VideoCvSubtitles } from "../candidate-profile/candidate-video.schemas.js";
 import type pg from "pg";
 import { after } from "../candidate-jobs/candidate-jobs.repository.js";
 import { CURSOR_AT, type Cursor } from "../candidate-jobs/pagination.js";
@@ -27,6 +28,7 @@ export interface DiscoveryRow {
   thumbnail_key: string;
   thumbnail_mime: string;
   has_stream: boolean;
+  has_subtitles: boolean;
   occupation: Reference | null;
   video_skills: Reference[];
   published_at: Date;
@@ -83,7 +85,7 @@ export const VISIBLE_TO_COMPANY = (v: string, p: string) => `(${v}.status = 'PUB
 /** Colonnes d'un candidat du fil, vues par le recruteur `$2` (favori). Alias : `v` (CV vidéo), `p` (profil). */
 export const COLUMNS = `v.id AS video_cv_id, v.user_id AS candidate_user_id, v.title AS video_title, v.duration_ms,
     v.width, v.height, v.video_key, v.video_mime, v.video_size_bytes, v.thumbnail_key, v.thumbnail_mime,
-    (v.stream_key IS NOT NULL) AS has_stream,
+    (v.stream_key IS NOT NULL) AS has_stream, (v.subtitles IS NOT NULL) AS has_subtitles,
     CASE WHEN o.id IS NULL THEN NULL ELSE ${reference("o")} END AS occupation,
     COALESCE((SELECT json_agg(${reference("s")} ORDER BY s.label_fr, s.code)
               FROM video_cv_skills vs JOIN skills s ON s.id = vs.skill_id WHERE vs.video_cv_id = v.id),
@@ -156,6 +158,14 @@ export class RecruiterDiscoveryRepository {
   }
 
   /** Candidat du fil par l'identifiant de son CV vidéo publié ; `undefined` s'il n'est pas visible. */
+  async subtitles(videoCvId: string): Promise<VideoCvSubtitles | null> {
+    const { rows } = await this.pool.query<{ subtitles: VideoCvSubtitles | null }>(
+      "SELECT subtitles FROM video_cvs WHERE id = $1",
+      [videoCvId],
+    );
+    return rows[0]?.subtitles ?? null;
+  }
+
   async find(
     companyId: string,
     recruiterUserId: string,

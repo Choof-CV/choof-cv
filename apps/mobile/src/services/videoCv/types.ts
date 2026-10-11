@@ -1,6 +1,7 @@
 // Contrat de `/v1/candidate/video-cvs` et `/v1/candidate/video-cv-settings`
 // (apps/api/src/candidate-profile/candidate-video.*).
 import type { LabelledRef } from "../candidateProfile/types.ts";
+import type { Subtitles } from "./subtitles.ts";
 
 /** Statuts du CDC §6.3 : brouillon, en cours de traitement, publié, refusé, archivé. */
 export const VIDEO_CV_STATUSES = [
@@ -34,6 +35,8 @@ export interface VideoCv {
   mimeType: string;
   /** Streaming adaptatif (HLS) disponible ; absent ou faux : lecture progressive. */
   hasStream?: boolean;
+  /** Sous-titres saisis (§6.3) ; `null` ou absent : aucun. */
+  subtitles?: Subtitles | null;
   thumbnail: { mimeType: string; width: number; height: number };
   /** Échec du traitement, ou refus par la modération après publication (Lot 3.K, A7). */
   refusalReason: "PROCESSING_FAILED" | "MODERATION" | null;
