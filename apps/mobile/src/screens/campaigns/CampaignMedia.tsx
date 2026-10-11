@@ -1,4 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
+import { PrivateSource } from "../usePrivateSource.tsx";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, StyleSheet, View } from "react-native";
@@ -54,15 +55,19 @@ export function CampaignMediaView({
         <VideoPlayer uri={videoUrl} token={token} />
       ) : null}
       {video?.status !== "READY" && image !== null && imageUrl !== null ? (
-        <Image
-          source={{ uri: imageUrl, headers: { Authorization: `Bearer ${token}` } }}
-          style={[
-            styles.image,
-            { aspectRatio: image.height === 0 ? 1 : image.width / image.height },
-          ]}
-          resizeMode="cover"
-          accessibilityLabel={t("campaigns.media.image")}
-        />
+        <PrivateSource url={imageUrl} token={token}>
+          {(source) => (
+            <Image
+              source={source}
+              style={[
+                styles.image,
+                { aspectRatio: image.height === 0 ? 1 : image.width / image.height },
+              ]}
+              resizeMode="cover"
+              accessibilityLabel={t("campaigns.media.image")}
+            />
+          )}
+        </PrivateSource>
       ) : null}
       {scope === "recruiter" && video !== null && video.status !== "READY" ? (
         <AppText variant="caption" tone={video.status === "FAILED" ? "danger" : "muted"}>

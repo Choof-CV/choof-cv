@@ -550,3 +550,4 @@ par adresse IP, envoi réel des codes (O-005, O-006), textes juridiques, MFA (D-
 | 2026-10-10 | 0.2 (V1 — streaming) | Migration `20261019090000000_video_streams` ; D-011 mise en œuvre : streaming adaptatif HLS des CV vidéo (3 qualités, liens signés à durée limitée), lecture dans l'application mobile quand il existe. |
 | 2026-10-11 | 0.2 (V1 — sous-titres) | Migration `20261020090000000_video_subtitles` : sous-titres saisis par le candidat (§6.3), affichés par l'application, figés dans les candidatures, visibles en modération. |
 | 2026-10-11 | 0.2 (V1 — reprise d'envoi) | Migration `20261021090000000_video_uploads` : envoi des vidéos par morceaux avec reprise après coupure (§12.2), sans dépendance ajoutée. |
+| 2026-10-11 | 0.2 (V1 — liens de fichiers) | Liens de fichiers privés à durée limitée (§11) : signés pour la session, la lecture et l'adresse, 1 h ; contrôles d'accès des routes inchangés ; aucune migration. |

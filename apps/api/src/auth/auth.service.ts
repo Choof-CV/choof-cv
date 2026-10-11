@@ -331,6 +331,12 @@ export class AuthService {
     return row === null ? null : { sessionId: row.session_id, user: toView(row) };
   }
 
+  /** Session encore valide désignée par un lien de fichier signé. */
+  async authenticateSession(sessionId: string): Promise<AuthenticatedSession | null> {
+    const row = await this.repository.findActiveSessionById(sessionId);
+    return row === null ? null : { sessionId: row.session_id, user: toView(row) };
+  }
+
   async logout(sessionId: string): Promise<void> {
     await this.repository.revokeSession(sessionId);
   }

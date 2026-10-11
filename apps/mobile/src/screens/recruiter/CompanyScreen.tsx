@@ -1,4 +1,5 @@
 import { createSingleFlight } from "../../services/singleFlight.ts";
+import { PrivateSource } from "../usePrivateSource.tsx";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -242,15 +243,9 @@ export function CompanyScreen() {
         </Card>
       ) : (
         <Card style={styles.identity}>
-          <Monogram
-            name={company.name}
-            size={88}
-            source={
-              logoUrl === null
-                ? undefined
-                : { uri: logoUrl, headers: { Authorization: `Bearer ${token}` } }
-            }
-          />
+          <PrivateSource url={logoUrl} token={token}>
+            {(source) => <Monogram name={company.name} size={88} source={source} />}
+          </PrivateSource>
           <AppText variant="h2" style={styles.center}>
             {company.name}
           </AppText>

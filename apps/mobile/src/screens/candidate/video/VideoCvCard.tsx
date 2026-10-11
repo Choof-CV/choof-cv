@@ -1,4 +1,5 @@
 import { createSingleFlight } from "../../../services/singleFlight.ts";
+import { PrivateSource } from "../../usePrivateSource.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Image, StyleSheet, View } from "react-native";
@@ -445,12 +446,16 @@ export function VideoCvCard({
           <View style={styles.stage}>
             <View style={styles.processing}>
               {thumbnailUrl === null ? null : (
-                <Image
-                  source={{ uri: thumbnailUrl, headers: { Authorization: `Bearer ${token}` } }}
-                  style={[StyleSheet.absoluteFill, styles.processingImage]}
-                  blurRadius={8}
-                  accessibilityLabel={t("videoCv.thumbnail")}
-                />
+                <PrivateSource url={thumbnailUrl} token={token}>
+                  {(source) => (
+                    <Image
+                      source={source}
+                      style={[StyleSheet.absoluteFill, styles.processingImage]}
+                      blurRadius={8}
+                      accessibilityLabel={t("videoCv.thumbnail")}
+                    />
+                  )}
+                </PrivateSource>
               )}
               <Loading inverse label={t("videoCv.processing")} />
             </View>

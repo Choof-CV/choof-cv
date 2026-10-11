@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { PrivateSource } from "../usePrivateSource.tsx";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, StyleSheet, View } from "react-native";
@@ -99,15 +100,9 @@ export function CompanySpaceScreen({ route, navigation }: Props) {
         onPress={() => navigation.navigate("CandidateCampaigns", { companyId })}
       />
       <Card style={styles.hero}>
-        <Avatar
-          name={company.name}
-          size={72}
-          source={
-            logoUrl === null
-              ? undefined
-              : { uri: logoUrl, headers: { Authorization: `Bearer ${token}` } }
-          }
-        />
+        <PrivateSource url={logoUrl} token={token}>
+          {(source) => <Avatar name={company.name} size={72} source={source} />}
+        </PrivateSource>
         <AppText variant="h1" accessibilityRole="header" style={styles.center}>
           {company.name}
         </AppText>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { PrivateSource } from "../../usePrivateSource.tsx";
 import { useTranslation } from "react-i18next";
 import { Alert, Image, StyleSheet, View } from "react-native";
 import { AppText, Button, Card, ErrorState, Loading } from "../../../components/index.ts";
@@ -174,12 +175,16 @@ export function PhotoCard({
     <Card title={t("media.photo.title")} icon="camera" collapsible>
       <View style={styles.photoRow}>
         {url !== null && !imageFailed ? (
-          <Image
-            source={{ uri: url, headers: { Authorization: `Bearer ${token}` } }}
-            style={styles.avatar}
-            accessibilityLabel={t("media.photo.alt")}
-            onError={() => setImageFailed(true)}
-          />
+          <PrivateSource url={url} token={token}>
+            {(source) => (
+              <Image
+                source={source}
+                style={styles.avatar}
+                accessibilityLabel={t("media.photo.alt")}
+                onError={() => setImageFailed(true)}
+              />
+            )}
+          </PrivateSource>
         ) : (
           <View
             style={[styles.avatar, styles.initials]}

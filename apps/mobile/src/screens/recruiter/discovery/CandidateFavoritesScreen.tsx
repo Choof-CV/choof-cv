@@ -1,4 +1,5 @@
 import { useFocusEffect } from "@react-navigation/native";
+import { PrivateSource } from "../../usePrivateSource.tsx";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -91,11 +92,15 @@ export function CandidateFavoritesScreen({ navigation }: Props) {
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
                 {thumbnail === null ? null : (
-                  <Image
-                    source={{ uri: thumbnail, headers: { Authorization: `Bearer ${token}` } }}
-                    style={styles.thumbnail}
-                    accessibilityLabel={t("discovery.video")}
-                  />
+                  <PrivateSource url={thumbnail} token={token}>
+                    {(source) => (
+                      <Image
+                        source={source}
+                        style={styles.thumbnail}
+                        accessibilityLabel={t("discovery.video")}
+                      />
+                    )}
+                  </PrivateSource>
                 )}
                 <View style={styles.text}>
                   <AppText variant="subtitle">

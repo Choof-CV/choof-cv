@@ -271,6 +271,17 @@ export class AuthRepository {
     return rows[0] ?? null;
   }
 
+  /** Même contrôle, par identifiant de session (liens de fichiers à durée limitée). */
+  async findActiveSessionById(sessionId: string): Promise<SessionUserRow | null> {
+    const { rows } = await this.pool.query<SessionUserRow>(
+      `SELECT s.id AS session_id, u.id, u.role, u.email, u.phone, u.created_at
+       FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.id = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'ACTIVE'`,
+      [sessionId],
+    );
+    return rows[0] ?? null;
+  }
+
   /**
    * Nouveau mot de passe (récupération, Lot 10) : code consommé, verrouillage levé, TOUTES les sessions du compte
    * révoquées (un appareil compromis perd l'accès).

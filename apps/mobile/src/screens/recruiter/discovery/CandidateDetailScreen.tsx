@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { PrivateSource } from "../../usePrivateSource.tsx";
 import { useCandidateSubtitles } from "./useCandidateSubtitles.ts";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -173,15 +174,12 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
       }
     >
       <Card style={styles.hero}>
-        <Avatar
-          name={name}
-          size={88}
-          source={
-            candidate.hasPhoto && photoUrl !== null
-              ? { uri: photoUrl, headers: { Authorization: `Bearer ${token}` } }
-              : undefined
-          }
-        />
+        <PrivateSource
+          url={candidate.hasPhoto && photoUrl !== null ? photoUrl : null}
+          token={token}
+        >
+          {(source) => <Avatar name={name} size={88} source={source} />}
+        </PrivateSource>
         <AppText variant="h2" style={styles.center}>
           {name}
         </AppText>

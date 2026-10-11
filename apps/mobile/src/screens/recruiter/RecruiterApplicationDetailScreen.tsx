@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { PrivateSource } from "../usePrivateSource.tsx";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
@@ -282,15 +283,12 @@ export function RecruiterApplicationDetailScreen({ route, navigation }: Props) {
       </View>
 
       <View style={styles.candidate}>
-        <Avatar
-          name={name}
-          size={64}
-          source={
-            profile?.hasPhoto === true && photoUrl !== null
-              ? { uri: photoUrl, headers: { Authorization: `Bearer ${token}` } }
-              : undefined
-          }
-        />
+        <PrivateSource
+          url={profile?.hasPhoto === true && photoUrl !== null ? photoUrl : null}
+          token={token}
+        >
+          {(source) => <Avatar name={name} size={64} source={source} />}
+        </PrivateSource>
         <View style={styles.flex}>
           <AppText variant="h2" accessibilityRole="header">
             {name}

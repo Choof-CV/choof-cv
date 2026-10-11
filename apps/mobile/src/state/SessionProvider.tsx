@@ -1,3 +1,4 @@
+import { mediaLinks } from "../services/mediaLinks/index.ts";
 import {
   createContext,
   use,
@@ -85,6 +86,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     closing.current = true;
+    // Liens de fichiers de cette session : oubliés (ils sont aussi refusés par l'API après la déconnexion).
+    mediaLinks.clear();
     try {
       if (reason === "logout")
         await unregisterPush(notificationsApi, current.token, deviceToken.current);
