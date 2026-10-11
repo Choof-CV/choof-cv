@@ -9,6 +9,7 @@ import {
   VERIFICATION_SENDER,
   type VerificationMessage,
 } from "../../src/auth/verification-sender.js";
+import { CampaignMediaService } from "../../src/campaigns/campaign-media.service.js";
 import { CandidateVideoService } from "../../src/candidate-profile/candidate-video.service.js";
 import { LocalVideoProcessor } from "../../src/media/local-video-processor.js";
 import { MEDIA_STORAGE } from "../../src/media/media-storage.js";
@@ -33,6 +34,7 @@ describe("streaming adaptatif HLS des CV vidéo", () => {
   let videoId = "";
   let applicationId = "";
   let master = "";
+  let input: Buffer = Buffer.alloc(0);
 
   const sql = () => {
     if (!db) throw new Error("base non démarrée");
@@ -97,7 +99,7 @@ describe("streaming adaptatif HLS des CV vidéo", () => {
   };
 
   beforeAll(async () => {
-    const input = await realVideo();
+    input = await realVideo();
     [postgres, s3] = await Promise.all([startPostgres(), startS3()]);
     await migrate({ direction: "up", count: Infinity, database: connectionConfig(postgres) });
     db = await connect(postgres);
@@ -297,5 +299,58 @@ describe("streaming adaptatif HLS des CV vidéo", () => {
     const own = await as("candidat", "get", `candidate/video-cvs/${videoId}`).expect(200);
     expect(own.body.videoCv.hasStream).toBe(false);
     await as("candidat", "get", `candidate/video-cvs/${videoId}/video/stream.m3u8`).expect(404);
+  });
+
+  it("annonce : vidéo en 3 qualités, lue en streaming par le recruteur et par le candidat ciblé", async () => {
+    const id = (
+      await as("recruteur", "post", "recruiter/campaigns")
+        .send({
+          title: "Annonce vidéo",
+          body: "Rencontrez notre équipe.",
+          kind: "RECRUITMENT",
+          sponsored: false,
+          endsAt: "2030-01-01T12:00:00Z",
+          action: { kind: "COMPANY" },
+          criteria: {},
+        })
+        .expect(201)
+    ).body.campaign.id as string;
+    await as("recruteur", "put", `recruiter/campaigns/${id}/video`)
+      .attach("video", input, { filename: "annonce.mp4", contentType: "video/mp4" })
+      .attach("thumbnail", jpeg(540, 960), { filename: "t.jpg", contentType: "image/jpeg" })
+      .expect(204);
+    await app?.get(CampaignMediaService).processPending(0);
+    const own = await as("recruteur", "get", `recruiter/campaigns/${id}`).expect(200);
+    expect(own.body.campaign.media.video).toMatchObject({ status: "READY", hasStream: true });
+    const fromOwner = await text(
+      as("recruteur", "get", `recruiter/campaigns/${id}/media/video/stream.m3u8`),
+    ).expect(200);
+    expect(
+      (fromOwner.body as string).split("\n").filter((line) => line.startsWith("/v1/streams/")),
+    ).toHaveLength(3);
+    // Candidat : seulement une annonce publiée qui lui est montrée.
+    await as("candidat", "get", `candidate/campaigns/${id}/media/video/stream.m3u8`).expect(404);
+    await as("recruteur", "post", `recruiter/campaigns/${id}/status`)
+      .send({ status: "PUBLISHED" })
+      .expect(200);
+    const feed = await as("candidat", "get", "candidate/campaigns").expect(200);
+    const shown = (
+      feed.body.items as { id: string; media: { video: { hasStream: boolean } } }[]
+    ).find((item) => item.id === id);
+    expect(shown?.media.video.hasStream).toBe(true);
+    const playlist = await text(
+      as("candidat", "get", `candidate/campaigns/${id}/media/video/stream.m3u8`),
+    ).expect(200);
+    const variant = (playlist.body as string)
+      .split("\n")
+      .find((line) => line.startsWith("/v1/streams/"));
+    const { bytes } = await readRendition(variant ?? "");
+    await decodeVideo(bytes);
+    const { rows } = await sql().query<{ referenced: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM media_storage_references r JOIN professional_campaigns m
+         ON m.stream_key = r.storage_key WHERE m.id = $1) AS referenced`,
+      [id],
+    );
+    expect(rows[0]?.referenced).toBe(true);
   });
 });

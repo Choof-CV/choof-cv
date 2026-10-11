@@ -12,7 +12,10 @@ export const STREAM_LINK_TTL_SECONDS = 3600;
 export const HLS_CONTENT_TYPE = "application/vnd.apple.mpegurl";
 
 /** Objet de streaming d'un CV vidéo ou d'une candidature (copie figée). */
-export type StreamSource = { table: "video_cvs" | "applications"; id: string };
+export type StreamSource = {
+  table: "video_cvs" | "applications" | "professional_campaigns";
+  id: string;
+};
 
 interface StreamRow {
   stream_key: string;
@@ -45,7 +48,13 @@ export class StreamsService {
 
   /** Liste principale d'une source dont l'accès vient d'être vérifié par l'appelant ; 404 sans streaming. */
   async master(source: StreamSource): Promise<string> {
-    const table = source.table === "video_cvs" ? "video_cvs" : "applications";
+    const table = (
+      {
+        video_cvs: "video_cvs",
+        applications: "applications",
+        professional_campaigns: "professional_campaigns",
+      } as const
+    )[source.table];
     const { rows } = await this.pool.query<StreamRow>(
       `SELECT stream_key, stream_size_bytes, stream_renditions FROM ${table}
        WHERE id = $1 AND stream_key IS NOT NULL`,
@@ -125,6 +134,8 @@ export class StreamsService {
       `SELECT stream_key, stream_size_bytes, stream_renditions FROM video_cvs WHERE stream_key = $1
        UNION ALL
        SELECT stream_key, stream_size_bytes, stream_renditions FROM applications WHERE stream_key = $1
+       UNION ALL
+       SELECT stream_key, stream_size_bytes, stream_renditions FROM professional_campaigns WHERE stream_key = $1
        LIMIT 1`,
       [key],
     );

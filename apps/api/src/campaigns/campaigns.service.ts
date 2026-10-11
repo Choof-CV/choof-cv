@@ -33,6 +33,7 @@ interface Row {
   image_height: number | null;
   video_key: string | null;
   video_status: "PROCESSING" | "READY" | "FAILED" | null;
+  stream_key: string | null;
   video_duration_ms: number | null;
   video_width: number | null;
   video_height: number | null;
@@ -73,6 +74,7 @@ const view = (r: Row): CampaignView => ({
             durationMs: r.video_duration_ms ?? 0,
             width: r.video_width ?? 0,
             height: r.video_height ?? 0,
+            hasStream: r.stream_key !== null,
           },
   },
 });

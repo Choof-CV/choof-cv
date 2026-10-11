@@ -1,3 +1,4 @@
+import { HLS_CONTENT_TYPE } from "../media/streams/streams.service.js";
 import {
   Controller,
   Delete,
@@ -171,6 +172,19 @@ export class RecruiterCampaignMediaController {
       response,
     );
   }
+
+  /** Streaming adaptatif (HLS) de la vidéo : liste principale, liens signés ; 404 sans streaming. */
+  @Get(":id/media/video/stream.m3u8")
+  @Header("Cache-Control", "private, no-store")
+  async playlist(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Param("id", partParam) id: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<string> {
+    const playlist = await this.media.stream({ kind: "owner", userId: recruiter.userId }, id);
+    response.type(HLS_CONTENT_TYPE);
+    return playlist;
+  }
 }
 
 /** Médias d'une annonce montrée au candidat (mêmes règles de ciblage que le fil). */
@@ -198,6 +212,19 @@ export class CandidateCampaignMediaController {
       range,
       response,
     );
+  }
+
+  /** Streaming adaptatif (HLS) de la vidéo : liste principale, liens signés ; 404 sans streaming. */
+  @Get(":id/media/video/stream.m3u8")
+  @Header("Cache-Control", "private, no-store")
+  async playlist(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", partParam) id: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<string> {
+    const playlist = await this.media.stream({ kind: "candidate", userId: candidate.userId }, id);
+    response.type(HLS_CONTENT_TYPE);
+    return playlist;
   }
 }
 

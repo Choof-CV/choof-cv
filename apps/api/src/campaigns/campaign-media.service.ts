@@ -22,6 +22,7 @@ import { APP_CONFIG, type ApiConfig } from "../config/app-config.js";
 import { DATABASE_POOL } from "../database/database.module.js";
 import { inspectPhoto, MEDIA_LIMITS, stripJpegMetadata } from "../media/file-inspection.js";
 import { MEDIA_STORAGE, type MediaStorage } from "../media/media-storage.js";
+import { StreamsService } from "../media/streams/streams.service.js";
 import { inspectVideo, VIDEO_MAX_BYTES } from "../media/video-inspection.js";
 import {
   VIDEO_PROCESSOR,
@@ -107,6 +108,7 @@ export class CampaignMediaService implements OnApplicationBootstrap, OnApplicati
     @Inject(VIDEO_PROCESSOR) private readonly processor: VideoProcessor | null,
     @Inject(CandidateMediaRepository) private readonly mediaRepository: CandidateMediaRepository,
     @Inject(CandidateMediaService) private readonly media: CandidateMediaService,
+    @Inject(StreamsService) private readonly streams: StreamsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -218,7 +220,7 @@ export class CampaignMediaService implements OnApplicationBootstrap, OnApplicati
           `UPDATE professional_campaigns SET video_key = $2, video_mime = $3, video_size_bytes = $4,
              video_duration_ms = $5, video_width = $6, video_height = $7, thumbnail_key = $8, thumbnail_mime = $9,
              video_status = 'PROCESSING', video_processing_attempts = 0, video_uploaded_at = now(),
-             updated_at = now()
+             stream_key = NULL, stream_size_bytes = NULL, stream_renditions = NULL, updated_at = now()
            WHERE id = $1`,
           [
             id,
@@ -247,7 +249,7 @@ export class CampaignMediaService implements OnApplicationBootstrap, OnApplicati
         `UPDATE professional_campaigns SET video_key = NULL, video_mime = NULL, video_size_bytes = NULL,
            video_duration_ms = NULL, video_width = NULL, video_height = NULL, thumbnail_key = NULL,
            thumbnail_mime = NULL, video_status = NULL, video_processing_attempts = 0, video_uploaded_at = NULL,
-           updated_at = now()
+           stream_key = NULL, stream_size_bytes = NULL, stream_renditions = NULL, updated_at = now()
          WHERE id = $1`,
         [id],
       );
@@ -297,6 +299,13 @@ export class CampaignMediaService implements OnApplicationBootstrap, OnApplicati
     );
     if (bytes === null) throw missing();
     return { bytes, mimeType, size, range };
+  }
+
+  /** Streaming adaptatif (HLS) de la vidéo : mêmes droits que la vidéo ; 404 sans streaming. */
+  async stream(reader: CampaignMediaReader, id: string): Promise<string> {
+    const row = await this.readable(reader, id);
+    if (reader.kind === "candidate" && row.video_status !== "READY") throw missing();
+    return this.streams.master({ table: "professional_campaigns", id });
   }
 
   // Traitement en arrière-plan (même processeur que le CV vidéo).
@@ -351,17 +360,26 @@ export class CampaignMediaService implements OnApplicationBootstrap, OnApplicati
       const generated = processed.media;
       const videoKey = `candidate-media/${randomUUID()}`;
       const thumbnailKey = `candidate-media/${randomUUID()}`;
+      // Streaming adaptatif (D-011), quand l'encodeur le produit.
+      const stream =
+        generated.stream === undefined
+          ? null
+          : { key: `candidate-media/${randomUUID()}`, ...generated.stream };
       await this.write(
         this.requireStorage(),
         [
           { key: videoKey, bytes: generated.video, mimeType: "video/mp4" },
           { key: thumbnailKey, bytes: generated.thumbnail, mimeType: "image/jpeg" },
+          ...(stream === null
+            ? []
+            : [{ key: stream.key, bytes: stream.bytes, mimeType: "video/mp4" }]),
         ],
         async (db) => {
           const updated = await db.query(
             `UPDATE professional_campaigns SET video_key = $3, video_mime = 'video/mp4', video_size_bytes = $4,
                video_duration_ms = $5, video_width = $6, video_height = $7, thumbnail_key = $8,
-               thumbnail_mime = 'image/jpeg', video_status = 'READY'
+               thumbnail_mime = 'image/jpeg', video_status = 'READY',
+               stream_key = $9, stream_size_bytes = $10, stream_renditions = $11
              WHERE id = $1 AND video_key = $2 AND video_status = 'PROCESSING'`,
             [
               id,
@@ -372,6 +390,9 @@ export class CampaignMediaService implements OnApplicationBootstrap, OnApplicati
               processed.width,
               processed.height,
               thumbnailKey,
+              stream?.key ?? null,
+              stream?.bytes.length ?? null,
+              stream === null ? null : JSON.stringify(stream.renditions),
             ],
           );
           if (updated.rowCount !== 1) throw new Error("traitement devenu obsolète");

@@ -178,6 +178,23 @@ it("media: uploads are multipart on the recruiter routes; reading addresses carr
   );
   assert.equal(url.pathname, `/v1/candidate/campaigns/${id}/media/video`);
   assert.equal(url.searchParams.get("v"), campaign.updatedAt);
+  // Lecture : streaming adaptatif quand il existe, sinon vidéo progressive.
+  const base = campaign as Parameters<typeof api.playbackUrl>[0];
+  const playing = (hasStream: boolean | undefined) =>
+    new URL(
+      api.playbackUrl(
+        {
+          ...base,
+          media: {
+            image: null,
+            video: { status: "READY", durationMs: 1, width: 9, height: 16, hasStream },
+          },
+        },
+        "candidate",
+      ) ?? "",
+    ).pathname;
+  assert.equal(playing(true), `/v1/candidate/campaigns/${id}/media/video/stream.m3u8`);
+  assert.equal(playing(undefined), `/v1/candidate/campaigns/${id}/media/video`);
 });
 it("media: errors give a clear message, publication blocked while the video is processed", () => {
   const http = (status: number, code?: string): ApiError => ({

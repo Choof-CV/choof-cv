@@ -44,6 +44,8 @@ export interface CampaignMedia {
     durationMs: number;
     width: number;
     height: number;
+    /** Streaming adaptatif (HLS) disponible ; absent ou faux : lecture progressive. */
+    hasStream?: boolean;
   } | null;
 }
 export interface Campaign extends Omit<CampaignInput, "action"> {
@@ -87,7 +89,8 @@ function isCampaignMedia(v: unknown): v is CampaignMedia {
         isOneOf(CAMPAIGN_VIDEO_STATUSES, video["status"]) &&
         integer(video["durationMs"]) &&
         integer(video["width"]) &&
-        integer(video["height"])))
+        integer(video["height"]) &&
+        (video["hasStream"] === undefined || typeof video["hasStream"] === "boolean")))
   );
 }
 export function isCampaign(v: unknown): v is Campaign {
@@ -286,6 +289,18 @@ export function createCampaignsApi(client: ApiClient, appendPart?: AppendCampaig
           encodeURIComponent(campaign.id) +
           "/media/" +
           part +
+          "?v=" +
+          encodeURIComponent(campaign.updatedAt),
+    /** Lecture de la vidéo : streaming adaptatif (HLS) s'il existe, sinon fichier progressif. */
+    playbackUrl: (campaign: Campaign, scope: "recruiter" | "candidate") =>
+      client.baseUrl === undefined
+        ? null
+        : client.baseUrl +
+          "/v1/" +
+          scope +
+          "/campaigns/" +
+          encodeURIComponent(campaign.id) +
+          (campaign.media.video?.hasStream === true ? "/media/video/stream.m3u8" : "/media/video") +
           "?v=" +
           encodeURIComponent(campaign.updatedAt),
     event: (token: string, id: string, kind: "IMPRESSION" | "VIEW" | "CLICK") =>

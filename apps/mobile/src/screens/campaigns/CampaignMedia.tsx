@@ -47,7 +47,7 @@ export function CampaignMediaView({
 }) {
   const { t } = useTranslation();
   const { image, video } = campaign.media;
-  const videoUrl = campaignsApi.mediaUrl(campaign, scope, "video");
+  const videoUrl = campaignsApi.playbackUrl(campaign, scope);
   const imageUrl = campaignsApi.mediaUrl(campaign, scope, "image");
   return (
     <View style={styles.block}>

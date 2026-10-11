@@ -69,6 +69,8 @@ export const campaignViewSchema = z.object({
         durationMs: z.int(),
         width: z.int(),
         height: z.int(),
+        /** Streaming adaptatif disponible (`…/media/video/stream.m3u8`) ; sinon lecture progressive. */
+        hasStream: z.boolean(),
       })
       .nullable(),
   }),
