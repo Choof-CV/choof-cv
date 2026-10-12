@@ -33,6 +33,16 @@
       "packages": ["nodemailer"],
       "decision": "D-058",
       "reason": "envoi SMTP des codes de vérification (§6.1, §9.2) ; dépendance directe de l'API, sans sous-dépendance"
+    },
+    {
+      "license": "OFL-1.1",
+      "packages": [
+        "@expo-google-fonts/archivo",
+        "@expo-google-fonts/ibm-plex-sans",
+        "@expo-google-fonts/ibm-plex-sans-arabic"
+      ],
+      "decision": "D-062",
+      "reason": "polices de la maquette noir et blanc de l'application mobile (licence « MIT AND OFL-1.1 » : code MIT, fichiers de police OFL-1.1) ; dépendances directes, sans sous-dépendance"
     }
   ],
   "validations": [
@@ -90,6 +100,11 @@
       "id": "D-058",
       "date": "2026-10-08",
       "scope": "MIT-0 autorisée uniquement pour le paquet nodemailer (envoi SMTP des e-mails transactionnels) ; validation écrite d'Omar du 08/10/2026 ; aucune généralisation."
+    },
+    {
+      "id": "D-062",
+      "date": "2026-10-12",
+      "scope": "OFL-1.1 (SIL Open Font License 1.1) autorisée uniquement pour les paquets @expo-google-fonts/archivo, @expo-google-fonts/ibm-plex-sans et @expo-google-fonts/ibm-plex-sans-arabic (polices embarquées dans l'application mobile) ; validation écrite d'Omar du 12/10/2026 ; aucune généralisation. Sources : https://openfontlicense.org et https://spdx.org/licenses/OFL-1.1.html."
     }
   ],
   "nonNpmTools": [

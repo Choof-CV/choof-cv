@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { colors, radius, spacing, typography } from "../theme/tokens.ts";
-import { AppText } from "./AppText.tsx";
+import { AppText, useInputFont } from "./AppText.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 
 export interface InputProps extends Omit<TextInputProps, "style"> {
@@ -40,6 +40,7 @@ export function Input({
   ...props
 }: InputProps) {
   const { t } = useTranslation();
+  const inputFont = useInputFont();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const invalid = error !== undefined;
@@ -74,6 +75,7 @@ export function Input({
           }}
           style={[
             styles.input,
+            inputFont,
             icon !== undefined && styles.inputWithIcon,
             props.multiline === true ? styles.multiline : null,
           ]}

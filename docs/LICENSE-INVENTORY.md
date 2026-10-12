@@ -5,7 +5,7 @@
 
 Licences autorisées : MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, PostgreSQL, 0BSD.
 Licences autorisées pour l'outillage de développement uniquement : BlueOak-1.0.0, MPL-2.0, Unlicense, CC-BY-4.0.
-Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D-047 — chaîne argparse → js-yaml → @nestjs/swagger) ; CC0-1.0 : mdn-data (D-053 — chaîne mdn-data → css-tree → react-native-svg (pictogrammes et formes de l'application mobile)) ; MIT-0 : nodemailer (D-058 — envoi SMTP des codes de vérification (§6.1, §9.2) ; dépendance directe de l'API, sans sous-dépendance).
+Licences autorisées pour un paquet nommé uniquement : Python-2.0 : argparse (D-047 — chaîne argparse → js-yaml → @nestjs/swagger) ; CC0-1.0 : mdn-data (D-053 — chaîne mdn-data → css-tree → react-native-svg (pictogrammes et formes de l'application mobile)) ; MIT-0 : nodemailer (D-058 — envoi SMTP des codes de vérification (§6.1, §9.2) ; dépendance directe de l'API, sans sous-dépendance) ; OFL-1.1 : @expo-google-fonts/archivo, @expo-google-fonts/ibm-plex-sans, @expo-google-fonts/ibm-plex-sans-arabic (D-062 — polices de la maquette noir et blanc de l'application mobile (licence « MIT AND OFL-1.1 » : code MIT, fichiers de police OFL-1.1) ; dépendances directes, sans sous-dépendance).
 Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exécution, dont le sous-arbre n'est pas une dépendance d'exécution des applications, sauf paquet également atteint par un chemin d'exécution : @babel/core, @expo/cli, @expo/config, @expo/config-plugins, @expo/fingerprint, @expo/metro-config, babel-preset-expo.
 
 ## Dépendances npm (toutes, y compris développement)
@@ -90,6 +90,9 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @eslint/js | 10.0.1 | MIT | Autorisée |
 | @eslint/object-schema | 3.0.5 | Apache-2.0 | Autorisée |
 | @eslint/plugin-kit | 0.7.3 | Apache-2.0 | Autorisée |
+| @expo-google-fonts/archivo | 0.4.2 | MIT AND OFL-1.1 | Autorisée pour ce seul paquet (exception nominative) |
+| @expo-google-fonts/ibm-plex-sans | 0.4.1 | MIT AND OFL-1.1 | Autorisée pour ce seul paquet (exception nominative) |
+| @expo-google-fonts/ibm-plex-sans-arabic | 0.4.2 | MIT AND OFL-1.1 | Autorisée pour ce seul paquet (exception nominative) |
 | @expo/cli | 57.0.27 | MIT | Autorisée |
 | @expo/code-signing-certificates | 0.0.6 | MIT | Autorisée |
 | @expo/config | 57.0.9 | MIT | Autorisée |

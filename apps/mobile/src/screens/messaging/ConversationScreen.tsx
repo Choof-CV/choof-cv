@@ -22,6 +22,7 @@ import {
   Icon,
   IconButton,
   Loading,
+  useInputFont,
   useToast,
 } from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
@@ -59,6 +60,7 @@ type Load =
  */
 export function ConversationScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
+  const inputFont = useInputFont();
   const mutation = useRef(createSingleFlight());
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
@@ -375,7 +377,7 @@ export function ConversationScreen({ route, navigation }: Props) {
               multiline
               maxLength={MESSAGE_MAX_LENGTH}
               accessibilityLabel={t("messaging.composer.placeholder")}
-              style={styles.input}
+              style={[styles.input, inputFont]}
             />
             <IconButton
               icon="send"

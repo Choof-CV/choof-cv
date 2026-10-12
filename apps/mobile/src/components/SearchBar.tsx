@@ -9,6 +9,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { colors, radius, spacing, typography } from "../theme/tokens.ts";
+import { useInputFont } from "./AppText.tsx";
 import { Icon } from "./Icon.tsx";
 
 export interface SearchBarProps extends Pick<
@@ -36,6 +37,7 @@ export function SearchBar({
   ...props
 }: SearchBarProps) {
   const { t } = useTranslation();
+  const inputFont = useInputFont();
   const [focused, setFocused] = useState(false);
   const iconColor = dark ? "rgba(255, 255, 255, 0.75)" : colors.textTertiary;
   return (
@@ -58,7 +60,7 @@ export function SearchBar({
           setFocused(false);
           onBlur?.(event);
         }}
-        style={[styles.input, dark && styles.inputDark]}
+        style={[styles.input, inputFont, dark && styles.inputDark]}
         {...props}
       />
       {value === "" ? null : (

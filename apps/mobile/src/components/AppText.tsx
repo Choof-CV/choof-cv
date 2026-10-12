@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { I18nManager, StyleSheet, Text, type TextProps } from "react-native";
+import { useTranslation } from "react-i18next";
+import { I18nManager, StyleSheet, Text, type TextProps, type TextStyle } from "react-native";
+import { withFont } from "../theme/fonts.ts";
 import { colors, typography, type TypographyVariant } from "../theme/tokens.ts";
 
 export type TextTone =
@@ -24,17 +26,25 @@ export interface AppTextProps extends TextProps {
 
 /** Texte typographié. L'alignement suit la direction de l'interface (FR : gauche, AR : droite). */
 export function AppText({ variant = "body", tone = "default", style, ...props }: AppTextProps) {
-  return (
-    <Text
-      style={[
-        styles.base,
-        typography[variant],
-        { color: toneColors[tone], textAlign: I18nManager.isRTL ? "right" : "left" },
-        style,
-      ]}
-      {...props}
-    />
-  );
+  const arabic = useArabicScript();
+  const flat = StyleSheet.flatten<TextStyle>([
+    styles.base,
+    typography[variant],
+    { color: toneColors[tone], textAlign: I18nManager.isRTL ? "right" : "left" },
+    style,
+  ]);
+  return <Text style={withFont(flat, variant, arabic)} {...props} />;
+}
+
+/** Police du texte courant pour un champ de saisie (un TextInput n'utilise pas AppText). */
+export function useInputFont(fontWeight?: TextStyle["fontWeight"]): TextStyle {
+  return withFont({ fontWeight }, "body", useArabicScript());
+}
+
+/** L'interface est en arabe : la famille arabe est utilisée pour tous les textes. */
+function useArabicScript(): boolean {
+  const { i18n } = useTranslation();
+  return (i18n.resolvedLanguage ?? i18n.language) === "ar";
 }
 
 const styles = StyleSheet.create({
