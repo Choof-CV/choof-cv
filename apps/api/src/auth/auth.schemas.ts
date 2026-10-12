@@ -51,6 +51,9 @@ export const registerSchema = z.object({
   language: z.enum(["fr", "ar"]).optional(),
   // Exact immutable versions displayed before acceptance. Omission never binds to a later publication.
   consentDocuments: consentDocumentsSchema.optional(),
+  // Origine (§14, A14) : code de source du lien d'inscription (ex. « salon-casablanca »). Une valeur non conforme
+  // est ignorée, jamais refusée : un lien modifié ne doit pas empêcher l'inscription.
+  source: z.string().max(200).optional(),
 });
 
 export const verifySchema = z.object({

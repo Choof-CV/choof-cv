@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Header,
+  Headers,
   Query,
   HttpCode,
   HttpStatus,
@@ -12,6 +13,7 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
+import { clientInfo } from "../analytics/analytics.store.js";
 import { PROBLEM_CONTENT_TYPE } from "../common/errors/problem-details.js";
 import { ZodValidationPipe } from "../common/validation/zod-validation.pipe.js";
 import { PROBLEM_DETAILS_REF, zodToOpenApi } from "../openapi/openapi.js";
@@ -73,8 +75,9 @@ export class AuthController {
   @problem(429, "TOO_MANY_REQUESTS (extension retryAfterSeconds)")
   register(
     @Body(new ZodValidationPipe(registerSchema)) body: z.output<typeof registerSchema>,
+    @Headers() headers: Record<string, string | string[] | undefined>,
   ): Promise<VerificationPending> {
-    return this.auth.register(body);
+    return this.auth.register({ ...body, platform: clientInfo(headers).platform });
   }
 
   @Post("verify")

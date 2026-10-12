@@ -322,6 +322,16 @@ export const statsSchema = z.object({
     byRoleAndStatus: z.record(z.string(), counts),
     registeredLast30Days: z.int(),
     verificationRate: z.number().nullable(),
+    /**
+     * §14 « origine » (A14) : inscriptions des 30 derniers jours par plateforme de l'application et par code de
+     * source du lien d'inscription (20 premières sources). Le coût par inscription est calculé hors application.
+     */
+    originLast30Days: z.object({
+      byPlatform: z.object({ ios: z.int(), android: z.int(), unknown: z.int() }),
+      bySource: z.array(
+        z.object({ source: z.string(), registrations: z.int(), verified: z.int() }),
+      ),
+    }),
   }),
   activation: z.object({
     candidatesWithProfile: z.int(),

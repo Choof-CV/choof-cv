@@ -26,6 +26,7 @@ import {
 } from "../../services/auth/index.ts";
 import { colors, radius, spacing } from "../../theme/tokens.ts";
 import { FormError } from "./FormError.tsx";
+import { signupSource } from "../../services/acquisition/index.ts";
 import { apiClient } from "../../services/api/index.ts";
 import {
   acceptedDocuments,
@@ -139,6 +140,7 @@ export function RegisterScreen({ navigation, route }: Props) {
         return;
       }
       setSubmitting(true);
+      const source = await signupSource.pending();
       const result = await authApi.register({
         role,
         identifier: identifier.trim(),
@@ -147,9 +149,11 @@ export function RegisterScreen({ navigation, route }: Props) {
         // Textes légaux lus dans cette langue (ContentPage, repli sur le français) : version acceptée enregistrée.
         language,
         consentDocuments,
+        ...(source === null ? {} : { source }),
       });
       setSubmitting(false);
       if (result.ok) {
+        void signupSource.clear();
         navigation.navigate("Verify", {
           identifier: identifier.trim(),
           verification: result.data.verification,

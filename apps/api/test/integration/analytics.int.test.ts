@@ -240,6 +240,59 @@ describe("mesure : événements analytiques, erreurs techniques, indicateurs", (
     expect(stats.technical).toMatchObject({ videoProcessingFailures: 0, videoFailureRate: null });
   });
 
+  it("origine des inscriptions (§14, A14) : plateforme et source du lien ; source non conforme ignorée", async () => {
+    const app = apps[0];
+    if (!app) throw new Error("application absente");
+    const server = app.getHttpServer();
+    const register = (identifier: string, source: string) =>
+      request(server)
+        .post("/v1/auth/register")
+        .set(APP)
+        .send({
+          role: "CANDIDATE",
+          identifier,
+          password: PASSWORD,
+          consents: { terms: true, privacy: true, dataProcessing: true },
+          source,
+        })
+        .expect(202);
+    await register("origine.salon@example.com", " Salon-Casablanca ");
+    await register("origine.lien@example.com", "https://exemple.test/?x=1");
+    const { rows } = await sql().query<{
+      email: string;
+      signup_platform: string;
+      signup_source: string | null;
+    }>(
+      "SELECT email, signup_platform, signup_source FROM users WHERE email LIKE 'origine.%' ORDER BY email",
+    );
+    expect(rows).toEqual([
+      { email: "origine.lien@example.com", signup_platform: "ios", signup_source: null },
+      {
+        email: "origine.salon@example.com",
+        signup_platform: "ios",
+        signup_source: "salon-casablanca",
+      },
+    ]);
+    await request(server)
+      .post("/v1/auth/verify")
+      .send({
+        identifier: "origine.salon@example.com",
+        code: sender.sent.findLast((m) => m.to === "origine.salon@example.com")?.code,
+      })
+      .expect(200);
+
+    const stats = (
+      await request(server)
+        .get("/v1/admin/stats")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200)
+    ).body;
+    expect(stats.accounts.originLast30Days.byPlatform.ios).toBeGreaterThanOrEqual(2);
+    expect(stats.accounts.originLast30Days.bySource).toEqual([
+      { source: "salon-casablanca", registrations: 1, verified: 1 },
+    ]);
+  });
+
   it("délais et disponibilité (§12.2, §14) : par opération, sans adresse ni identifiant", async () => {
     const app = apps[0];
     if (!app) throw new Error("application absente");

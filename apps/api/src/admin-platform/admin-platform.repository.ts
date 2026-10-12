@@ -191,7 +191,19 @@ export class AdminPlatformRepository {
           'registeredLast30Days', ${count("users WHERE role IN ('CANDIDATE', 'RECRUITER') AND created_at > now() - interval '30 days'")},
           'verificationRate', (SELECT CASE WHEN count(*) = 0 THEN NULL
               ELSE round(count(verified_at)::numeric / count(*), 4)::float END
-            FROM users WHERE role IN ('CANDIDATE', 'RECRUITER'))),
+            FROM users WHERE role IN ('CANDIDATE', 'RECRUITER')),
+          'originLast30Days', (SELECT json_build_object(
+              'byPlatform', json_build_object(
+                'ios', count(*) FILTER (WHERE signup_platform = 'ios'),
+                'android', count(*) FILTER (WHERE signup_platform = 'android'),
+                'unknown', count(*) FILTER (WHERE signup_platform IS NULL)),
+              'bySource', COALESCE((SELECT json_agg(json_build_object(
+                  'source', s.signup_source, 'registrations', s.n, 'verified', s.v) ORDER BY s.n DESC, s.signup_source)
+                FROM (SELECT signup_source, count(*)::int AS n, count(verified_at)::int AS v FROM users
+                      WHERE role IN ('CANDIDATE', 'RECRUITER') AND created_at > now() - interval '30 days'
+                        AND signup_source IS NOT NULL
+                      GROUP BY signup_source ORDER BY n DESC, signup_source LIMIT 20) s), '[]'::json))
+            FROM users WHERE role IN ('CANDIDATE', 'RECRUITER') AND created_at > now() - interval '30 days')),
         'activation', json_build_object(
           'candidatesWithProfile', ${count("candidate_profiles")},
           'candidatesWithPublishedVideo', (SELECT count(DISTINCT user_id)::int FROM video_cvs WHERE status = 'PUBLISHED'),

@@ -94,6 +94,10 @@ const stats = {
     byRoleAndStatus: { CANDIDATE: { ACTIVE: 1 } },
     registeredLast30Days: 1,
     verificationRate: 1,
+    originLast30Days: {
+      byPlatform: { ios: 1, android: 0, unknown: 0 },
+      bySource: [{ source: "salon-casablanca", registrations: 1, verified: 1 }],
+    },
   },
   activation: {
     candidatesWithProfile: 1,

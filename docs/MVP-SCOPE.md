@@ -246,7 +246,7 @@ Statut de tous les arbitrages : **PROPOSITION — DÉCISION OUVERTE** (aucun n'e
 | A11 | **Un compte = un rôle** (source autoritaire) | Deux univers séparés (§5) ; non précisé pour une même personne | Un compte = un rôle au MVP | Faible | LOT 09 |
 | A12 | **Visibilité des coordonnées par défaut** | §5 « contrôle sur la visibilité de ... ses coordonnées » ; §7.1 accès complet après vérification | Options : jamais / après candidature ou invitation acceptée / entreprises vérifiées. Proposition de défaut : **après candidature ou invitation acceptée, entreprises vérifiées uniquement** | Faible | LOT 13 |
 | A13 | **« Autres justificatifs »** (§6.2) | « uniquement si nécessaires » | Hors MVP (seul le CV PDF facultatif est géré) | Faible | — |
-| A14 | **Origine et coût par inscription** (§14) | Nécessite données d'acquisition et de dépenses marketing | MVP : origine technique si disponible (plateforme, lien) ; coût par inscription calculé hors application | Faible | LOT 34 |
+| A14 | **Origine et coût par inscription** (§14) | Nécessite données d'acquisition et de dépenses marketing | MVP : origine technique si disponible (plateforme, lien) ; coût par inscription calculé hors application — **mis en œuvre le 12/10/2026** (plateforme, code de source du lien, statistiques par source) | Faible | LOT 34 |
 
 ### 4.1 Points du CDC §19 « à confirmer » (rappel, non techniques)
 Nom public ; marché initial Maroc ; langues FR/AR ; accès candidat gratuit ; durée maximale 90 s ; Speed Meeting central au MVP ; vérification entreprise manuelle ; hébergement (O-001) ; délai de garantie ; budget et planning.

@@ -37,4 +37,6 @@ export interface RegisterInput {
   /** Langue des textes légaux affichés : l'API enregistre la version acceptée dans cette langue (Lot 10.B). */
   language?: "fr" | "ar";
   consentDocuments?: import("./consentDocuments.ts").ConsentDocuments;
+  /** Code de source du lien d'inscription (§14, A14), s'il y en a un. */
+  source?: string;
 }

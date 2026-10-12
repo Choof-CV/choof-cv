@@ -41,6 +41,12 @@ type Queryable = pg.Pool | pg.PoolClient;
 /** Usage d'un code : inscription (Lot 2) ou récupération du mot de passe (Lot 10, §9.2). */
 export type CodePurpose = "REGISTRATION" | "PASSWORD_RESET";
 
+/** Origine d'une inscription (§14, A14) : plateforme de l'application et code de source du lien. */
+export interface SignupOrigin {
+  platform: "ios" | "android" | null;
+  source: string | null;
+}
+
 const USER_COLUMNS = `id, role, email, phone, password_hash, status, created_at,
   GREATEST(0, CEIL(EXTRACT(EPOCH FROM (locked_until - now()))))::int AS locked_seconds`;
 
@@ -76,15 +82,18 @@ export class AuthRepository {
 
   async createPendingUser(
     db: Queryable,
-    input: { role: Role; identifier: Identifier; passwordHash: string },
+    input: { role: Role; identifier: Identifier; passwordHash: string; origin: SignupOrigin },
   ): Promise<string> {
     const { rows } = await db.query<{ id: string }>(
-      `INSERT INTO users (role, email, phone, password_hash) VALUES ($1, $2, $3, $4) RETURNING id`,
+      `INSERT INTO users (role, email, phone, password_hash, signup_platform, signup_source)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [
         input.role,
         input.identifier.type === "EMAIL" ? input.identifier.value : null,
         input.identifier.type === "PHONE" ? input.identifier.value : null,
         input.passwordHash,
+        input.origin.platform,
+        input.origin.source,
       ],
     );
     return rows[0]?.id ?? "";
@@ -94,12 +103,13 @@ export class AuthRepository {
   async resetPendingUser(
     db: Queryable,
     userId: string,
-    input: { role: Role; passwordHash: string },
+    input: { role: Role; passwordHash: string; origin: SignupOrigin },
   ): Promise<void> {
     await db.query(
-      `UPDATE users SET role = $2, password_hash = $3, failed_login_count = 0, locked_until = NULL
+      `UPDATE users SET role = $2, password_hash = $3, failed_login_count = 0, locked_until = NULL,
+         signup_platform = $4, signup_source = $5
        WHERE id = $1 AND status = 'PENDING_VERIFICATION'`,
-      [userId, input.role, input.passwordHash],
+      [userId, input.role, input.passwordHash, input.origin.platform, input.origin.source],
     );
   }
 

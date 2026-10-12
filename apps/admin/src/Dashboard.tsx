@@ -74,6 +74,41 @@ export function Dashboard() {
             <Section title="Comptes par rôle et état">
               <Details value={stats.accounts.byRoleAndStatus} />
             </Section>
+            <Section title="Origine des inscriptions · 30 jours">
+              <Details
+                value={{
+                  "Application iPhone": stats.accounts.originLast30Days.byPlatform.ios,
+                  "Application Android": stats.accounts.originLast30Days.byPlatform.android,
+                  "Plateforme inconnue": stats.accounts.originLast30Days.byPlatform.unknown,
+                }}
+              />
+              {stats.accounts.originLast30Days.bySource.length ? (
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Source du lien</th>
+                        <th scope="col">Inscriptions</th>
+                        <th scope="col">Vérifiées</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {stats.accounts.originLast30Days.bySource.map((s) => (
+                        <tr key={s.source}>
+                          <td>
+                            <code>{s.source}</code>
+                          </td>
+                          <td>{s.registrations}</td>
+                          <td>{s.verified}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="muted">Aucune inscription par lien de source sur la période.</p>
+              )}
+            </Section>
             <Section title="Activation mesurée">
               <Details
                 value={{
@@ -205,11 +240,12 @@ export function Dashboard() {
           </Section>
           <Section title="Indicateurs non disponibles">
             <p>
-              L’origine et le coût par inscription (aucune campagne d’acquisition suivie) ne sont
-              pas mesurés. Les délais sont mesurés par l’API, de l’arrivée de la requête au début de
-              la réponse (le réseau et l’affichage sur le téléphone n’y sont pas) ; centiles estimés
-              par tranches de durée. La disponibilité est celle observée par l’API elle-même : une
-              panne du réseau ou de l’hébergeur n’y apparaît pas (supervision externe à prévoir avec
+              Le coût par inscription n’est pas calculé ici : il se calcule hors de l’application, à
+              partir des dépenses de chaque campagne et des inscriptions de sa source de lien. Les
+              délais sont mesurés par l’API, de l’arrivée de la requête au début de la réponse (le
+              réseau et l’affichage sur le téléphone n’y sont pas) ; centiles estimés par tranches
+              de durée. La disponibilité est celle observée par l’API elle-même : une panne du
+              réseau ou de l’hébergeur n’y apparaît pas (supervision externe à prévoir avec
               l’hébergement). Aucun chiffre n’est estimé.
             </p>
           </Section>

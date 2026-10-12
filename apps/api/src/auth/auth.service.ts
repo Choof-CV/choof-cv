@@ -67,6 +67,14 @@ function toView(row: Pick<UserRow, "id" | "role" | "email" | "phone" | "created_
   };
 }
 
+const SIGNUP_SOURCE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+
+/** Code de source d'un lien d'inscription, normalisé ; toute autre valeur est ignorée (jamais enregistrée). */
+export function signupSource(value: string | undefined): string | null {
+  const code = value?.trim().toLowerCase();
+  return code !== undefined && SIGNUP_SOURCE.test(code) ? code : null;
+}
+
 function channelOf(identifier: Identifier): "EMAIL" | "SMS" {
   return identifier.type === "EMAIL" ? "EMAIL" : "SMS";
 }
@@ -98,16 +106,20 @@ export class AuthService {
     /** Langue des textes affichés à l'inscription (repli : français). */
     language?: "fr" | "ar" | undefined;
     consentDocuments?: ConsentDocuments | undefined;
+    /** Origine (§14, A14) : plateforme de l'application et code de source du lien d'inscription. */
+    platform?: "ios" | "android" | null | undefined;
+    source?: string | undefined;
   }): Promise<VerificationPending> {
     this.sender.ensureAvailable(channelOf(input.identifier));
     const passwordHash = await hashPassword(input.password);
     const code = generateVerificationCode();
+    const origin = { platform: input.platform ?? null, source: signupSource(input.source) };
 
     await this.repository.transaction(async (db) => {
       const existing = await this.repository.findUser(input.identifier, db);
       let userId: string;
       if (existing === null) {
-        userId = await this.repository.createPendingUser(db, { ...input, passwordHash });
+        userId = await this.repository.createPendingUser(db, { ...input, passwordHash, origin });
       } else if (existing.status !== "PENDING_VERIFICATION") {
         // Compte actif ou suspendu (Lot 3.K) : jamais remplacé par une nouvelle inscription.
         throw new ProblemException(HttpStatus.CONFLICT, ErrorCode.IDENTIFIER_ALREADY_REGISTERED);
@@ -122,7 +134,7 @@ export class AuthService {
           throw tooManyRequests(wait);
         }
         userId = existing.id;
-        await this.repository.resetPendingUser(db, userId, { ...input, passwordHash });
+        await this.repository.resetPendingUser(db, userId, { ...input, passwordHash, origin });
       }
       await this.repository.recordConsents(
         db,
