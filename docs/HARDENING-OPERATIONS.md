@@ -1,5 +1,7 @@
 # Local operations and handover — 5 October 2026
 
+> **Superseded on 12 October 2026** for deployment, procedures and handover by [DEPLOIEMENT-ET-REPRISE.md](DEPLOIEMENT-ET-REPRISE.md) and [PROCEDURES-EXPLOITATION.md](PROCEDURES-EXPLOITATION.md). Statements below about uploads are outdated: video uploads are now chunked and resumable, including after the app is closed (G-26).
+
 Authority: CHOOF CV CDC v1.0, 18 September 2026, §§11–12, 15–16, 20. This document describes implemented local/test procedures. Production infrastructure, automatic cloud backups, staging and store delivery remain outstanding MVP requirements. No scope decision is changed here.
 
 ## Install and start locally
