@@ -69,10 +69,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Construire l'image (base épinglée par empreinte, D-043)
+      - name: Construire l'image (base épinglée par empreinte, D-043 ; FFmpeg à empreinte vérifiée, D-063)
         run: docker build -f apps/api/Dockerfile -t choofcv-api:ci .
-      - name: Valider l'image (utilisateur non root, /health avec PostgreSQL, OpenAPI, RFC 9457)
-        run: bash apps/api/scripts/validate-image.sh choofcv-api:ci
+      - name: Construire l'image d'outillage des migrations
+        run: docker build -f apps/api/Dockerfile --target migrate -t choofcv-migrate:ci .
+      - name: Valider l'image (non root, migrations, /health avec PostgreSQL, OpenAPI, RFC 9457, FFmpeg)
+        run: bash apps/api/scripts/validate-image.sh choofcv-api:ci choofcv-migrate:ci
 
   secrets:
     name: Détection de secrets (historique complet)

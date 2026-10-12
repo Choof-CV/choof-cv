@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Validation d'une image de l'API (CI et poste local Ubuntu/WSL) : utilisateur non root, démarrage,
-# /health avec une vraie base PostgreSQL (image épinglée de compose.yaml), OpenAPI, erreur RFC 9457.
-# Usage : bash apps/api/scripts/validate-image.sh <image>
+# /health avec une vraie base PostgreSQL (image épinglée de compose.yaml), OpenAPI, erreur RFC 9457, FFmpeg
+# (D-063) avec sa licence, comptes du personnel ; avec l'image d'outillage, migrations réelles avant le démarrage.
+# Usage : bash apps/api/scripts/validate-image.sh <image> [<image des migrations>]
 # Ressources temporaires préfixées « choofcv-api-validate » et supprimées à la fin ; aucune autre n'est touchée.
 set -euo pipefail
-IMAGE="${1:?Usage : validate-image.sh <image>}"
+IMAGE="${1:?Usage : validate-image.sh <image> [<image des migrations>]}"
+MIGRATE_IMAGE="${2:-}"
 cd "$(dirname "$0")/../../.."
 PREFIX="choofcv-api-validate-$$"
 NETWORK="$PREFIX-net"
@@ -52,6 +54,23 @@ if ! docker exec "$DB" pg_isready -U choofcv_it -d choofcv_it >/dev/null 2>&1; t
   fail "PostgreSQL de test indisponible"
 fi
 
+migrate() {
+  docker run --rm --network "$NETWORK" \
+    -e DATABASE_HOST="$DB" -e DATABASE_NAME=choofcv_it -e DATABASE_USER=choofcv_it \
+    -e DATABASE_PASSWORD_FILE=/run/secrets/db_password \
+    -v "$SECRETS/db_password:/run/secrets/db_password:ro" \
+    "$MIGRATE_IMAGE" "$@" 2>&1
+}
+
+if [ -n "$MIGRATE_IMAGE" ]; then
+  migrated="$(migrate up)" || { tail -10 <<<"$migrated" >&2; fail "migrations en échec"; }
+  applied="$(grep -o '^Appliquées : .*' <<<"$migrated")" || fail "migrations : sortie inattendue"
+  echo "migrations : $(tr ',' '\n' <<<"$applied" | wc -l) appliquées"
+  again="$(migrate up)" || fail "second passage des migrations en échec"
+  grep -q '^Aucune migration à exécuter' <<<"$again" || fail "second passage : migrations encore en attente"
+  echo "second passage des migrations : rien à faire"
+fi
+
 docker run -d --name "$API" --network "$NETWORK" -p "127.0.0.1:$PORT:3000" \
   -e DATABASE_HOST="$DB" -e DATABASE_NAME=choofcv_it -e DATABASE_USER=choofcv_it \
   -e DATABASE_PASSWORD_FILE=/run/secrets/db_password -e OPENAPI_ENABLED=true \
@@ -84,4 +103,20 @@ logs="$(docker logs "$API" 2>&1)"
 grep -q '"msg":"request completed"' <<<"$logs" || fail "logs JSON de requête absents"
 grep -q '"requestId":' <<<"$logs" || fail "identifiant de corrélation absent des logs"
 echo "logs JSON corrélés : OK"
+
+# Sorties lues en entier avant le filtrage (avec pipefail, « grep -q » couperait la commande précédente).
+ffmpeg_output="$(docker exec "$API" sh -c '"$VIDEO_FFMPEG_PATH" -hide_banner -version')" \
+  || fail "FFmpeg absent ou non exécutable (VIDEO_FFMPEG_PATH)"
+ffmpeg_version="${ffmpeg_output%%$'\n'*}"
+encoders="$(docker exec "$API" sh -c '"$VIDEO_FFMPEG_PATH" -hide_banner -encoders')" \
+  || fail "liste des encodeurs FFmpeg indisponible"
+grep -qF libopenh264 <<<"$encoders" || fail "encodeur H.264 OpenH264 absent"
+docker exec "$API" test -s /opt/ffmpeg/LICENSE.txt || fail "licence de FFmpeg absente de l'image"
+docker exec "$API" test -s /opt/ffmpeg/SOURCES.txt || fail "adresse des sources de FFmpeg absente de l'image"
+echo "FFmpeg : $ffmpeg_version (OpenH264, licence et sources présentes)"
+
+if [ -n "$MIGRATE_IMAGE" ]; then
+  docker exec "$API" node db/staff.ts list >/dev/null || fail "commande des comptes du personnel en échec"
+  echo "comptes du personnel (node db/staff.ts list) : OK"
+fi
 echo "VALIDATION DE L'IMAGE : OK"

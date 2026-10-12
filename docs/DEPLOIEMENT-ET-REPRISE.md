@@ -69,16 +69,23 @@ les journaux).
    S3 privé, nom de domaine, certificat HTTPS.
 2. **Base** : créer la base et un rôle dédié (pas le super-utilisateur) ; placer le mot de passe dans un fichier
    de secret.
-3. **Image de l'API** (depuis la racine du dépôt) :
-   `docker build -f apps/api/Dockerfile -t choofcv-api:<version> .`
-   Image de base épinglée par empreinte, dépendances d'exécution seules, utilisateur non administrateur.
-   **À compléter** : l'image actuelle ne contient ni FFmpeg ni les scripts de migration (`apps/api/db`) ; ajouter
-   FFmpeg (build validé, D-063, §7) dans l'image ou le monter en volume, et exécuter les migrations depuis une copie du
-   dépôt à la même version (étape 4).
-4. **Migrations** (l'API ne les applique jamais seule) :
-   `pnpm --filter @choofcv/api db:migrate` (mêmes variables `DATABASE_*`). Toutes les migrations sont appliquées
-   dans une transaction ; un échec annule tout.
-5. **Compte administrateur** : `node db/staff.ts create --role ADMIN --email <adresse> --password-file <fichier>`.
+3. **Images** (depuis la racine du dépôt) :
+   - API : `docker build -f apps/api/Dockerfile -t choofcv-api:<version> .` — base épinglée par empreinte,
+     dépendances d'exécution seules, utilisateur non administrateur, **FFmpeg inclus** (`/opt/ffmpeg`, archive
+     vérifiée par son empreinte SHA-256, avec sa licence et l'adresse de ses sources, D-063) ;
+     `VIDEO_FFMPEG_PATH` est déjà réglé dans l'image ;
+   - migrations (outillage, jamais lancé par l'API) :
+     `docker build -f apps/api/Dockerfile --target migrate -t choofcv-migrate:<version> .`
+   - contrôle des deux images : `bash apps/api/scripts/validate-image.sh choofcv-api:<version>
+     choofcv-migrate:<version>` (migrations réelles, `/health`, FFmpeg, comptes du personnel).
+4. **Migrations** (l'API ne les applique jamais seule), avec les mêmes variables `DATABASE_*` que l'API :
+   `docker run --rm -e DATABASE_HOST=… -e DATABASE_NAME=… -e DATABASE_USER=… -e DATABASE_PASSWORD_FILE=/run/secrets/db
+   -v <fichier du mot de passe>:/run/secrets/db:ro choofcv-migrate:<version> up`
+   (ou `pnpm --filter @choofcv/api db:migrate` depuis une copie du dépôt à la même version). Toutes les migrations
+   sont appliquées dans une transaction ; un échec annule tout.
+5. **Compte administrateur**, dans l'image de l'API :
+   `docker run --rm [variables DATABASE_*] -v <fichier du mot de passe du compte>:/run/secrets/staff:ro
+   choofcv-api:<version> node db/staff.ts create --role ADMIN --email <adresse> --password-file /run/secrets/staff`.
 6. **Démarrer** l'API et le worker ; vérifier `GET /health` (200).
 7. **Console** : `pnpm --filter @choofcv/admin build`, publier `apps/admin/dist/` derrière le proxy ; le proxy
    transmet `/v1/*` à l'API (même origine).
@@ -106,7 +113,7 @@ les journaux).
    minimale** dans la console (Paramètres) : les anciennes versions affichent alors un écran de mise à jour.
 
 **Retour arrière** : redéployer l'image précédente. Si une migration doit être annulée :
-`pnpm --filter @choofcv/api db:rollback` annule **une** migration ; lire sa partie « Down » avant (perte possible
+`choofcv-migrate:<version> down` (ou `pnpm --filter @choofcv/api db:rollback`) annule **une** migration ; lire sa partie « Down » avant (perte possible
 des données créées depuis). En cas de doute : restaurer la sauvegarde dans une nouvelle base.
 
 ## 6. Exploitation courante
