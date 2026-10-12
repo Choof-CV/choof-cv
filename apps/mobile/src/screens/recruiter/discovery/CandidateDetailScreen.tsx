@@ -98,6 +98,13 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
     void fetchCandidate();
   }, [fetchCandidate]);
 
+  // Avant les retours anticipés : le nombre de hooks ne doit pas changer entre le chargement et l'affichage.
+  const subtitles = useCandidateSubtitles(
+    token,
+    load.status === "ready" ? load.candidate : null,
+    true,
+  );
+
   if (load.status === "loading") return <Loading fullScreen label={t("common.loading")} />;
   if (load.status === "error" && load.key === "recruiter.errors.notFound") {
     // Profil masqué, vidéo archivée ou supprimée depuis le chargement du fil : l'API ne le montre plus.
@@ -142,7 +149,6 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
   };
 
   const videoUrl = discoveryApi.playbackUrl(item);
-  const subtitles = useCandidateSubtitles(token, item, true);
   const photoUrl = discoveryApi.mediaUrl(item.id, "photo");
   const label = (ref: { labelFr: string; labelAr: string }) => referentialLabel(ref, language);
   const name = `${candidate.firstName} ${candidate.lastName}`;
