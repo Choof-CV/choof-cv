@@ -6,6 +6,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "../../db/migrator.js";
 import { AnalyticsStore } from "../../src/analytics/analytics.store.js";
+import { RequestMetricsStore } from "../../src/analytics/request-metrics.js";
 import { hashPassword } from "../../src/auth/credentials.js";
 import {
   VERIFICATION_SENDER,
@@ -237,6 +238,48 @@ describe("mesure : événements analytiques, erreurs techniques, indicateurs", (
     expect(stats.technical.mobileErrorsLast7Days).toBeGreaterThanOrEqual(1);
     expect(stats.technical.apiErrorsLast7Days).toBeGreaterThanOrEqual(1);
     expect(stats.technical).toMatchObject({ videoProcessingFailures: 0, videoFailureRate: null });
+  });
+
+  it("délais et disponibilité (§12.2, §14) : par opération, sans adresse ni identifiant", async () => {
+    const app = apps[0];
+    if (!app) throw new Error("application absente");
+    const server = app.getHttpServer();
+    for (let i = 0; i < 3; i += 1) {
+      await request(server)
+        .get("/v1/auth/me")
+        .set("Authorization", `Bearer ${candidateToken}`)
+        .expect(200);
+    }
+    await request(server).get("/health").expect(200);
+    for (const each of apps) await each.get(RequestMetricsStore).flush();
+
+    const { rows } = await sql().query<{ operation: string; kind: string; requests: number }>(
+      "SELECT operation, kind, requests, histogram FROM api_request_metrics",
+    );
+    const me = rows.filter((r) => r.operation === "AuthController.me");
+    expect(me.reduce((sum, r) => sum + r.requests, 0)).toBe(3);
+    expect(me.every((r) => r.kind === "standard")).toBe(true);
+    expect(rows.some((r) => r.operation.startsWith("HealthController."))).toBe(false);
+    const stored = JSON.stringify(rows);
+    expect(stored).not.toContain(candidateId);
+    expect(stored).not.toContain("/v1/");
+    const heartbeats = await sql().query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM api_heartbeats",
+    );
+    expect(heartbeats.rows[0]?.n).toBeGreaterThanOrEqual(1);
+
+    const stats = (
+      await request(server)
+        .get("/v1/admin/stats")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200)
+    ).body;
+    expect(stats.technical.responseTimes.requestsLast7Days).toBeGreaterThanOrEqual(3);
+    expect(stats.technical.responseTimes.medianMs).toBeGreaterThan(0);
+    expect(stats.technical.responseTimes.serverErrorRate).toBe(0);
+    expect(stats.technical.availability.last7Days).toBeGreaterThan(0);
+    expect(stats.technical.availability.last7Days).toBeLessThanOrEqual(1);
+    expect(stats.technical.availability.observedSince).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
   it("effacement du compte : ses événements analytiques sont supprimés", async () => {

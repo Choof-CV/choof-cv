@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type pg from "pg";
+import type { OperationTotals } from "../analytics/request-metrics.js";
 import { after } from "../candidate-jobs/candidate-jobs.repository.js";
 import { CURSOR_AT, type Cursor } from "../candidate-jobs/pagination.js";
 import { DATABASE_POOL } from "../database/database.module.js";
@@ -16,6 +17,11 @@ import {
   TABLE_OF,
   WITH_SYNONYMS,
 } from "./admin-platform.schemas.js";
+
+/** Statistiques calculées en une requête ; délais et disponibilité sont ajoutés par le service. */
+type BaseStats = Omit<StatsView, "generatedAt" | "technical"> & {
+  technical: Omit<StatsView["technical"], "responseTimes" | "availability">;
+};
 
 export type Queryable = pg.Pool | pg.PoolClient;
 type Paged<Row> = Row & { cursor_at: string; cursor_id: string };
@@ -175,8 +181,8 @@ export class AdminPlatformRepository {
 
   // Statistiques.
 
-  async stats(): Promise<Omit<StatsView, "generatedAt">> {
-    const { rows } = await this.pool.query<{ data: Omit<StatsView, "generatedAt"> }>(
+  async stats(): Promise<BaseStats> {
+    const { rows } = await this.pool.query<{ data: BaseStats }>(
       `SELECT json_build_object(
         'accounts', json_build_object(
           'byRoleAndStatus', COALESCE((SELECT json_object_agg(role, statuses) FROM (
@@ -236,6 +242,43 @@ export class AdminPlatformRepository {
     const data = rows[0]?.data;
     if (data === undefined) throw new Error("statistiques indisponibles");
     return data;
+  }
+
+  /** Mesures des requêtes des 7 derniers jours, par opération et nature (tranches de durée additionnées). */
+  async requestTotals(): Promise<OperationTotals[]> {
+    const { rows } = await this.pool.query<OperationTotals>(
+      `SELECT m.operation, m.kind, m.requests, m.server_errors AS "serverErrors", m.slow_requests AS "slowRequests",
+              m.total_ms::float8 AS "totalMs", m.max_ms AS "maxMs",
+              ARRAY(SELECT sum(h.n)::int FROM api_request_metrics x,
+                      unnest(x.histogram) WITH ORDINALITY AS h(n, i)
+                    WHERE x.operation = m.operation AND x.kind = m.kind
+                      AND x.bucket > now() - interval '7 days'
+                    GROUP BY h.i ORDER BY h.i) AS histogram
+       FROM (SELECT operation, kind, sum(requests)::int AS requests, sum(server_errors)::int AS server_errors,
+                    sum(slow_requests)::int AS slow_requests, sum(total_ms) AS total_ms, max(max_ms) AS max_ms
+             FROM api_request_metrics WHERE bucket > now() - interval '7 days'
+             GROUP BY operation, kind) m`,
+    );
+    return rows;
+  }
+
+  /** Part des minutes couvertes par un battement de l'API, sur 7 jours ou depuis la première mesure. */
+  async availability(): Promise<{ last7Days: number | null; observedSince: string | null }> {
+    const { rows } = await this.pool.query<{
+      last7Days: number | null;
+      observedSince: string | null;
+    }>(
+      `WITH w AS (
+         SELECT greatest(date_trunc('minute', now() - interval '7 days'), min(minute)) AS since
+         FROM api_heartbeats)
+       SELECT CASE WHEN w.since IS NULL THEN NULL ELSE round(least(1, (
+                SELECT count(*) FROM api_heartbeats WHERE minute >= w.since)::numeric
+                / (floor(extract(epoch FROM date_trunc('minute', now()) - w.since) / 60) + 1)), 4)::float8 END
+                AS "last7Days",
+              to_char(w.since AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "observedSince"
+       FROM w`,
+    );
+    return rows[0] ?? { last7Days: null, observedSince: null };
   }
 
   // Paramètres.

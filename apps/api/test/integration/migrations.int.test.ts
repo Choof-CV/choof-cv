@@ -40,6 +40,7 @@ const VIDEO_STREAMS = "20261019090000000_video_streams";
 const VIDEO_SUBTITLES = "20261020090000000_video_subtitles";
 const VIDEO_UPLOADS = "20261021090000000_video_uploads";
 const CAMPAIGN_STREAMS = "20261022090000000_campaign_streams";
+const REQUEST_METRICS = "20261023090000000_api_request_metrics";
 /** Toutes les migrations, dans l'ordre d'application. */
 const ALL = [
   LOT08,
@@ -71,6 +72,7 @@ const ALL = [
   VIDEO_SUBTITLES,
   VIDEO_UPLOADS,
   CAMPAIGN_STREAMS,
+  REQUEST_METRICS,
 ];
 const AUTH_TABLES = ["sessions", "user_consents", "users", "verification_codes"];
 const PROFILE_TABLES = [
@@ -129,6 +131,8 @@ const JOB_TABLES = [
   "recruiter_candidate_dismissals",
   "recruiter_video_views",
   "technical_errors",
+  "api_request_metrics",
+  "api_heartbeats",
 ];
 // Lot 3.J : messagerie, blocage, signalement, notifications, appareils push, limites anti-spam.
 const MESSAGING_TABLES = [
@@ -268,6 +272,7 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
 
   it("rollback complet : down supprime tables, déclencheurs, index et fonctions du LOT 08", async () => {
     expect(await run("down")).toEqual([
+      REQUEST_METRICS,
       CAMPAIGN_STREAMS,
       VIDEO_UPLOADS,
       VIDEO_SUBTITLES,
@@ -369,12 +374,12 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
     it("down annule la dernière migration, up la réapplique, un second up ne fait rien", async () => {
       const down = cli("down");
       expect(down.status, down.stderr).toBe(0);
-      expect(down.stdout).toContain(`Annulées : ${CAMPAIGN_STREAMS}`);
+      expect(down.stdout).toContain(`Annulées : ${REQUEST_METRICS}`);
       expect(await appliedMigrations()).toEqual(ALL.slice(0, -1));
 
       const up = cli("up");
       expect(up.status, up.stderr).toBe(0);
-      expect(up.stdout).toContain(`Appliquées : ${CAMPAIGN_STREAMS}`);
+      expect(up.stdout).toContain(`Appliquées : ${REQUEST_METRICS}`);
       expect(await appliedMigrations()).toEqual(ALL);
 
       const again = cli("up");

@@ -368,6 +368,36 @@ export const statsSchema = z.object({
     mobileErrorsLast7Days: z.int(),
     videoProcessingFailures: z.int(),
     videoFailureRate: z.number().nullable(),
+    /**
+     * §12.2 et §14 « délais » : requêtes des 7 derniers jours mesurées par l'API (de l'arrivée de la requête au
+     * début de la réponse). Centiles estimés par tranches de durée ; envois de fichiers comptés à part.
+     */
+    responseTimes: z.object({
+      requestsLast7Days: z.int(),
+      medianMs: z.int().nullable(),
+      p95Ms: z.int().nullable(),
+      over2sRate: z.number().nullable(),
+      serverErrorRate: z.number().nullable(),
+      uploadsLast7Days: z.int(),
+      uploadP95Ms: z.int().nullable(),
+      slowestOperations: z.array(
+        z.object({
+          operation: z.string(),
+          requests: z.int(),
+          averageMs: z.int(),
+          p95Ms: z.int(),
+          over2sRate: z.number(),
+        }),
+      ),
+    }),
+    /**
+     * §14 « disponibilité » observée par l'API : part des minutes des 7 derniers jours (depuis la première mesure)
+     * où un processus de l'API tournait. Une panne du réseau ou de l'hébergeur n'y apparaît pas.
+     */
+    availability: z.object({
+      last7Days: z.number().nullable(),
+      observedSince: z.string().nullable(),
+    }),
   }),
 });
 export type StatsView = z.infer<typeof statsSchema>;

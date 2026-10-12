@@ -3,6 +3,11 @@ import { statsSchema, type StatsView } from "./contracts.ts";
 import { useAdmin } from "./context.tsx";
 import { Details, ErrorState, failure, Section } from "./ui.tsx";
 
+const percent = (value: number | null, digits = 1) =>
+  value === null ? "—" : `${(value * 100).toFixed(digits)} %`;
+const ms = (value: number | null) =>
+  value === null ? "—" : value >= 1000 ? `${(value / 1000).toFixed(1)} s` : `${value} ms`;
+
 export function Dashboard() {
   const { api, session } = useAdmin();
   const [stats, setStats] = useState<StatsView>();
@@ -136,19 +141,76 @@ export function Dashboard() {
                   "Erreurs de l’API · 7 jours": stats.technical.apiErrorsLast7Days,
                   "Erreurs de l’application · 7 jours": stats.technical.mobileErrorsLast7Days,
                   "Vidéos en échec de traitement": stats.technical.videoProcessingFailures,
-                  "Taux d’échec vidéo":
-                    stats.technical.videoFailureRate === null
+                  "Taux d’échec vidéo": percent(stats.technical.videoFailureRate),
+                }}
+              />
+            </Section>
+            <Section title="Délais et disponibilité · 7 jours">
+              <Details
+                value={{
+                  "Requêtes mesurées": stats.technical.responseTimes.requestsLast7Days,
+                  "Délai médian": ms(stats.technical.responseTimes.medianMs),
+                  "Délai 95 % des requêtes": ms(stats.technical.responseTimes.p95Ms),
+                  "Requêtes au-delà de 2 s (cible §12.2)": percent(
+                    stats.technical.responseTimes.over2sRate,
+                  ),
+                  "Erreurs serveur": percent(stats.technical.responseTimes.serverErrorRate),
+                  "Envois de fichiers (hors cible)": stats.technical.responseTimes.uploadsLast7Days,
+                  "Délai 95 % des envois": ms(stats.technical.responseTimes.uploadP95Ms),
+                  "Disponibilité observée par l’API": percent(
+                    stats.technical.availability.last7Days,
+                    2,
+                  ),
+                  "Mesurée depuis":
+                    stats.technical.availability.observedSince === null
                       ? "—"
-                      : `${(stats.technical.videoFailureRate * 100).toFixed(1)} %`,
+                      : new Date(stats.technical.availability.observedSince).toLocaleString(
+                          "fr-FR",
+                        ),
                 }}
               />
             </Section>
           </div>
+          <Section title="Opérations les plus lentes · 7 jours">
+            {stats.technical.responseTimes.slowestOperations.length ? (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Opération</th>
+                      <th scope="col">Requêtes</th>
+                      <th scope="col">Moyenne</th>
+                      <th scope="col">95 %</th>
+                      <th scope="col">Au-delà de 2 s</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stats.technical.responseTimes.slowestOperations.map((o) => (
+                      <tr key={o.operation}>
+                        <td>
+                          <code>{o.operation}</code>
+                        </td>
+                        <td>{o.requests}</td>
+                        <td>{ms(o.averageMs)}</td>
+                        <td>{ms(o.p95Ms)}</td>
+                        <td>{percent(o.over2sRate)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="muted">Pas encore assez de requêtes mesurées (10 par opération).</p>
+            )}
+          </Section>
           <Section title="Indicateurs non disponibles">
             <p>
-              L’origine et le coût par inscription (aucune campagne d’acquisition suivie), la
-              disponibilité du service et la latence opérationnelle (pas de supervision hébergée) ne
-              sont pas mesurés. Aucun chiffre n’est estimé.
+              L’origine et le coût par inscription (aucune campagne d’acquisition suivie) ne sont
+              pas mesurés. Les délais sont mesurés par l’API, de l’arrivée de la requête au début de
+              la réponse (le réseau et l’affichage sur le téléphone n’y sont pas) ; centiles estimés
+              par tranches de durée. La disponibilité est celle observée par l’API elle-même : une
+              panne du réseau ou de l’hébergeur n’y apparaît pas (supervision externe à prévoir avec
+              l’hébergement). Aucun chiffre n’est estimé.
             </p>
           </Section>
         </>

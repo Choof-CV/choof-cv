@@ -137,6 +137,25 @@ const stats = {
     mobileErrorsLast7Days: 0,
     videoProcessingFailures: 0,
     videoFailureRate: null,
+    responseTimes: {
+      requestsLast7Days: 120,
+      medianMs: 100,
+      p95Ms: 500,
+      over2sRate: 0.0083,
+      serverErrorRate: 0,
+      uploadsLast7Days: 2,
+      uploadP95Ms: 5000,
+      slowestOperations: [
+        {
+          operation: "RecruiterDiscoveryController.feed",
+          requests: 20,
+          averageMs: 240,
+          p95Ms: 750,
+          over2sRate: 0,
+        },
+      ],
+    },
+    availability: { last7Days: 0.9986, observedSince: "2026-10-12T00:00:00Z" },
   },
 };
 const settings = {

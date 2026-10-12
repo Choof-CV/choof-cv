@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { toPage } from "../candidate-jobs/pagination.js";
 import { SECTION_LIMITS } from "../candidate-profile/candidate-sections.schemas.js";
 import { ErrorCode, type ValidationIssue } from "../common/errors/problem-details.js";
+import { summarizeResponseTimes } from "../analytics/request-metrics.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
 import {
   type AdminJobRow,
@@ -160,7 +161,16 @@ export class AdminPlatformService {
   ) {}
 
   async stats(): Promise<StatsView> {
-    return { generatedAt: new Date().toISOString(), ...(await this.platform.stats()) };
+    const [base, totals, availability] = await Promise.all([
+      this.platform.stats(),
+      this.platform.requestTotals(),
+      this.platform.availability(),
+    ]);
+    return {
+      generatedAt: new Date().toISOString(),
+      ...base,
+      technical: { ...base.technical, responseTimes: summarizeResponseTimes(totals), availability },
+    };
   }
 
   // Paramètres.

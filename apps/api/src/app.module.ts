@@ -3,6 +3,7 @@ import { type DynamicModule, Module } from "@nestjs/common";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { AnalyticsInterceptor } from "./analytics/analytics.interceptor.js";
 import { AnalyticsModule } from "./analytics/analytics.module.js";
+import { RequestTimingInterceptor } from "./analytics/request-metrics.js";
 import type { DestinationStream } from "pino";
 import { AccountModule } from "./account/account.module.js";
 import { AdminModule } from "./admin/admin.module.js";
@@ -37,7 +38,10 @@ export class AppModule {
   static register(config: ApiConfig, options: AppModuleOptions = {}): DynamicModule {
     return {
       module: AppModule,
-      providers: [{ provide: APP_INTERCEPTOR, useClass: AnalyticsInterceptor }],
+      providers: [
+        { provide: APP_INTERCEPTOR, useClass: RequestTimingInterceptor },
+        { provide: APP_INTERCEPTOR, useClass: AnalyticsInterceptor },
+      ],
       imports: [
         AppConfigModule.forRoot(config),
         LoggingModule.forRoot({
