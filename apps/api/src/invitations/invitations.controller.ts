@@ -36,6 +36,9 @@ import {
   recruiterInvitationsQuerySchema,
 } from "./invitations.schemas.js";
 import { InvitationsService } from "./invitations.service.js";
+import { liveSchema, type LiveView } from "../speed-meetings/speed-meetings.schemas.js";
+
+const liveOne = z.object({ live: liveSchema });
 
 /** Réponses propres à un compte : jamais de cache partagé ni conservé. */
 const NO_STORE = "private, no-store";
@@ -182,6 +185,25 @@ export class RecruiterInvitationsController {
     return { invitation: await this.service.getForCompany(recruiter, id) };
   }
 
+  /** Entretien vidéo privé (§9.3, D-064) : salle et jeton court, autour de l'heure prévue. */
+  @Get("invitations/:id/live")
+  @Header("Cache-Control", NO_STORE)
+  @ok(
+    liveOne,
+    "Visio intégrée de l'entretien (invitation vidéo acceptée, 15 min avant à 2 h après)",
+  )
+  @problem(HttpStatus.NOT_FOUND, "NOT_FOUND : invitation absente ou d'une autre entreprise")
+  @problem(
+    HttpStatus.CONFLICT,
+    "CONFLICT : pas un entretien vidéo, non acceptée ou hors de l'horaire",
+  )
+  async live(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<{ live: LiveView }> {
+    return { live: await this.service.liveForCompany(recruiter, id) };
+  }
+
   /** Annulation d'une invitation en attente ; idempotente si déjà annulée. */
   @Post("invitations/:id/cancel")
   @HttpCode(HttpStatus.OK)
@@ -232,6 +254,25 @@ export class CandidateInvitationsController {
     @Param("id", ParseUUIDPipe) id: string,
   ): Promise<CandidateOne> {
     return { invitation: await this.service.getForCandidate(candidate, id) };
+  }
+
+  /** Entretien vidéo privé (§9.3, D-064) : salle et jeton court, autour de l'heure prévue. */
+  @Get(":id/live")
+  @Header("Cache-Control", NO_STORE)
+  @ok(
+    liveOne,
+    "Visio intégrée de l'entretien (invitation vidéo acceptée, 15 min avant à 2 h après)",
+  )
+  @problem(HttpStatus.NOT_FOUND, "NOT_FOUND : invitation absente ou d'un autre candidat")
+  @problem(
+    HttpStatus.CONFLICT,
+    "CONFLICT : pas un entretien vidéo, non acceptée ou hors de l'horaire",
+  )
+  async live(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<{ live: LiveView }> {
+    return { live: await this.service.liveForCandidate(candidate, id) };
   }
 
   /** Accepter (postuler, entretien) ; idempotent si déjà acceptée. */

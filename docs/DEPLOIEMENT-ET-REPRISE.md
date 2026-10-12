@@ -59,6 +59,7 @@ variable ni dans le dépôt** : la variable donne le chemin d'un fichier lisible
 | E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD_FILE`, `SMTP_FROM` |
 | SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN_FILE`, `TWILIO_FROM` ou `TWILIO_MESSAGING_SERVICE_SID` |
 | Notifications push | `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_KEY_FILE`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT` ; `FCM_SERVICE_ACCOUNT_FILE` |
+| Vidéo en direct | `LIVEKIT_URL` (wss://…), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET_FILE` (D-064) |
 | Application mobile (à la compilation) | `EXPO_PUBLIC_API_URL` = adresse **HTTPS** publique de l'API (configuration publique, jamais un secret) |
 
 En production, l'inscription répond 503 si l'e-mail ou le SMS ne sont pas configurés (aucun code n'est écrit dans

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type { ApnsConfig, FcmConfig, NativePushConfig } from "../notifications/native-push.js";
+import type { LiveKitConfig } from "../speed-meetings/live-provider.js";
 import type { S3StorageConfig } from "../media/s3-media-storage.js";
 
 /** Jeton d'injection de la configuration validée au démarrage. */
@@ -75,6 +76,17 @@ const apiSchema = commonSchema.extend({
     .optional(),
   APNS_ENVIRONMENT: z.enum(["production", "sandbox"]).optional(),
   FCM_SERVICE_ACCOUNT_FILE: z.string().min(1).optional(),
+  // Vidéo en direct (D-064, LiveKit ; CDC §9.3, §9.4). Facultatif : sans ces variables, l'entretien à distance passe
+  // par le lien de visio de l'entreprise. Clé secrète lue depuis un fichier.
+  LIVEKIT_URL: z
+    .string()
+    .regex(/^wss:\/\/[A-Za-z0-9.-]+(:\d+)?(\/.*)?$/)
+    .optional(),
+  LIVEKIT_API_KEY: z
+    .string()
+    .regex(/^[A-Za-z0-9]{3,64}$/)
+    .optional(),
+  LIVEKIT_API_SECRET_FILE: z.string().min(1).optional(),
 });
 
 export interface DatabaseConfig {
@@ -122,6 +134,8 @@ export interface ApiConfig extends WorkerConfig {
   twilio?: TwilioConfig;
   /** Notifications push réelles (APNs, FCM) ; absent : pilote journal (développement), aucun envoi (production). */
   push?: NativePushConfig;
+  /** Vidéo en direct (LiveKit) ; absent : lien de visio de l'entreprise. */
+  live?: LiveKitConfig;
   /** False on HTTP replicas when a dedicated worker owns background processing. */
   backgroundJobsEnabled?: boolean;
 }
@@ -168,6 +182,7 @@ export function loadApiConfig(
   const smtp = loadSmtpConfig(values, readSecret);
   const twilio = loadTwilioConfig(values, readSecret);
   const push = loadPushConfig(values, readSecret);
+  const live = loadLiveConfig(values, readSecret);
   return {
     nodeEnv: values.NODE_ENV,
     logLevel: values.LOG_LEVEL,
@@ -195,7 +210,27 @@ export function loadApiConfig(
     ...(smtp === undefined ? {} : { smtp }),
     ...(twilio === undefined ? {} : { twilio }),
     ...(push === undefined ? {} : { push }),
+    ...(live === undefined ? {} : { live }),
   };
+}
+
+/** LiveKit : les trois variables ensemble. */
+function loadLiveConfig(
+  values: z.output<typeof apiSchema>,
+  readSecret: (path: string) => string,
+): LiveKitConfig | undefined {
+  const { LIVEKIT_URL: url, LIVEKIT_API_KEY: apiKey, LIVEKIT_API_SECRET_FILE: secretFile } = values;
+  if (url === undefined && apiKey === undefined && secretFile === undefined) return undefined;
+  if (url === undefined || apiKey === undefined || secretFile === undefined) {
+    throw new ConfigError(
+      "LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET_FILE go together (see .env.example)",
+    );
+  }
+  const apiSecret = readSecretFile(readSecret, "LIVEKIT_API_SECRET_FILE", secretFile);
+  if (apiSecret.length < 32) {
+    throw new ConfigError("LIVEKIT_API_SECRET_FILE is too short (see .env.example)");
+  }
+  return { url, apiKey, apiSecret };
 }
 
 /** APNs et FCM : chacun tout ou rien ; l'un sans l'autre est possible (une seule plateforme). */

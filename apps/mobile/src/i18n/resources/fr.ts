@@ -1287,6 +1287,7 @@ export const fr = {
     modes: {
       ON_SITE: "Présentiel",
       PHONE: "Téléphone",
+      VIDEO: "Vidéo dans l'application",
     },
     statusLine: "Statut : {{status}}",
     receivedOn: "Reçue le {{date}}",
@@ -1646,6 +1647,27 @@ export const fr = {
     speedMeetings: "Speed Meetings à venir ({{count}})",
     noSpeedMeetings: "Aucun Speed Meeting à venir.",
   },
+  live: {
+    title: "Entretien vidéo",
+    join: "Rejoindre l'entretien vidéo",
+    connecting: "Connexion à l'entretien…",
+    waiting: "En attente de l'autre participant…",
+    muteMic: "Couper le micro",
+    unmuteMic: "Activer le micro",
+    cameraOff: "Couper la caméra",
+    cameraOn: "Activer la caméra",
+    switchCamera: "Changer de caméra",
+    hangUp: "Raccrocher",
+    unsupportedTitle: "Version installable nécessaire",
+    unsupported:
+      "L'entretien vidéo fonctionne dans la version installable de Choof CV. Il n'est pas disponible dans l'aperçu Expo Go.",
+    unavailableTitle: "Vidéo pas encore activée",
+    unavailable:
+      "L'entretien vidéo dans l'application n'est pas encore activé. Utilisez le lien de visio de l'entreprise s'il y en a un.",
+    notOpen:
+      "L'entretien vidéo n'est pas ouvert : il ouvre 15 minutes avant l'heure prévue, une fois l'invitation acceptée.",
+    failed: "Connexion à l'entretien impossible. Vérifiez votre connexion, puis réessayez.",
+  },
   speedMeetings: {
     urgent: "Recrutement urgent",
     status: {
@@ -1751,6 +1773,7 @@ export const fr = {
       title: "C'est votre tour",
       yourTurn: "L'entreprise vous attend pour votre entretien.",
       join: "Rejoindre la visio",
+      joinLive: "Rejoindre l'entretien vidéo",
       liveUnavailable:
         "La visio intégrée à l'application n'est pas encore disponible : utilisez le lien de l'entreprise.",
     },

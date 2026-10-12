@@ -92,6 +92,17 @@ export function SentInvitationsScreen({ route, navigation }: Props) {
               {t("invitations.sentOn", { date: formatDate(item.createdAt) })}
             </AppText>
             {item.interview === null ? null : <InterviewFacts interview={item.interview} />}
+            {item.interview?.mode === "VIDEO" && item.status === "ACCEPTED" ? (
+              <Button
+                label={t("live.join")}
+                icon="video"
+                onPress={() =>
+                  navigation.navigate("LiveCall", {
+                    source: { kind: "interview", role: "RECRUITER", invitationId: item.id },
+                  })
+                }
+              />
+            ) : null}
             {item.message === null ? null : (
               <TextBlock
                 label={

@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
 import { RecruiterModule } from "../recruiter/recruiter.module.js";
+import { SpeedMeetingsModule } from "../speed-meetings/speed-meetings.module.js";
 import {
   CandidateInvitationsController,
   RecruiterInvitationsController,
@@ -13,7 +14,7 @@ import { InvitationsService } from "./invitations.service.js";
  * demander une information ; réponses du candidat. Entreprise et visibilité : services du module recruteur.
  */
 @Module({
-  imports: [AuthModule, RecruiterModule],
+  imports: [AuthModule, RecruiterModule, SpeedMeetingsModule],
   controllers: [RecruiterInvitationsController, CandidateInvitationsController],
   providers: [InvitationsRepository, InvitationsService],
 })

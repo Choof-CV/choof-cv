@@ -80,8 +80,10 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @babel/types | 7.29.8 | MIT | Autorisée |
 | @balena/dockerignore | 1.0.2 | Apache-2.0 | Autorisée |
 | @borewit/text-codec | 0.2.2 | MIT | Autorisée |
+| @bufbuild/protobuf | 1.10.1 | (Apache-2.0 AND BSD-3-Clause) | Autorisée |
 | @cacheable/memory | 2.2.0 | MIT | Autorisée |
 | @cacheable/utils | 2.5.0 | MIT | Autorisée |
+| @config-plugins/react-native-webrtc | 15.0.2 | MIT | Autorisée |
 | @eslint-community/eslint-utils | 4.10.1 | MIT | Autorisée |
 | @eslint-community/regexpp | 4.12.2 | MIT | Autorisée |
 | @eslint/config-array | 0.23.5 | Apache-2.0 | Autorisée |
@@ -124,6 +126,9 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @expo/sudo-prompt | 9.3.2 | MIT | Autorisée |
 | @expo/ws-tunnel | 2.0.0 | MIT | Autorisée |
 | @expo/xcpretty | 4.4.5 | BSD-3-Clause | Autorisée |
+| @floating-ui/core | 1.8.0 | MIT | Autorisée |
+| @floating-ui/dom | 1.7.6 | MIT | Autorisée |
+| @floating-ui/utils | 0.2.12 | MIT | Autorisée |
 | @grpc/grpc-js | 1.14.5 | Apache-2.0 | Autorisée |
 | @grpc/proto-loader | 0.7.15, 0.8.1 | Apache-2.0 | Autorisée |
 | @humanfs/core | 0.19.2 | Apache-2.0 | Autorisée |
@@ -145,6 +150,13 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @keyv/bigmap | 1.3.1 | MIT | Autorisée |
 | @keyv/serialize | 1.1.1 | MIT | Autorisée |
 | @kwsites/file-exists | 1.1.1 | MIT | Autorisée |
+| @livekit/components-core | 0.12.15 | Apache-2.0 | Autorisée |
+| @livekit/components-react | 2.9.24 | Apache-2.0 | Autorisée |
+| @livekit/mutex | 1.1.1 | Apache-2.0 | Autorisée |
+| @livekit/protocol | 1.52.1 | Apache-2.0 | Autorisée |
+| @livekit/react-native | 3.0.0 | Apache-2.0 | Autorisée |
+| @livekit/react-native-expo-plugin | 1.0.3 | Apache-2.0 | Autorisée |
+| @livekit/react-native-webrtc | 144.2.0 | MIT | Autorisée |
 | @lukeed/csprng | 1.1.0 | MIT | Autorisée |
 | @microsoft/tsdoc | 0.17.0 | MIT | Autorisée |
 | @nestjs/common | 12.1.0 | MIT | Autorisée |
@@ -201,6 +213,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @types/deep-eql | 4.0.2 | MIT | Autorisée |
 | @types/docker-modem | 3.0.6 | MIT | Autorisée |
 | @types/dockerode | 4.0.1 | MIT | Autorisée |
+| @types/dom-mediacapture-record | 1.0.22 | MIT | Autorisée |
 | @types/esrecurse | 4.3.1 | MIT | Autorisée |
 | @types/estree | 1.0.9 | MIT | Autorisée |
 | @types/express | 5.0.6 | MIT | Autorisée |
@@ -255,13 +268,19 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | archiver-utils | 5.0.2 | MIT | Autorisée |
 | arg | 5.0.2 | MIT | Autorisée |
 | argparse | 2.0.1 | Python-2.0 | Autorisée pour ce seul paquet (exception nominative) |
+| array-buffer-byte-length | 1.0.2 | MIT | Autorisée |
+| array.prototype.at | 1.2.0 | MIT | Autorisée |
+| array.prototype.map | 1.0.8 | MIT | Autorisée |
+| arraybuffer.prototype.slice | 1.0.4 | MIT | Autorisée |
 | asap | 2.0.6 | MIT | Autorisée |
 | asn1 | 0.2.6 | MIT | Autorisée |
 | assertion-error | 2.0.1 | MIT | Autorisée |
 | async | 3.2.6 | MIT | Autorisée |
+| async-function | 1.0.0 | MIT | Autorisée |
 | async-lock | 1.4.1 | MIT | Autorisée |
 | asynckit | 0.4.0 | MIT | Autorisée |
 | atomic-sleep | 1.0.0 | MIT | Autorisée |
+| available-typed-arrays | 1.0.7 | MIT | Autorisée |
 | b4a | 1.9.0 | Apache-2.0 | Autorisée |
 | babel-plugin-polyfill-corejs2 | 0.4.17 | MIT | Autorisée |
 | babel-plugin-polyfill-corejs3 | 0.13.0 | MIT | Autorisée |
@@ -299,6 +318,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | byline | 5.0.0 | MIT | Autorisée |
 | bytes | 3.1.2 | MIT | Autorisée |
 | cacheable | 2.5.0 | MIT | Autorisée |
+| call-bind | 1.0.9 | MIT | Autorisée |
 | call-bind-apply-helpers | 1.0.2 | MIT | Autorisée |
 | call-bound | 1.0.4 | MIT | Autorisée |
 | camelcase | 6.3.0 | MIT | Autorisée |
@@ -313,6 +333,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | cli-spinners | 2.9.2 | MIT | Autorisée |
 | cliui | 8.0.1, 9.0.1 | ISC | Autorisée |
 | clone | 1.0.4 | MIT | Autorisée |
+| clsx | 2.1.1 | MIT | Autorisée |
 | color | 4.2.3 | MIT | Autorisée |
 | color-convert | 1.9.3, 2.0.1 | MIT | Autorisée |
 | color-name | 1.1.3, 1.1.4 | MIT | Autorisée |
@@ -341,10 +362,15 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | css-tree | 1.1.3 | MIT | Autorisée |
 | css-what | 6.2.2 | BSD-2-Clause | Autorisée |
 | csstype | 3.2.3 | MIT | Autorisée |
-| debug | 2.6.9, 3.2.7, 4.4.3 | MIT | Autorisée |
+| data-view-buffer | 1.0.2 | MIT | Autorisée |
+| data-view-byte-length | 1.0.2 | MIT | Autorisée |
+| data-view-byte-offset | 1.0.1 | MIT | Autorisée |
+| debug | 2.6.9, 3.2.7, 4.3.4, 4.4.3 | MIT | Autorisée |
 | deep-is | 0.1.4 | MIT | Autorisée |
 | deepmerge | 4.3.1 | MIT | Autorisée |
 | defaults | 1.0.4 | MIT | Autorisée |
+| define-data-property | 1.1.4 | MIT | Autorisée |
+| define-properties | 1.2.1 | MIT | Autorisée |
 | delayed-stream | 1.0.0 | MIT | Autorisée |
 | depd | 2.0.0 | MIT | Autorisée |
 | destroy | 1.2.0 | MIT | Autorisée |
@@ -367,11 +393,17 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | end-of-stream | 1.4.5 | MIT | Autorisée |
 | entities | 4.5.0 | BSD-2-Clause | Autorisée |
 | error-stack-parser | 2.1.4 | MIT | Autorisée |
+| es-abstract | 1.24.2 | MIT | Autorisée |
+| es-abstract-get | 1.0.0 | MIT | Autorisée |
+| es-array-method-boxes-properly | 1.0.0 | MIT | Autorisée |
 | es-define-property | 1.0.1 | MIT | Autorisée |
 | es-errors | 1.3.0 | MIT | Autorisée |
+| es-get-iterator | 1.1.3 | MIT | Autorisée |
 | es-module-lexer | 2.3.2 | MIT | Autorisée |
 | es-object-atoms | 1.1.2 | MIT | Autorisée |
 | es-set-tostringtag | 2.1.0 | MIT | Autorisée |
+| es-shim-unscopables | 1.1.0 | MIT | Autorisée |
+| es-to-primitive | 1.3.4 | MIT | Autorisée |
 | es-toolkit | 1.52.0 | MIT | Autorisée |
 | escalade | 3.2.0 | MIT | Autorisée |
 | escape-html | 1.0.3 | MIT | Autorisée |
@@ -429,6 +461,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | flatted | 3.4.4 | ISC | Autorisée |
 | flow-enums-runtime | 0.0.6 | MIT | Autorisée |
 | fontfaceobserver | 2.3.0 | BSD-2-Clause | Autorisée |
+| for-each | 0.3.5 | MIT | Autorisée |
 | foreground-child | 3.3.1 | ISC | Autorisée |
 | form-data | 4.0.6 | MIT | Autorisée |
 | formidable | 3.5.4 | MIT | Autorisée |
@@ -436,20 +469,28 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | fresh | 0.5.2, 2.0.0 | MIT | Autorisée |
 | fs-constants | 1.0.0 | MIT | Autorisée |
 | function-bind | 1.1.2 | MIT | Autorisée |
+| function.prototype.name | 1.2.0 | MIT | Autorisée |
+| functions-have-names | 1.2.3 | MIT | Autorisée |
+| generator-function | 2.0.1 | MIT | Autorisée |
 | gensync | 1.0.0-beta.2 | MIT | Autorisée |
 | get-caller-file | 2.0.5 | ISC | Autorisée |
 | get-east-asian-width | 1.7.0 | MIT | Autorisée |
 | get-intrinsic | 1.3.0 | MIT | Autorisée |
 | get-port | 5.1.1 | MIT | Autorisée |
 | get-proto | 1.0.1 | MIT | Autorisée |
+| get-symbol-description | 1.1.0 | MIT | Autorisée |
 | getenv | 2.0.0 | MIT | Autorisée |
 | glob | 10.5.0 | ISC | Autorisée |
 | glob | 13.0.6 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
 | glob-parent | 6.0.2 | ISC | Autorisée |
 | globals | 17.12.0 | MIT | Autorisée |
+| globalthis | 1.0.4 | MIT | Autorisée |
 | gopd | 1.2.0 | MIT | Autorisée |
 | graceful-fs | 4.2.11 | ISC | Autorisée |
+| has-bigints | 1.1.0 | MIT | Autorisée |
 | has-flag | 3.0.0, 4.0.0 | MIT | Autorisée |
+| has-property-descriptors | 1.0.2 | MIT | Autorisée |
+| has-proto | 1.2.0 | MIT | Autorisée |
 | has-symbols | 1.1.0 | MIT | Autorisée |
 | has-tostringtag | 1.0.2 | MIT | Autorisée |
 | hashery | 1.5.1 | MIT | Autorisée |
@@ -469,22 +510,48 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | ignore | 5.3.2, 7.0.9 | MIT | Autorisée |
 | imurmurhash | 0.1.4 | MIT | Autorisée |
 | inherits | 2.0.4 | ISC | Autorisée |
+| internal-slot | 1.1.0 | MIT | Autorisée |
 | invariant | 2.2.4 | MIT | Autorisée |
 | ipaddr.js | 1.9.1 | MIT | Autorisée |
+| is-arguments | 1.2.0 | MIT | Autorisée |
+| is-array-buffer | 3.0.5 | MIT | Autorisée |
 | is-arrayish | 0.3.4 | MIT | Autorisée |
+| is-async-function | 2.1.1 | MIT | Autorisée |
+| is-bigint | 1.1.0 | MIT | Autorisée |
+| is-boolean-object | 1.2.2 | MIT | Autorisée |
+| is-callable | 1.2.7 | MIT | Autorisée |
 | is-core-module | 2.17.0 | MIT | Autorisée |
+| is-data-view | 1.0.2 | MIT | Autorisée |
+| is-date-object | 1.1.0 | MIT | Autorisée |
 | is-docker | 2.2.1 | MIT | Autorisée |
+| is-document.all | 1.0.0 | MIT | Autorisée |
 | is-extglob | 2.1.1 | MIT | Autorisée |
+| is-finalizationregistry | 1.1.1 | MIT | Autorisée |
 | is-fullwidth-code-point | 3.0.0 | MIT | Autorisée |
+| is-generator-function | 1.1.2 | MIT | Autorisée |
 | is-glob | 4.0.3 | MIT | Autorisée |
+| is-map | 2.0.3 | MIT | Autorisée |
+| is-negative-zero | 2.0.3 | MIT | Autorisée |
 | is-number | 7.0.0 | MIT | Autorisée |
+| is-number-object | 1.1.1 | MIT | Autorisée |
 | is-plain-obj | 2.1.0 | MIT | Autorisée |
 | is-promise | 4.0.0 | MIT | Autorisée |
+| is-regex | 1.2.1 | MIT | Autorisée |
+| is-set | 2.0.3 | MIT | Autorisée |
+| is-shared-array-buffer | 1.0.4 | MIT | Autorisée |
 | is-stream | 2.0.1 | MIT | Autorisée |
+| is-string | 1.1.1 | MIT | Autorisée |
+| is-symbol | 1.1.1 | MIT | Autorisée |
+| is-typed-array | 1.1.15 | MIT | Autorisée |
+| is-weakmap | 2.0.2 | MIT | Autorisée |
+| is-weakref | 1.1.1 | MIT | Autorisée |
+| is-weakset | 2.0.4 | MIT | Autorisée |
 | is-wsl | 2.2.0 | MIT | Autorisée |
-| isarray | 1.0.0 | MIT | Autorisée |
+| isarray | 1.0.0, 2.0.5 | MIT | Autorisée |
 | isexe | 2.0.0 | ISC | Autorisée |
 | iterare | 1.2.1 | ISC | Autorisée |
+| iterate-iterator | 1.0.2 | MIT | Autorisée |
+| iterate-value | 1.0.2 | MIT | Autorisée |
 | jackspeak | 3.4.3 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
 | jest-get-type | 29.6.3 | MIT | Autorisée |
 | jest-util | 29.7.0 | MIT | Autorisée |
@@ -492,6 +559,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | jest-worker | 29.7.0 | MIT | Autorisée |
 | jimp-compact | 0.16.1 | MIT | Autorisée |
 | jiti | 2.7.0 | MIT | Autorisée |
+| jose | 6.2.12 | MIT | Autorisée |
 | js-tokens | 4.0.0 | MIT | Autorisée |
 | js-yaml | 4.3.2, 5.4.2 | MIT | Autorisée |
 | jsc-safe-url | 0.2.4 | 0BSD | Autorisée |
@@ -508,6 +576,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | lighthouse-logger | 1.4.2 | Apache-2.0 | Autorisée |
 | lightningcss | 1.33.0 | MPL-2.0 | Autorisée (outillage de développement uniquement) |
 | lightningcss-* (binaire de plateforme) | 1.33.0 | MPL-2.0 | Autorisée (outillage de développement uniquement) |
+| livekit-client | 2.22.4 | Apache-2.0 | Autorisée |
 | load-esm | 1.0.3 | MIT | Autorisée |
 | locate-path | 6.0.0 | MIT | Autorisée |
 | lodash | 4.18.1 | MIT | Autorisée |
@@ -515,10 +584,12 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | lodash.debounce | 4.0.8 | MIT | Autorisée |
 | lodash.throttle | 4.1.1 | MIT | Autorisée |
 | log-symbols | 2.2.0 | MIT | Autorisée |
+| loglevel | 1.9.1, 1.9.2 | MIT | Autorisée |
 | long | 5.3.2 | Apache-2.0 | Autorisée |
 | loose-envify | 1.4.0 | MIT | Autorisée |
 | lru-cache | 11.5.3 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
 | lru-cache | 5.1.1, 10.4.3 | ISC | Autorisée |
+| machina | 7.0.1 | MIT | Autorisée |
 | magic-string | 1.4.2 | MIT | Autorisée |
 | makeerror | 1.0.12 | BSD-3-Clause | Autorisée |
 | marky | 1.3.0 | Apache-2.0 | Autorisée |
@@ -554,7 +625,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | minipass | 7.1.3 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
 | mkdirp | 1.0.4, 3.0.1 | MIT | Autorisée |
 | mkdirp-classic | 0.5.3 | MIT | Autorisée |
-| ms | 2.0.0, 2.1.3 | MIT | Autorisée |
+| ms | 2.0.0, 2.1.2, 2.1.3 | MIT | Autorisée |
 | multer | 2.4.0 | MIT | Autorisée |
 | multitars | 1.0.2 | MIT | Autorisée |
 | nan | 2.29.0 | MIT | Autorisée |
@@ -574,6 +645,8 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | ob1 | 0.84.5, 0.84.6 | MIT | Autorisée |
 | object-assign | 4.1.1 | MIT | Autorisée |
 | object-inspect | 1.13.4 | MIT | Autorisée |
+| object-keys | 1.1.1 | MIT | Autorisée |
+| object.assign | 4.1.7 | MIT | Autorisée |
 | obug | 2.2.1 | MIT | Autorisée |
 | on-exit-leak-free | 2.1.2 | MIT | Autorisée |
 | on-finished | 2.3.0, 2.4.1 | MIT | Autorisée |
@@ -583,6 +656,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | open | 7.4.2 | MIT | Autorisée |
 | optionator | 0.9.4 | MIT | Autorisée |
 | ora | 3.4.0 | MIT | Autorisée |
+| own-keys | 1.0.2 | MIT | Autorisée |
 | p-limit | 3.1.0 | MIT | Autorisée |
 | p-locate | 5.0.0 | MIT | Autorisée |
 | package-json-from-dist | 1.0.1 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
@@ -610,6 +684,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | playwright-core | 1.58.2 | Apache-2.0 | Autorisée |
 | plist | 3.1.1 | MIT | Autorisée |
 | pngjs | 3.4.0 | MIT | Autorisée |
+| possible-typed-array-names | 1.1.0 | MIT | Autorisée |
 | postcss | 8.5.28 | MIT | Autorisée |
 | postgres-array | 2.0.0 | MIT | Autorisée |
 | postgres-bytea | 1.0.1 | MIT | Autorisée |
@@ -624,6 +699,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | process-warning | 5.1.0 | MIT | Autorisée |
 | progress | 2.0.3 | MIT | Autorisée |
 | promise | 8.3.0 | MIT | Autorisée |
+| promise.allsettled | 1.0.7 | MIT | Autorisée |
 | prompts | 2.4.2 | MIT | Autorisée |
 | proper-lockfile | 4.1.2 | MIT | Autorisée |
 | properties-reader | 3.0.1 | MIT | Autorisée |
@@ -646,14 +722,17 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | react-native-safe-area-context | 5.7.0 | MIT | Autorisée |
 | react-native-screens | 4.26.2 | MIT | Autorisée |
 | react-native-svg | 15.15.4 | MIT | Autorisée |
+| react-native-url-polyfill | 3.0.0 | MIT | Autorisée |
 | react-refresh | 0.14.2 | MIT | Autorisée |
 | readable-stream | 2.3.8, 3.6.2, 4.7.0 | MIT | Autorisée |
 | readdir-glob | 1.1.3 | Apache-2.0 | Autorisée |
 | real-require | 0.2.0, 1.0.0 | MIT | Autorisée |
 | reflect-metadata | 0.2.2 | Apache-2.0 | Autorisée |
+| reflect.getprototypeof | 1.0.10 | MIT | Autorisée |
 | regenerate | 1.4.2 | MIT | Autorisée |
 | regenerate-unicode-properties | 10.2.2 | MIT | Autorisée |
 | regenerator-runtime | 0.13.11 | MIT | Autorisée |
+| regexp.prototype.flags | 1.5.4 | MIT | Autorisée |
 | regexpu-core | 6.4.0 | MIT | Autorisée |
 | regjsgen | 0.8.0 | MIT | Autorisée |
 | regjsparser | 0.13.3 | BSD-2-Clause | Autorisée |
@@ -666,16 +745,24 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | rolldown | 1.2.10 | MIT | Autorisée |
 | router | 2.2.0 | MIT | Autorisée |
 | rxjs | 7.8.2 | Apache-2.0 | Autorisée |
+| safe-array-concat | 1.1.4 | MIT | Autorisée |
 | safe-buffer | 5.1.2, 5.2.1 | MIT | Autorisée |
+| safe-push-apply | 1.0.0 | MIT | Autorisée |
+| safe-regex-test | 1.1.0 | MIT | Autorisée |
 | safe-stable-stringify | 2.5.0 | MIT | Autorisée |
 | safer-buffer | 2.1.2 | MIT | Autorisée |
 | sandbox-cli-detector | 0.2.0 | MIT | Autorisée |
 | sax | 1.6.1 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
 | scheduler | 0.27.0 | MIT | Autorisée |
+| sdp | 3.2.2 | MIT | Autorisée |
+| sdp-transform | 2.15.0 | MIT | Autorisée |
 | semver | 6.3.1, 7.8.5 | ISC | Autorisée |
 | send | 0.19.2, 1.2.1 | MIT | Autorisée |
 | serialize-error | 2.1.0 | MIT | Autorisée |
 | serve-static | 1.16.3, 2.2.1 | MIT | Autorisée |
+| set-function-length | 1.2.2 | MIT | Autorisée |
+| set-function-name | 2.0.2 | MIT | Autorisée |
+| set-proto | 1.0.0 | MIT | Autorisée |
 | setprototypeof | 1.2.0 | ISC | Autorisée |
 | sf-symbols-typescript | 2.2.0 | MIT | Autorisée |
 | shebang-command | 2.0.0 | MIT | Autorisée |
@@ -705,11 +792,15 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | standard-navigation | 0.0.8 | MIT | Autorisée |
 | statuses | 1.5.0, 2.0.2 | MIT | Autorisée |
 | std-env | 4.2.0 | MIT | Autorisée |
+| stop-iteration-iterator | 1.1.0 | MIT | Autorisée |
 | stream-buffers | 2.2.0 | Unlicense | Autorisée (outillage de développement uniquement) |
 | streamsearch | 1.1.0 | MIT | Autorisée |
 | streamx | 2.28.1 | MIT | Autorisée |
 | string_decoder | 1.1.1, 1.3.0 | MIT | Autorisée |
 | string-width | 4.2.3, 5.1.2, 7.2.0 | MIT | Autorisée |
+| string.prototype.trim | 1.2.11 | MIT | Autorisée |
+| string.prototype.trimend | 1.0.10 | MIT | Autorisée |
+| string.prototype.trimstart | 1.0.8 | MIT | Autorisée |
 | strip-ansi | 5.2.0, 6.0.1, 7.2.0 | MIT | Autorisée |
 | strtok3 | 10.3.5 | MIT | Autorisée |
 | structured-headers | 0.4.1 | MIT | Autorisée |
@@ -744,10 +835,16 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | type-check | 0.4.0 | MIT | Autorisée |
 | type-fest | 0.7.1, 0.21.3 | (MIT OR CC0-1.0) | Autorisée |
 | type-is | 1.6.18, 2.1.0 | MIT | Autorisée |
+| typed-array-buffer | 1.0.3 | MIT | Autorisée |
+| typed-array-byte-length | 1.0.3 | MIT | Autorisée |
+| typed-array-byte-offset | 1.0.5 | MIT | Autorisée |
+| typed-array-length | 1.0.8 | MIT | Autorisée |
+| typed-emitter | 2.1.0 | MIT | Autorisée |
 | typescript | 6.0.3 | Apache-2.0 | Autorisée |
 | typescript-eslint | 8.70.1 | MIT | Autorisée |
 | uid | 2.0.2 | MIT | Autorisée |
 | uint8array-extras | 1.5.0 | MIT | Autorisée |
+| unbox-primitive | 1.1.0 | MIT | Autorisée |
 | undici | 8.11.2 | MIT | Autorisée |
 | undici-types | 5.26.5, 7.18.2 | MIT | Autorisée |
 | unicode-canonical-property-names-ecmascript | 2.0.1 | MIT | Autorisée |
@@ -759,6 +856,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | uri-js | 4.4.1 | BSD-2-Clause | Autorisée |
 | use-latest-callback | 0.2.6 | MIT | Autorisée |
 | use-sync-external-store | 1.7.0 | MIT | Autorisée |
+| usehooks-ts | 3.1.1 | MIT | Autorisée |
 | util-deprecate | 1.0.2 | MIT | Autorisée |
 | utils-merge | 1.0.1 | MIT | Autorisée |
 | uuid | 7.0.3 | MIT | Autorisée |
@@ -770,9 +868,18 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | walker | 1.0.8 | Apache-2.0 | Autorisée |
 | warn-once | 0.1.1 | MIT | Autorisée |
 | wcwidth | 1.0.1 | MIT | Autorisée |
+| web-streams-polyfill | 4.3.0 | MIT | Autorisée |
+| webidl-conversions | 5.0.0 | BSD-2-Clause | Autorisée |
+| webrtc-adapter | 9.0.6 | BSD-3-Clause | Autorisée |
+| well-known-symbols | 4.1.0 | MIT | Autorisée |
 | whatwg-fetch | 3.6.20 | MIT | Autorisée |
 | whatwg-url-minimum | 0.1.2 | MIT | Autorisée |
+| whatwg-url-without-unicode | 8.0.0-3 | MIT | Autorisée |
 | which | 2.0.2 | ISC | Autorisée |
+| which-boxed-primitive | 1.1.1 | MIT | Autorisée |
+| which-builtin-type | 1.2.1 | MIT | Autorisée |
+| which-collection | 1.0.2 | MIT | Autorisée |
+| which-typed-array | 1.1.24 | MIT | Autorisée |
 | why-is-node-running | 2.3.0 | MIT | Autorisée |
 | word-wrap | 1.2.5 | MIT | Autorisée |
 | wrap-ansi | 7.0.0, 8.1.0, 9.0.2 | MIT | Autorisée |

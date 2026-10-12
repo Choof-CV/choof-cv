@@ -46,6 +46,8 @@ import {
   adminSpeedMeetingSchema,
   type AdminSpeedMeetingView,
   removalInputSchema,
+  liveSchema,
+  type LiveView,
 } from "./speed-meetings.schemas.js";
 import { SpeedMeetingsService } from "./speed-meetings.service.js";
 
@@ -281,6 +283,19 @@ export class RecruiterSpeedMeetingsController {
     action: "check-in" | "call" | "finish" | "no-show",
   ): Promise<{ registration: RecruiterRegistrationView }> {
     return { registration: await this.meetings.attendance(recruiter, id, registrationId, action) };
+  }
+
+  @Get(":id/registrations/:registrationId/live")
+  @Header("Cache-Control", NO_STORE)
+  @ok(z.object({ live: liveSchema }), "Visio intégrée de l'entretien en cours (jeton court, D-064)")
+  @missing
+  @transition
+  async live(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("registrationId", ParseUUIDPipe) registrationId: string,
+  ): Promise<{ live: LiveView }> {
+    return { live: await this.meetings.recruiterLive(recruiter, id, registrationId) };
   }
 
   @Put(":id/registrations/:registrationId/decision")

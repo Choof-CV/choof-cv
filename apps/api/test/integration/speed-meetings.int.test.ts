@@ -848,7 +848,16 @@ describe("Speed Meeting et recrutement urgent (API + PostgreSQL + S3)", () => {
       const base = `recruiter/speed-meetings/${meeting}/registrations`;
       const outOfOrder = await call("recruiterA", "post", `${base}/${bob.id}/call`, 409);
       expect(outOfOrder["errors"]).toEqual([{ path: "attendance", code: "not_next" }]);
+      // Visio intégrée côté entreprise (D-064) : seulement pour l'entretien en cours.
+      const notYet = await call("recruiterA", "get", `${base}/${alice.id}/live`, 409);
+      expect(notYet["errors"]).toEqual([{ path: "attendance", code: "not_in_interview" }]);
       await call("recruiterA", "post", `${base}/${alice.id}/call`, 200);
+      expect((await call("recruiterA", "get", `${base}/${alice.id}/live`, 200))["live"]).toEqual({
+        available: false,
+        provider: null,
+        room: null,
+      });
+      await call("recruiterB", "get", `${base}/${alice.id}/live`, 404);
       expect((await detail("alice", meeting)).registration).toMatchObject({
         attendance: "IN_INTERVIEW",
         session: { visioUrl: VISIO, live: { available: false, provider: null } },

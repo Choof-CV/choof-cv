@@ -200,6 +200,17 @@ export function SpeedMeetingDetailScreen({ route, navigation }: Props) {
               onPress={() => void Linking.openURL(registration.session?.visioUrl ?? "")}
             />
           )}
+          {registration.session.live.available ? (
+            <Button
+              label={t("speedMeetings.session.joinLive")}
+              icon="video"
+              onPress={() =>
+                navigation.navigate("LiveCall", {
+                  source: { kind: "speedMeeting", role: "CANDIDATE", speedMeetingId },
+                })
+              }
+            />
+          ) : null}
           {registration.session.live.available ? null : (
             <AppText variant="caption" tone="muted">
               {t("speedMeetings.session.liveUnavailable")}

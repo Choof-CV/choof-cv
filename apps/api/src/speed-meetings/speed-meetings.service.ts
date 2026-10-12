@@ -18,6 +18,7 @@ import {
   type AdminSpeedMeetingView,
   encodeRegistrationCursor,
   type RegistrationsQuery,
+  type LiveView,
 } from "./speed-meetings.schemas.js";
 import type {
   CandidateListQuery,
@@ -491,6 +492,32 @@ export class SpeedMeetingsService {
     return this.registrationOfCompany(recruiter, id, registrationId);
   }
 
+  /**
+   * Visio intégrée côté entreprise (§9.4 « entretien vidéo court ») : salle de l'entretien en cours, seulement pour le
+   * candidat appelé (présence « en entretien ») d'un événement en direct.
+   */
+  async recruiterLive(
+    recruiter: RecruiterIdentity,
+    id: string,
+    registrationId: string,
+  ): Promise<LiveView> {
+    const companyId = await this.company.requireCompanyId(recruiter);
+    const context = await this.meetings.liveContext(companyId, id, registrationId);
+    if (context === undefined) throw notFound();
+    if (context.status !== "LIVE" || context.attendance !== "IN_INTERVIEW") {
+      throw conflict("attendance", "not_in_interview");
+    }
+    const room = this.live.available
+      ? await this.live.roomFor(
+          id,
+          registrationId,
+          "COMPANY",
+          (context.interview_minutes + 10) * 60,
+        )
+      : null;
+    return { available: this.live.available, provider: this.live.name, room };
+  }
+
   private async registrationOfCompany(
     recruiter: RecruiterIdentity,
     id: string,
@@ -760,7 +787,12 @@ export class SpeedMeetingsService {
     const inInterview = registration?.attendance === "IN_INTERVIEW";
     const room =
       inInterview && registration !== null && this.live.available
-        ? await this.live.roomFor(row.id, registration.id, "CANDIDATE")
+        ? await this.live.roomFor(
+            row.id,
+            registration.id,
+            "CANDIDATE",
+            (row.interview_minutes + 10) * 60,
+          )
         : null;
     return {
       ...common(row),

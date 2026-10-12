@@ -107,6 +107,16 @@ type Paged<Row> = Row & { cursor_at: string; cursor_id: string };
  * recruteur (`company_id`) ou le candidat (`candidate_user_id`). Les invitations sans objet expirent avant chaque
  * lecture ou action (`expire`) : règle déterministe, en base.
  */
+
+/** Invitation vue pour la visio intégrée (§9.3). */
+export interface LiveTarget {
+  id: string;
+  kind: string;
+  status: string;
+  interview_mode: string | null;
+  interview_at: Date | null;
+}
+
 @Injectable()
 export class InvitationsRepository {
   constructor(@Inject(DATABASE_POOL) private readonly pool: pg.Pool) {}
@@ -295,6 +305,20 @@ export class InvitationsRepository {
     const { rows } = await db.query<LockedInvitation>(
       "SELECT id, kind, status FROM invitations WHERE id = $1 AND company_id = $2 FOR UPDATE",
       [id, companyId],
+    );
+    return rows[0];
+  }
+
+  /** Invitation pour la visio intégrée, si elle appartient à l'entreprise ou au candidat donné. */
+  async liveTarget(
+    id: string,
+    owner: { companyId: string } | { candidateUserId: string },
+  ): Promise<LiveTarget | undefined> {
+    const byCompany = "companyId" in owner;
+    const { rows } = await this.pool.query<LiveTarget>(
+      `SELECT id, kind, status, interview_mode, interview_at FROM invitations
+       WHERE id = $1 AND ${byCompany ? "company_id" : "candidate_user_id"} = $2`,
+      [id, byCompany ? owner.companyId : owner.candidateUserId],
     );
     return rows[0];
   }

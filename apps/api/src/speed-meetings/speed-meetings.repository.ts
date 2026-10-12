@@ -549,6 +549,25 @@ export class SpeedMeetingsRepository {
     return rows[0];
   }
 
+  /** Contexte d'un entretien en direct côté entreprise : état de l'événement, durée, présence du candidat. */
+  async liveContext(
+    companyId: string,
+    meetingId: string,
+    registrationId: string,
+  ): Promise<{ status: string; interview_minutes: number; attendance: string } | undefined> {
+    const { rows } = await this.pool.query<{
+      status: string;
+      interview_minutes: number;
+      attendance: string;
+    }>(
+      `SELECT m.status, m.interview_minutes, r.attendance
+       FROM speed_meeting_registrations r JOIN speed_meetings m ON m.id = r.speed_meeting_id
+       WHERE m.company_id = $1 AND m.id = $2 AND r.id = $3`,
+      [companyId, meetingId, registrationId],
+    );
+    return rows[0];
+  }
+
   async lockRegistration(
     db: Queryable,
     meetingId: string,

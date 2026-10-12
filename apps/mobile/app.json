@@ -18,11 +18,13 @@
         "expo-image-picker",
         {
           "photosPermission": "CHOOF CV accède aux photos que vous choisissez pour votre photo de profil.",
-          "cameraPermission": "CHOOF CV utilise l'appareil photo pour votre photo de profil et votre CV vidéo.",
-          "microphonePermission": "CHOOF CV utilise le micro pour enregistrer le son de votre CV vidéo."
+          "cameraPermission": "CHOOF CV utilise l'appareil photo pour votre photo de profil, votre CV vidéo et vos entretiens vidéo.",
+          "microphonePermission": "CHOOF CV utilise le micro pour le son de votre CV vidéo et de vos entretiens vidéo."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
     ],
     "ios": {
       "bundleIdentifier": "ma.choofcv.app",
@@ -32,7 +34,8 @@
     "android": {
       "package": "ma.choofcv.app",
       "versionCode": 1,
-      "permissions": ["android.permission.RECORD_AUDIO"]
+      "permissions": ["android.permission.RECORD_AUDIO"],
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "owner": "choofcv-app"
   }

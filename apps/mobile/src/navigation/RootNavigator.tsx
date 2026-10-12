@@ -47,6 +47,7 @@ import { ContentPageScreen } from "../screens/ContentPageScreen.tsx";
 import { useAccountLanguageSync } from "../screens/account/AccountSettings.tsx";
 import { UpdateRequired, useUpdateRequired } from "../screens/UpdateRequired.tsx";
 import { SettingsScreen } from "../screens/SettingsScreen.tsx";
+import { LiveCallScreen } from "../screens/live/LiveCallScreen.tsx";
 import { ForgotPasswordScreen } from "../screens/auth/ForgotPasswordScreen.tsx";
 import { CandidateDismissalsScreen } from "../screens/recruiter/discovery/CandidateDismissalsScreen.tsx";
 import { WelcomeScreen } from "../screens/WelcomeScreen.tsx";
@@ -338,6 +339,11 @@ export function RootNavigator() {
             />
           </>
         )}
+        <Stack.Screen
+          name="LiveCall"
+          component={LiveCallScreen}
+          options={{ title: t("live.title") }}
+        />
         <Stack.Screen
           name="Settings"
           component={SettingsScreen}

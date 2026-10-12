@@ -25,8 +25,8 @@ export const INVITATION_STATUSES = [
 ] as const;
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number];
 
-/** Modalités d'entretien du Lot 3.I : présentiel, téléphone (entretien vidéo dans l'application : A2, hors lot). */
-export const INTERVIEW_MODES = ["ON_SITE", "PHONE"] as const;
+/** Modalités d'entretien : présentiel, téléphone, vidéo dans l'application (§9.3, A2, D-064). */
+export const INTERVIEW_MODES = ["ON_SITE", "PHONE", "VIDEO"] as const;
 export type InterviewMode = (typeof INTERVIEW_MODES)[number];
 
 /**

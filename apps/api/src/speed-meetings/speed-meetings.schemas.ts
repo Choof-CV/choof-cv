@@ -285,8 +285,10 @@ export const liveSchema = z.object({
   /** Visio intégrée : fournisseur (D-013 / O-004) ; indisponible tant qu'il n'est pas choisi. */
   available: z.boolean(),
   provider: z.string().nullable(),
-  room: z.object({ id: z.string(), token: z.string() }).nullable(),
+  /** Salle de l'entretien : identifiant, jeton court du participant, adresse du serveur (wss://…). */
+  room: z.object({ id: z.string(), token: z.string(), url: z.string() }).nullable(),
 });
+export type LiveView = z.infer<typeof liveSchema>;
 
 export const candidateRegistrationSchema = z.object({
   status: z.enum(REGISTRATION_STATUSES),

@@ -143,7 +143,7 @@ export interface CandidateRegistration {
     live: {
       available: boolean;
       provider: string | null;
-      room: { id: string; token: string } | null;
+      room: { id: string; token: string; url: string } | null;
     };
   } | null;
 }

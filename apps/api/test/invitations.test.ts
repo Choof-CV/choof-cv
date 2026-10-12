@@ -181,8 +181,10 @@ describe("OpenAPI et accès : routes des invitations", () => {
   const ROUTES = [
     "GET /v1/candidate/invitations",
     "GET /v1/candidate/invitations/{id}",
+    "GET /v1/candidate/invitations/{id}/live",
     "GET /v1/recruiter/invitations",
     "GET /v1/recruiter/invitations/{id}",
+    "GET /v1/recruiter/invitations/{id}/live",
     "POST /v1/candidate/invitations/{id}/accept",
     "POST /v1/candidate/invitations/{id}/answer",
     "POST /v1/candidate/invitations/{id}/decline",

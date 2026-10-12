@@ -383,6 +383,16 @@ export function RecruiterSpeedMeetingScreen({ route, navigation }: Props) {
                   speedMeetingsApi.decide(token, meeting.id, registration.id, decision),
                 )
               }
+              onLive={() =>
+                navigation.navigate("LiveCall", {
+                  source: {
+                    kind: "speedMeeting",
+                    role: "RECRUITER",
+                    speedMeetingId: meeting.id,
+                    registrationId: registration.id,
+                  },
+                })
+              }
               onProfile={
                 registration.candidate.videoCvId === null
                   ? undefined
@@ -445,6 +455,7 @@ function RegistrationRow({
   onAttendance,
   onDecision,
   onProfile,
+  onLive,
   language,
 }: {
   registration: RecruiterRegistration;
@@ -453,6 +464,8 @@ function RegistrationRow({
   onAttendance: (action: AttendanceAction) => void;
   onDecision: (decision: SpeedMeetingDecision) => void;
   onProfile?: () => void;
+  /** Visio intégrée de l'entretien en cours (§9.4, D-064). */
+  onLive: () => void;
   language: Parameters<typeof referentialLabel>[1];
 }) {
   const { t } = useTranslation();
@@ -504,6 +517,9 @@ function RegistrationRow({
             onPress={() => onAttendance(action)}
           />
         ))}
+        {registration.attendance === "IN_INTERVIEW" && meetingStatus === "LIVE" ? (
+          <Button label={t("live.join")} size="sm" icon="video" onPress={onLive} />
+        ) : null}
         {onProfile === undefined ? null : (
           <Button
             label={t("speedMeetings.recruiter.profile")}
