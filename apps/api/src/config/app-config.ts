@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
+import type { ApnsConfig, FcmConfig, NativePushConfig } from "../notifications/native-push.js";
 import type { S3StorageConfig } from "../media/s3-media-storage.js";
 
 /** Jeton d'injection de la configuration validée au démarrage. */
@@ -56,6 +57,24 @@ const apiSchema = commonSchema.extend({
     .string()
     .regex(/^MG[0-9a-f]{32}$/)
     .optional(),
+  // Notifications push réelles (D-015, §9.2). Facultatif : sans ces variables, pilote journal en développement
+  // et aucun envoi en production. APNs (iOS) : clé .p8 d'Apple lue depuis un fichier ; FCM (Android) : fichier
+  // JSON du compte de service Firebase. Comptes au nom de Choof CV (§12.3).
+  APNS_KEY_ID: z
+    .string()
+    .regex(/^[A-Z0-9]{10}$/)
+    .optional(),
+  APNS_TEAM_ID: z
+    .string()
+    .regex(/^[A-Z0-9]{10}$/)
+    .optional(),
+  APNS_KEY_FILE: z.string().min(1).optional(),
+  APNS_BUNDLE_ID: z
+    .string()
+    .regex(/^[A-Za-z0-9.-]{1,155}$/)
+    .optional(),
+  APNS_ENVIRONMENT: z.enum(["production", "sandbox"]).optional(),
+  FCM_SERVICE_ACCOUNT_FILE: z.string().min(1).optional(),
 });
 
 export interface DatabaseConfig {
@@ -101,6 +120,8 @@ export interface ApiConfig extends WorkerConfig {
   smtp?: SmtpConfig;
   /** Envoi des SMS ; absent : pilote journal (développement) ou envoi indisponible (production). */
   twilio?: TwilioConfig;
+  /** Notifications push réelles (APNs, FCM) ; absent : pilote journal (développement), aucun envoi (production). */
+  push?: NativePushConfig;
   /** False on HTTP replicas when a dedicated worker owns background processing. */
   backgroundJobsEnabled?: boolean;
 }
@@ -146,6 +167,7 @@ export function loadApiConfig(
   const media = loadMediaConfig(values, readSecret);
   const smtp = loadSmtpConfig(values, readSecret);
   const twilio = loadTwilioConfig(values, readSecret);
+  const push = loadPushConfig(values, readSecret);
   return {
     nodeEnv: values.NODE_ENV,
     logLevel: values.LOG_LEVEL,
@@ -172,7 +194,77 @@ export function loadApiConfig(
     ...(media === undefined ? {} : { media }),
     ...(smtp === undefined ? {} : { smtp }),
     ...(twilio === undefined ? {} : { twilio }),
+    ...(push === undefined ? {} : { push }),
   };
+}
+
+/** APNs et FCM : chacun tout ou rien ; l'un sans l'autre est possible (une seule plateforme). */
+function loadPushConfig(
+  values: z.output<typeof apiSchema>,
+  readSecret: (path: string) => string,
+): NativePushConfig | undefined {
+  const apnsValues = [
+    values.APNS_KEY_ID,
+    values.APNS_TEAM_ID,
+    values.APNS_KEY_FILE,
+    values.APNS_BUNDLE_ID,
+    values.APNS_ENVIRONMENT,
+  ];
+  let apns: ApnsConfig | undefined;
+  if (apnsValues.some((value) => value !== undefined)) {
+    if (
+      values.APNS_KEY_ID === undefined ||
+      values.APNS_TEAM_ID === undefined ||
+      values.APNS_KEY_FILE === undefined ||
+      values.APNS_BUNDLE_ID === undefined ||
+      values.APNS_ENVIRONMENT === undefined
+    ) {
+      throw new ConfigError(
+        "APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY_FILE, APNS_BUNDLE_ID and APNS_ENVIRONMENT go together (see .env.example)",
+      );
+    }
+    const privateKey = readSecretFile(readSecret, "APNS_KEY_FILE", values.APNS_KEY_FILE);
+    if (!privateKey.includes("PRIVATE KEY")) {
+      throw new ConfigError("APNS_KEY_FILE is not a .p8 private key (see .env.example)");
+    }
+    apns = {
+      keyId: values.APNS_KEY_ID,
+      teamId: values.APNS_TEAM_ID,
+      privateKey,
+      bundleId: values.APNS_BUNDLE_ID,
+      environment: values.APNS_ENVIRONMENT,
+    };
+  }
+  let fcm: FcmConfig | undefined;
+  if (values.FCM_SERVICE_ACCOUNT_FILE !== undefined) {
+    const raw = readSecretFile(
+      readSecret,
+      "FCM_SERVICE_ACCOUNT_FILE",
+      values.FCM_SERVICE_ACCOUNT_FILE,
+    );
+    let account: Record<string, unknown>;
+    try {
+      account = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      throw new ConfigError("FCM_SERVICE_ACCOUNT_FILE is not valid JSON (see .env.example)");
+    }
+    const { project_id: projectId, client_email: clientEmail, private_key: privateKey } = account;
+    const tokenUri = account["token_uri"] ?? "https://oauth2.googleapis.com/token";
+    if (
+      typeof projectId !== "string" ||
+      typeof clientEmail !== "string" ||
+      typeof privateKey !== "string" ||
+      typeof tokenUri !== "string" ||
+      !tokenUri.startsWith("https://")
+    ) {
+      throw new ConfigError(
+        "FCM_SERVICE_ACCOUNT_FILE must contain project_id, client_email and private_key (see .env.example)",
+      );
+    }
+    fcm = { projectId, clientEmail, privateKey, tokenUri };
+  }
+  if (apns === undefined && fcm === undefined) return undefined;
+  return { ...(apns === undefined ? {} : { apns }), ...(fcm === undefined ? {} : { fcm }) };
 }
 
 /** Secret lu depuis un fichier hors dépôt : jamais passé en clair dans l'environnement. */

@@ -31,7 +31,7 @@ région est **O-001, à valider par Choof CV**. L'installation locale de dévelo
 | FFmpeg | Compression, miniature, streaming 360p/540p/720p | Version 8.1, **build LGPL** sans GPL ni « nonfree » (voir §7) |
 | SMTP | Codes de vérification par e-mail | Fournisseur de lancement : O-006 |
 | Twilio | Codes par SMS | Compte au nom de Choof CV : O-005 |
-| APNs (Apple) / FCM (Google) | Notifications push : l'application enregistre le jeton natif de l'appareil ; l'API prépare et suit chaque envoi | **Envoi réel à brancher** : le fournisseur actuel écrit seulement dans le journal (D-015) ; comptes Apple et Google requis (L-1) |
+| APNs (Apple) / FCM (Google) | Notifications push : l'application enregistre le jeton natif de l'appareil ; l'API prépare et suit chaque envoi | Envoi réel **prêt** (APNs et FCM, sans bibliothèque) : actif dès que les identifiants Apple (clé .p8) et Google (compte de service) sont configurés ; sinon journal (développement) |
 | Console (`apps/admin`) | Site statique (`dist/`) | Servi sur la **même origine** que `/v1`, derrière le proxy |
 
 ## 2. Environnements
@@ -58,6 +58,7 @@ variable ni dans le dépôt** : la variable donne le chemin d'un fichier lisible
 | Vidéo | `VIDEO_FFMPEG_PATH` |
 | E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD_FILE`, `SMTP_FROM` |
 | SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN_FILE`, `TWILIO_FROM` ou `TWILIO_MESSAGING_SERVICE_SID` |
+| Notifications push | `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_KEY_FILE`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT` ; `FCM_SERVICE_ACCOUNT_FILE` |
 | Application mobile (à la compilation) | `EXPO_PUBLIC_API_URL` = adresse **HTTPS** publique de l'API (configuration publique, jamais un secret) |
 
 En production, l'inscription répond 503 si l'e-mail ou le SMS ne sont pas configurés (aucun code n'est écrit dans

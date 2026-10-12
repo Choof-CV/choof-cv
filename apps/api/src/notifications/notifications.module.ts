@@ -4,11 +4,14 @@ import { DevicesController, NotificationsController } from "./notifications.cont
 import { NotificationsRepository } from "./notifications.repository.js";
 import { NotificationsService } from "./notifications.service.js";
 import { PushDispatcher } from "./push-dispatcher.js";
+import { type ApiConfig, APP_CONFIG } from "../config/app-config.js";
+import { NativePushProvider } from "./native-push.js";
 import { JournalPushProvider, PUSH_PROVIDER } from "./push-provider.js";
 
 /**
  * Notifications (Lot 3.J, CDC §9.2) : liste dans l'application, lecture, appareils push et file d'envoi.
- * Fournisseur push : pilote journal (développement) tant que D-015 n'est pas validée.
+ * Fournisseur push : APNs et FCM quand les identifiants sont configurés (D-015), sinon pilote journal
+ * (développement uniquement).
  */
 @Module({
   imports: [AuthModule],
@@ -17,7 +20,13 @@ import { JournalPushProvider, PUSH_PROVIDER } from "./push-provider.js";
     NotificationsRepository,
     NotificationsService,
     PushDispatcher,
-    { provide: PUSH_PROVIDER, useClass: JournalPushProvider },
+    JournalPushProvider,
+    {
+      provide: PUSH_PROVIDER,
+      inject: [APP_CONFIG, JournalPushProvider],
+      useFactory: (config: ApiConfig, journal: JournalPushProvider) =>
+        config.push === undefined ? journal : new NativePushProvider(config.push),
+    },
   ],
   exports: [PushDispatcher],
 })

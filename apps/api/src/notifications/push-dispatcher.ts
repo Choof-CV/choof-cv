@@ -9,6 +9,7 @@ import {
 import { reportError } from "../common/errors/error-reporter.js";
 import { type ApiConfig, APP_CONFIG } from "../config/app-config.js";
 import { type PendingPush, NotificationsRepository } from "./notifications.repository.js";
+import { PushTokenRejected } from "./native-push.js";
 import { PUSH_PROVIDER, type PushMessage, type PushProvider } from "./push-provider.js";
 
 /** Délai entre deux passages de la file (hors tests, où l'envoi est déclenché explicitement). */
@@ -141,17 +142,28 @@ export class PushDispatcher implements OnApplicationBootstrap, OnApplicationShut
             continue;
           }
           let failures = 0;
+          let delivered = 0;
           for (const device of devices) {
             try {
               await this.provider.send(device, message);
+              delivered += 1;
             } catch (error) {
+              if (error instanceof PushTokenRejected) {
+                // Jeton refusé définitivement (application désinstallée) : appareil oublié, pas d'échec compté.
+                await this.repository.removeDevice(notification.user_id, device.token);
+                continue;
+              }
               failures += 1;
               this.logger.warn(
                 `push non envoyé (${error instanceof Error ? redactText(error.name) : "erreur"})`,
               );
             }
           }
-          if (failures === 0) {
+          if (failures === 0 && delivered === 0) {
+            // Tous les jetons refusés : plus aucun appareil à joindre.
+            await this.repository.setPushStatus(db, notification.id, "NONE", true);
+            result.none += 1;
+          } else if (failures === 0) {
             await this.repository.setPushStatus(db, notification.id, "SENT", true);
             result.sent += 1;
           } else if (notification.push_attempts + 1 >= PUSH_MAX_ATTEMPTS) {
