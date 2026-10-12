@@ -1,4 +1,5 @@
 import { mediaLinks } from "../services/mediaLinks/index.ts";
+import { pendingUpload } from "../services/videoCv/index.ts";
 import {
   createContext,
   use,
@@ -88,6 +89,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     closing.current = true;
     // Liens de fichiers de cette session : oubliés (ils sont aussi refusés par l'API après la déconnexion).
     mediaLinks.clear();
+    // Envoi vidéo interrompu : propre à ce compte, jamais proposé au compte suivant sur cet appareil.
+    void pendingUpload.clear();
     try {
       if (reason === "logout")
         await unregisterPush(notificationsApi, current.token, deviceToken.current);

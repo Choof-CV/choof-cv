@@ -23,6 +23,7 @@ import {
   describeVideoCvError,
   deviceVideoFile,
   formatDuration,
+  pendingUpload,
   type PickedVideo,
   shouldPoll,
   UPLOAD_RETRY_HINTS,
@@ -102,6 +103,11 @@ export function VideoCvCard({
   // Envoi par morceaux : avancement (%) et session à reprendre après une coupure (même vidéo).
   const [progress, setProgress] = useState<number | null>(null);
   const resumable = useRef<{ uri: string; uploadId: string; percent: number } | null>(null);
+  // Envoi interrompu retrouvé après la fermeture de l'application : proposé une fois, au premier chargement.
+  const [restored, setRestored] = useState(false);
+  const restoreChecked = useRef(false);
+  const previewRef = useRef(preview);
+  previewRef.current = preview;
   const [message, setMessage] = useState<Message | null>(null);
   const reloadVersion = useRef(0);
   const reloading = useRef(false);
@@ -180,6 +186,40 @@ export function VideoCvCard({
     return () => clearInterval(timer);
   }, [current, reload]);
 
+  // Reprise après fermeture (§12.2) : seulement si le fichier est encore là et que le serveur confirme la session
+  // pour ce compte (sinon : oubliée). Réseau indisponible : gardée pour une prochaine ouverture.
+  useEffect(() => {
+    if (load.status !== "ready" || restoreChecked.current) return;
+    restoreChecked.current = true;
+    void (async () => {
+      const saved = await pendingUpload.load();
+      if (saved === null) return;
+      let size: number;
+      let thumbnail: PickedFile;
+      try {
+        size = deviceVideoFile.size(saved.video.uri);
+        thumbnail = await thumbnailOf(saved.video);
+      } catch {
+        await pendingUpload.clear();
+        return;
+      }
+      const status = await videoCvApi.uploadStatus(token, saved.uploadId);
+      if (!status.ok) {
+        if (status.error.kind === "http") await pendingUpload.clear();
+        return;
+      }
+      resumable.current = {
+        uri: saved.video.uri,
+        uploadId: saved.uploadId,
+        percent: Math.floor((status.data.upload.receivedBytes * 100) / Math.max(size, 1)),
+      };
+      // Une vidéo choisie entre-temps n'est jamais remplacée.
+      if (previewRef.current !== null) return;
+      setRestored(true);
+      setPreview({ video: saved.video, thumbnail, replaceId: saved.replaceId });
+    })();
+  }, [load.status, token]);
+
   const choose = async (pick: (max: number) => Promise<VideoPick>, replaceId: string | null) =>
     mutation.current.run(async () => {
       if (load.status !== "ready") return;
@@ -247,9 +287,16 @@ export function VideoCvCard({
                   uploadId: chunked.uploadId,
                   percent: Math.floor((chunked.receivedBytes * 100) / size),
                 };
+          if (chunked.uploadId !== null)
+            void pendingUpload.save({
+              uploadId: chunked.uploadId,
+              video: pending.video,
+              replaceId: pending.replaceId,
+            });
           return { ok: false as const, error: chunked.error };
         }
         resumable.current = null;
+        void pendingUpload.clear();
         return pending.replaceId === null
           ? await videoCvApi.createFromUpload(token, chunked.uploadId, pending.thumbnail)
           : await videoCvApi.replaceFromUpload(
@@ -261,6 +308,7 @@ export function VideoCvCard({
       } catch {
         // Lecture par morceaux impossible sur ce fichier : envoi en une fois.
         resumable.current = null;
+        void pendingUpload.clear();
       }
     }
     return pending.replaceId === null
@@ -287,6 +335,7 @@ export function VideoCvCard({
             uploadReceived(before, currentVideoCv(list.data.items), pending.replaceId)
           ) {
             setBusy(null);
+            setRestored(false);
             setPreview(null);
             setMessage({ key: "videoCv.uploadConfirmed", ok: true });
             await reload(true);
@@ -299,6 +348,7 @@ export function VideoCvCard({
         return;
       }
       setBusy(null);
+      setRestored(false);
       setPreview(null);
       setMessage({ key: "videoCv.uploaded", ok: true });
       await reload(true);
@@ -401,6 +451,9 @@ export function VideoCvCard({
             }
           />
         ) : null}
+        {restored && busy === null ? (
+          <AppText variant="caption">{t("videoCv.uploadRestored")}</AppText>
+        ) : null}
         {busy === null && resumable.current?.uri === preview.video.uri ? (
           <AppText variant="caption" tone="muted">
             {t("videoCv.uploadResumable", { percent: String(resumable.current.percent) })}
@@ -411,7 +464,9 @@ export function VideoCvCard({
           {message?.retry === "other" ? null : (
             <Button
               label={t(
-                message?.retry === undefined ? "videoCv.preview.send" : "videoCv.preview.resend",
+                message?.retry === undefined && !restored
+                  ? "videoCv.preview.send"
+                  : "videoCv.preview.resend",
               )}
               loading={busy === "upload"}
               onPress={() => void send(preview)}
@@ -421,7 +476,13 @@ export function VideoCvCard({
             label={t("videoCv.preview.restart")}
             variant="secondary"
             disabled={busy !== null}
-            onPress={() => setPreview(null)}
+            onPress={() => {
+              // Recommencer : l'envoi interrompu est abandonné (la session du serveur expire en 24 h).
+              resumable.current = null;
+              setRestored(false);
+              void pendingUpload.clear();
+              setPreview(null);
+            }}
           />
         </View>
       </View>

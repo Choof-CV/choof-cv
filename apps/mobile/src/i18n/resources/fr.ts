@@ -595,6 +595,7 @@ export const fr = {
   videoCv: {
     uploadingProgress: "Envoi de la vidéo… {{percent}} %",
     uploadResumable: "Déjà envoyé : {{percent}} %. « Renvoyer » reprend à cet endroit.",
+    uploadRestored: "Envoi interrompu retrouvé : vous pouvez le reprendre là où il s'est arrêté.",
     subtitles: {
       add: "Ajouter des sous-titres",
       edit: "Sous-titres ({{count}} phrases)",
