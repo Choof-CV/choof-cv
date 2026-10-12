@@ -8,7 +8,10 @@
     "platforms": ["ios", "android"],
     "userInterfaceStyle": "light",
     "extra": {
-      "supportsRTL": true
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "a7e521fe-9280-4b8e-9e27-1140ae5e42ad"
+      }
     },
     "plugins": [
       [
@@ -28,7 +31,9 @@
     },
     "android": {
       "package": "ma.choofcv.app",
-      "versionCode": 1
-    }
+      "versionCode": 1,
+      "permissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "owner": "choofcv-app"
   }
 }
