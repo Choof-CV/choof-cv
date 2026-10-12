@@ -795,6 +795,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 
 | Outil | Version | Licence | Usage |
 |---|---|---|---|
+| FFmpeg (build BtbN « lgpl ») | n8.1.3-14-g330caae0c1 (tag autobuild-2026-10-05-13-07, archive ffmpeg-n8.1.3-14-g330caae0c1-linux64-lgpl-8.1.tar.xz, SHA-256 b4975b9bd90b09dbb176ce0b0cf6efc4b0a2ecbed0d035a66f16ed8ec69f1c70) | LGPL-3.0-or-later (configuration --enable-version3, sans GPL ni nonfree ; H.264 par OpenH264, BSD-2-Clause) ; bibliothèques incluses dans le build : LICENCE À VÉRIFIER une à une ; brevets H.264 : À VÉRIFIER | Traitement vidéo de l'API (compression, miniature, streaming HLS 360p/540p/720p), programme séparé désigné par VIDEO_FFMPEG_PATH ; décision D-063 |
 | actions/checkout | v7.0.1 (3d3c42e5aac5ba805825da76410c181273ba90b1) | MIT | CI GitHub Actions |
 | actions/setup-node | v7.0.0 (820762786026740c76f36085b0efc47a31fe5020) | MIT | CI GitHub Actions |
 | gitleaks | 8.30.1 | MIT | Détection de secrets (CI et postes de développement), décision D-037 |

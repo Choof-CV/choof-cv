@@ -73,7 +73,7 @@ les journaux).
    `docker build -f apps/api/Dockerfile -t choofcv-api:<version> .`
    Image de base épinglée par empreinte, dépendances d'exécution seules, utilisateur non administrateur.
    **À compléter** : l'image actuelle ne contient ni FFmpeg ni les scripts de migration (`apps/api/db`) ; ajouter
-   FFmpeg (build validé, §7) dans l'image ou le monter en volume, et exécuter les migrations depuis une copie du
+   FFmpeg (build validé, D-063, §7) dans l'image ou le monter en volume, et exécuter les migrations depuis une copie du
    dépôt à la même version (étape 4).
 4. **Migrations** (l'API ne les applique jamais seule) :
    `pnpm --filter @choofcv/api db:migrate` (mêmes variables `DATABASE_*`). Toutes les migrations sont appliquées
@@ -128,7 +128,7 @@ Incidents : [PROCEDURES-EXPLOITATION.md](PROCEDURES-EXPLOITATION.md).
 | --- | --- | --- |
 | Dépendances npm | Liste autorisée (`license-policy.json`), contrôlée par `pnpm licenses:check` | Validé (D-035 et suivantes) |
 | Polices Archivo, IBM Plex Sans, IBM Plex Sans Arabic | OFL-1.1 | Validé par écrit (D-062) |
-| **FFmpeg** (build BtbN « lgpl », H.264 par OpenH264) | **LGPL-3.0** ; exécuté comme programme séparé (non lié au code) | **À valider par écrit** (§12.3) avant la production, avec la question des **brevets H.264** (OpenH264 compilé dans FFmpeg ne bénéficie pas de la licence de brevets de Cisco) |
+| **FFmpeg** (build BtbN « lgpl », H.264 par OpenH264) | **LGPL-3.0** ; exécuté comme programme séparé (non lié au code) | Licence **validée par écrit** (D-063, 12/10/2026). **Brevets H.264 à vérifier** avant la production (OpenH264 compilé dans FFmpeg ne bénéficie pas de la licence de brevets de Cisco) |
 | Images Docker (Node, PostgreSQL) | Voir `license-policy.json` (`nonNpmTools`) | Couches système « à vérifier » |
 
 ## 8. Reprise par un tiers (réversibilité, §12.3)
