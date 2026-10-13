@@ -72,8 +72,7 @@ Défilement vertical des CV vidéo : lecture, pause, son, qualité adaptée au r
 la vidéo suivante. Affichage du métier, de la ville, des compétences, de la disponibilité et de l'expérience.
 Actions : enregistrer en favori, ignorer, signaler, inviter à postuler ou à un entretien, envoyer un message selon
 les droits. Les profils déjà vus ou ignorés ne sont pas reproposés excessivement ; la visibilité choisie par le
-candidat est toujours respectée. « Partager dans l'équipe » : **En attente** (dépend des comptes multi-collaborateurs,
-évolution §7.1).
+candidat est toujours respectée. « Partager dans l'équipe » : partage d'un profil avec un collègue de l'entreprise, avec un mot (écran Équipe : membres, invitations par e-mail, profils partagés reçus et envoyés).
 
 ### 4.3 Recherche et filtres (§7.3)
 

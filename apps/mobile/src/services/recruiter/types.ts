@@ -34,6 +34,8 @@ export interface Company {
     professionalPhone: string | null;
   };
   publication: { openOffers: number; unverifiedMaxOpenOffers: number | null };
+  /** Le recruteur connecté est le représentant (seul à modifier la fiche et gérer l'équipe, §7.2). */
+  isRepresentative?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -61,6 +61,9 @@ export type RootStackParamList = {
   SpeedMeetingDetail: { speedMeetingId: string };
   /** Entretien vidéo dans l'application (§9.3, §9.4) : Speed Meeting ou invitation à un entretien vidéo. */
   /** Directs (§9.3) : liste et programmation, puis un direct. */
+  /** Équipe de l'entreprise et partage de profils (§7.2). */
+  RecruiterTeam: undefined;
+  TeamShare: { videoCvId: string; candidateName: string };
   LiveEvents: undefined;
   LiveEvent: { eventId: string };
   LiveCall: { source: import("../services/live/live.ts").LiveSource };

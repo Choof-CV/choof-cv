@@ -50,6 +50,8 @@ import { SettingsScreen } from "../screens/SettingsScreen.tsx";
 import { LiveCallScreen } from "../screens/live/LiveCallScreen.tsx";
 import { LiveEventScreen } from "../screens/live/LiveEventScreen.tsx";
 import { LiveEventsScreen } from "../screens/live/LiveEventsScreen.tsx";
+import { TeamScreen } from "../screens/recruiter/team/TeamScreen.tsx";
+import { TeamShareScreen } from "../screens/recruiter/team/TeamShareScreen.tsx";
 import { ForgotPasswordScreen } from "../screens/auth/ForgotPasswordScreen.tsx";
 import { CandidateDismissalsScreen } from "../screens/recruiter/discovery/CandidateDismissalsScreen.tsx";
 import { WelcomeScreen } from "../screens/WelcomeScreen.tsx";
@@ -341,6 +343,16 @@ export function RootNavigator() {
             />
           </>
         )}
+        <Stack.Screen
+          name="RecruiterTeam"
+          component={TeamScreen}
+          options={{ title: t("team.title") }}
+        />
+        <Stack.Screen
+          name="TeamShare"
+          component={TeamShareScreen}
+          options={{ title: t("team.share") }}
+        />
         <Stack.Screen
           name="LiveEvents"
           component={LiveEventsScreen}

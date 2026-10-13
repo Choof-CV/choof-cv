@@ -26,6 +26,7 @@ import { RecruiterModule } from "./recruiter/recruiter.module.js";
 import { ReferentialsModule } from "./referentials/referentials.module.js";
 import { SpeedMeetingsModule } from "./speed-meetings/speed-meetings.module.js";
 import { LiveEventsModule } from "./live-events/live-events.module.js";
+import { TeamModule } from "./team/team.module.js";
 
 export interface AppModuleOptions {
   /** Flux des logs (tests) ; par défaut, la sortie standard. */
@@ -65,6 +66,7 @@ export class AppModule {
         MatchingModule,
         SpeedMeetingsModule,
         LiveEventsModule,
+        TeamModule,
         CompanySpaceModule,
         CampaignsModule,
         StreamsModule,

@@ -138,7 +138,7 @@ const COMPANY_SELECT = (
        'jobTitle', m.job_title, 'professionalEmail', m.professional_email,
        'professionalPhone', m.professional_phone, 'accountStatus', u.status)
      FROM company_members m JOIN users u ON u.id = m.user_id
-     WHERE m.company_id = c.id ORDER BY m.created_at LIMIT 1) AS representative,
+     WHERE m.company_id = c.id AND m.is_representative) AS representative,
     (SELECT count(*)::int FROM job_offers j WHERE j.company_id = c.id AND j.status = 'PUBLISHED') AS published_offers,
     (SELECT count(*)::int FROM job_offers j WHERE j.company_id = c.id) AS total_offers${extra}
   FROM companies c

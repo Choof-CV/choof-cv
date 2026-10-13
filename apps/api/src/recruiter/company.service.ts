@@ -56,6 +56,7 @@ function view(row: CompanyRow, unverifiedMax: number | null): CompanyView {
       openOffers: row.open_offers,
       unverifiedMaxOpenOffers: row.verification_status === "VERIFIED" ? null : unverifiedMax,
     },
+    isRepresentative: row.is_representative,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -155,6 +156,12 @@ export class CompanyService {
   async update(recruiter: RecruiterIdentity, input: CompanyInput): Promise<CompanyView> {
     await this.companies.transaction(async (db) => {
       const companyId = await this.requireCompanyId(recruiter, db, true);
+      // Fiche et représentant : modifiés par le représentant seulement (collègues invités : lecture).
+      if (!(await this.mustGet(recruiter)).isRepresentative) {
+        throw new ProblemException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, {
+          errors: [{ path: "company", code: "not_representative" }],
+        });
+      }
       await this.checkReferences(db, input);
       await this.companies.update(db, companyId, recruiter.userId, normalizeCompanyInput(input));
     });

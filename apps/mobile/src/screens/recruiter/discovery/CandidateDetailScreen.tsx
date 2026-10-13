@@ -65,15 +65,29 @@ export function CandidateDetailScreen({ route, navigation }: Props) {
       headerRight:
         load.status === "ready"
           ? () => (
-              <IconButton
-                icon="flag"
-                label={t("messaging.report.profile")}
-                onPress={() => setReporting(true)}
-              />
+              <View style={styles.headerActions}>
+                {/* Partager dans l'équipe (§7.2) : avec un collègue de l'entreprise, avec un mot. */}
+                <IconButton
+                  icon="user"
+                  label={t("team.share")}
+                  onPress={() =>
+                    load.status === "ready" &&
+                    navigation.navigate("TeamShare", {
+                      videoCvId: load.candidate.id,
+                      candidateName: `${load.candidate.candidate.firstName} ${load.candidate.candidate.lastName}`,
+                    })
+                  }
+                />
+                <IconButton
+                  icon="flag"
+                  label={t("messaging.report.profile")}
+                  onPress={() => setReporting(true)}
+                />
+              </View>
             )
           : undefined,
     });
-  }, [navigation, load.status, t]);
+  }, [navigation, load, t]);
 
   const fail = useCallback(
     (apiError: Parameters<typeof describeRecruiterError>[0]) => {
@@ -363,6 +377,7 @@ function Cell({ icon, label, value }: { icon: IconName; label: string; value: st
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: "row" },
   flex: {
     flex: 1,
   },

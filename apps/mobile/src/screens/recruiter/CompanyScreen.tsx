@@ -21,6 +21,7 @@ import {
   type BadgeTone,
 } from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
+import { ReceivedInvitations } from "./team/ReceivedInvitations.tsx";
 import type { ApiError } from "../../services/api/types.ts";
 import {
   referentialLabel,
@@ -231,12 +232,22 @@ export function CompanyScreen() {
     <Screen edges={["left", "right"]}>
       {header}
       {load.company !== null ? (
-        <Button
-          variant="secondary"
-          label={t("campaigns.title")}
-          onPress={() => navigation.navigate("RecruiterCampaigns")}
-        />
-      ) : null}
+        <>
+          <Button
+            variant="secondary"
+            label={t("campaigns.title")}
+            onPress={() => navigation.navigate("RecruiterCampaigns")}
+          />
+          <Button
+            variant="secondary"
+            icon="user"
+            label={t("team.title")}
+            onPress={() => navigation.navigate("RecruiterTeam")}
+          />
+        </>
+      ) : (
+        <ReceivedInvitations token={token} onJoined={() => void fetchAll()} />
+      )}
       {company === null ? (
         <Card title={t("recruiter.company.createTitle")}>
           <AppText tone="muted">{t("recruiter.company.createHint")}</AppText>
@@ -428,6 +439,9 @@ export function CompanyScreen() {
           {t(message.key)}
         </AppText>
       )}
+      {company !== null && company.isRepresentative === false ? (
+        <AppText tone="muted">{t("team.readOnlyCompany")}</AppText>
+      ) : null}
       <Button
         icon="check"
         label={company === null ? t("recruiter.company.create") : t("recruiter.company.save")}

@@ -111,6 +111,8 @@ export const companySchema = z.object({
     openOffers: z.int(),
     unverifiedMaxOpenOffers: z.int().nullable(),
   }),
+  /** Le recruteur connecté est le représentant : lui seul modifie la fiche et gère l'équipe (§7.2). */
+  isRepresentative: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

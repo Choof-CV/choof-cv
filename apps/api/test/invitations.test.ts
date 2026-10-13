@@ -214,7 +214,11 @@ describe("OpenAPI et accès : routes des invitations", () => {
       const routes = Object.entries(document.paths)
         // Routes du Lot 3.I seulement (les invitations aux Speed Meetings, Lot 9, ont leurs propres tests).
         .filter(
-          ([path]) => /invitations|info-requests/.test(path) && !path.includes("/speed-meetings/"),
+          ([path]) =>
+            /invitations|info-requests/.test(path) &&
+            !path.includes("/speed-meetings/") &&
+            // Invitations de collègues (équipe de l'entreprise, §7.2) : testées avec l'équipe.
+            !path.includes("/team/"),
         )
         .flatMap(([path, operations]) =>
           Object.entries(operations).map(([method, operation]) => {
