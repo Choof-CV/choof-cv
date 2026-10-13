@@ -103,6 +103,9 @@ export const jobDetailSchema = jobSummarySchema.extend({
   missions: z.string().nullable(),
   occupation: reference.nullable(),
   sector: reference.nullable(),
+  /** Date de prise de poste (`AAAA-MM-JJ`) et niveau de formation minimal (critères du §8, Lot 8). */
+  startDate: z.string().nullable(),
+  educationLevel: reference.nullable(),
   skills: z.array(reference.extend({ required: z.boolean() })),
   languages: z.array(
     reference.extend({ minLevel: z.enum(LANGUAGE_LEVELS).nullable(), required: z.boolean() }),

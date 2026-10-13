@@ -21,6 +21,10 @@ export type JobsErrorKey =
   | "jobs.errors.cvMissing"
   | "jobs.errors.notWithdrawable"
   | "jobs.errors.invalidRequest"
+  | "jobs.errors.forbidden"
+  | "jobs.errors.tooManyRequests"
+  | "jobs.errors.listOutdated"
+  | "jobs.errors.unavailable"
   | "jobs.errors.sessionExpired"
   | "jobs.errors.network"
   | "jobs.errors.timeout"
@@ -78,9 +82,16 @@ export function describeJobsError(error: ApiError): JobsErrorView {
     case 400:
       if (issue?.path === "videoCvId") return view("jobs.errors.videoNotFound");
       if (issue?.path === "jobOfferId") return view("jobs.errors.notFound");
+      // Pagination : curseur refusé (liste modifiée entre deux pages) → recharger depuis le début.
+      if (issue?.path === "cursor") return view("jobs.errors.listOutdated");
       return view("jobs.errors.invalidRequest");
+    case 403:
+      return view("jobs.errors.forbidden");
+    case 429:
+      return view("jobs.errors.tooManyRequests");
     default:
-      return view("jobs.errors.unexpected");
+      // API indisponible (500, 503, 502/504 d'un relais) : un nouvel essai a du sens.
+      return view(error.status >= 500 ? "jobs.errors.unavailable" : "jobs.errors.unexpected");
   }
 }
 
@@ -173,12 +184,61 @@ export function canWithdrawApplication(application: Pick<Application, "canWithdr
   return application.canWithdraw;
 }
 
+/** Teinte du badge de chaque statut de candidature (le libellé porte toujours le sens). */
+export const APPLICATION_STATUS_TONES = {
+  SENT: "neutral",
+  VIEWED: "info",
+  SHORTLISTED: "primary",
+  INTERVIEW: "accent",
+  HIRED: "success",
+  REJECTED: "error",
+  WITHDRAWN: "neutral",
+} as const satisfies Record<ApplicationStatus, string>;
+
+/**
+ * Jours calendaires (heure locale) entre `now` et la date ISO : 0 aujourd'hui, 1 demain, -1 hier ;
+ * `null` si la date est invalide.
+ */
+export function calendarDaysFrom(iso: string, now: Date = new Date()): number | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const startOf = (value: Date) =>
+    new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+  return Math.round((startOf(date) - startOf(now)) / 86_400_000);
+}
+
+/** Clôture proche (7 jours au plus, offre ouverte) : jours restants, sinon `null`. */
+export function closingSoonDays(
+  job: Pick<JobSummary, "closesAt" | "availability">,
+  now: Date = new Date(),
+): number | null {
+  if (job.availability !== "OPEN" || job.closesAt === null) return null;
+  const days = calendarDaysFrom(job.closesAt, now);
+  return days !== null && days >= 0 && days <= 7 ? days : null;
+}
+
+/** Ancienneté de publication en jours (0 aujourd'hui), ou `null` si inconnue. */
+export function publishedDaysAgo(
+  job: Pick<JobSummary, "publishedAt">,
+  now: Date = new Date(),
+): number | null {
+  if (job.publishedAt === null) return null;
+  const days = calendarDaysFrom(job.publishedAt, now);
+  return days === null ? null : Math.max(0, -days);
+}
+
 /** Date courte « JJ/MM/AAAA » (heure locale de l'appareil). */
 export function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${String(date.getFullYear())}`;
+}
+
+/** Date calendaire `AAAA-MM-JJ` → `JJ/MM/AAAA`, sans fuseau horaire (jamais décalée d'un jour). */
+export function formatCalendarDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match === null ? value : `${match[3] ?? ""}/${match[2] ?? ""}/${match[1] ?? ""}`;
 }
 
 /**

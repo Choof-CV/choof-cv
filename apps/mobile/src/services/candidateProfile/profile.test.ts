@@ -211,8 +211,19 @@ describe("erreurs de l'API → messages", () => {
       describeProfileError({ kind: "timeout", timeoutMs: 1 }).key,
       "profile.errors.timeout",
     );
+    // API indisponible (500, 503, 502/504 d'un relais) : message distinct, un nouvel essai a du sens.
+    for (const status of [500, 502, 503, 504]) {
+      assert.equal(
+        describeProfileError({ kind: "http", status }).key,
+        "profile.errors.unavailable",
+      );
+    }
     assert.equal(
-      describeProfileError({ kind: "http", status: 500 }).key,
+      describeProfileError({ kind: "http", status: 404 }).key,
+      "profile.errors.unexpected",
+    );
+    assert.equal(
+      describeProfileError({ kind: "parse", status: 200 }).key,
       "profile.errors.unexpected",
     );
   });

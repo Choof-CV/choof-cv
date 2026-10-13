@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
 import { CandidateProfileModule } from "../candidate-profile/candidate-profile.module.js";
 import { MediaModule } from "../media/media.module.js";
+import { StreamsModule } from "../media/streams/streams.module.js";
 import { CompanyRepository } from "./company.repository.js";
 import { CompanyService } from "./company.service.js";
 import {
@@ -22,7 +23,7 @@ import { RecruiterJobsService } from "./recruiter-jobs.service.js";
  * candidats et favoris de profils (Lot 3.H, §7.2, §7.3).
  */
 @Module({
-  imports: [AuthModule, MediaModule, CandidateProfileModule],
+  imports: [AuthModule, MediaModule, StreamsModule, CandidateProfileModule],
   controllers: [
     RecruiterCompanyController,
     RecruiterJobsController,

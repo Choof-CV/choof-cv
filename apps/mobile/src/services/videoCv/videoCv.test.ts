@@ -42,6 +42,7 @@ const VIDEO_CV: VideoCv = {
   mimeType: "video/mp4",
   thumbnail: { mimeType: "image/jpeg", width: 540, height: 960 },
   refusalReason: null,
+  moderationReason: null,
   missingForPublication: ["title", "occupation", "skills"],
   processedAt: "2026-09-30T09:00:00.000Z",
   publishedAt: null,
@@ -138,6 +139,10 @@ describe("CV vidéo : client API (/v1/candidate/video-cvs)", () => {
       occupationId: ID,
       skillIds: [ID],
     });
+    await api.updateSubtitles("jeton", ID, {
+      language: "ar",
+      cues: [{ startMs: 0, endMs: 2000, text: "مرحبا" }],
+    });
     await api.publish("jeton", ID);
     await api.archive("jeton", ID);
     const removed = await api.remove("jeton", ID);
@@ -151,6 +156,7 @@ describe("CV vidéo : client API (/v1/candidate/video-cvs)", () => {
         "POST /v1/candidate/video-cvs",
         `PUT /v1/candidate/video-cvs/${ID}/media`,
         `PUT /v1/candidate/video-cvs/${ID}/metadata`,
+        `PUT /v1/candidate/video-cvs/${ID}/subtitles`,
         `POST /v1/candidate/video-cvs/${ID}/publish`,
         `POST /v1/candidate/video-cvs/${ID}/archive`,
         `DELETE /v1/candidate/video-cvs/${ID}`,
@@ -161,6 +167,10 @@ describe("CV vidéo : client API (/v1/candidate/video-cvs)", () => {
       title: "Présentation",
       occupationId: ID,
       skillIds: [ID],
+    });
+    assert.deepEqual(JSON.parse(Buffer.from(calls[5]?.body ?? "{}", "latin1").toString("utf8")), {
+      language: "ar",
+      cues: [{ startMs: 0, endMs: 2000, text: "مرحبا" }],
     });
   });
 
@@ -197,6 +207,11 @@ describe("CV vidéo : client API (/v1/candidate/video-cvs)", () => {
       api.thumbnailUrl(VIDEO_CV),
       `${baseUrl}/v1/candidate/video-cvs/${ID}/thumbnail?v=${version}`,
     );
+    // Streaming adaptatif (HLS) quand le serveur l'a produit.
+    assert.equal(
+      api.videoUrl({ ...VIDEO_CV, hasStream: true }),
+      `${baseUrl}/v1/candidate/video-cvs/${ID}/video/stream.m3u8?v=${version}`,
+    );
   });
 
   it("session expirée : message et retour à la connexion", async () => {
@@ -229,6 +244,18 @@ describe("CV vidéo : règles de l'interface", () => {
       checkVideo(video({ name: "film.avi", mimeType: "video/x-msvideo" }), SETTINGS),
       "videoCv.errors.unsupportedFormat",
     );
+    for (const [width, height] of [
+      [1080, 1440],
+      [720, 1600],
+      [1080, 1921],
+    ])
+      assert.equal(checkVideo(video({ width, height }), SETTINGS), "videoCv.errors.landscape");
+    for (const [width, height] of [
+      [720, 1280],
+      [1080, 1920],
+      [1920, 1080],
+    ])
+      assert.equal(checkVideo(video({ width, height }), SETTINGS), undefined);
     // Durée inconnue ou dimensions sans rotation : l'API tranche sur le contenu réel.
     assert.equal(
       checkVideo(video({ durationMs: null, width: 1920, height: 1080 }), SETTINGS),
@@ -376,7 +403,7 @@ describe("CV vidéo : règles de l'interface", () => {
     }
   });
 
-  it("textes FR : guide en 5 points, statuts du CDC, erreurs (arabe : repli O-015)", () => {
+  it("textes FR : guide en 5 points, statuts du CDC, erreurs", () => {
     const keys = new Set(flattenKeys(fr));
     for (const step of VIDEO_GUIDE_STEPS) {
       assert.ok(keys.has(`videoCv.guide.steps.${step}.title`), step);

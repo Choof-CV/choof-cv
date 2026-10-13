@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type pg from "pg";
@@ -15,6 +16,7 @@ import { MEDIA_STORAGE } from "../../src/media/media-storage.js";
 import { S3MediaStorage } from "../../src/media/s3-media-storage.js";
 import { VerificationVideoProcessor, VIDEO_PROCESSOR } from "../../src/media/video-processor.js";
 import { createTestApp, testConfig } from "../helpers.js";
+import { LIVE_PROVIDER, LiveKitProvider } from "../../src/speed-meetings/live-provider.js";
 import { jpeg, mp4 } from "../media-fixtures.js";
 import { connect, connectionConfig, expectViolation, SQLSTATE, startPostgres } from "./database.js";
 import { ObservedStorage } from "./observed-storage.js";
@@ -104,6 +106,13 @@ describe("invitations recruteur → candidat (API + PostgreSQL + S3)", () => {
     (await call(who, "get", `candidate/invitations${query}`, 200))["items"] as Invitation[];
   const recruiterList = async (who: Recruiter, query = "") =>
     (await call(who, "get", `recruiter/invitations${query}`, 200))["items"] as Invitation[];
+  // Visio intégrée (D-064) : clés LiveKit de TEST, aucun serveur contacté (seuls les jetons sont produits).
+  const LIVE_SECRET = "secret-de-test-livekit-0123456789abcdef";
+  const live = new LiveKitProvider({
+    url: "wss://live.example.test",
+    apiKey: "APItest",
+    apiSecret: LIVE_SECRET,
+  });
   const futureInterview = (extra: Body = {}) => ({
     mode: "PHONE",
     scheduledAt: FUTURE(),
@@ -195,6 +204,8 @@ describe("invitations recruteur → candidat (API + PostgreSQL + S3)", () => {
       database: connectionConfig(postgres),
     });
     db = await connect(postgres);
+    // Synthetic fixture limit only; no default business/production limit is selected.
+    await db.query("UPDATE recruiter_settings SET unverified_max_open_offers = 100 WHERE id");
     storage = new ObservedStorage(new S3MediaStorage(s3.config));
     app = await createTestApp({
       config: testConfig({
@@ -211,6 +222,7 @@ describe("invitations recruteur → candidat (API + PostgreSQL + S3)", () => {
         { token: VERIFICATION_SENDER, value: sender },
         { token: MEDIA_STORAGE, value: storage },
         { token: VIDEO_PROCESSOR, value: new VerificationVideoProcessor(storage) },
+        { token: LIVE_PROVIDER, value: live },
       ],
     });
     for (const who of ["alice", "bob", "carol", "dave", "erin", "fanny"] as const) {
@@ -550,7 +562,7 @@ describe("invitations recruteur → candidat (API + PostgreSQL + S3)", () => {
       expect(rows[0]?.n).toBe(0);
     });
 
-    it("entretien : présentiel avec lieu, date future à moins d'un an ; jamais de vidéo", async () => {
+    it("entretien : présentiel avec lieu, date future à moins d'un an ; modalité inconnue refusée", async () => {
       const path = `recruiter/applications/${await bobApplication()}/interview-invitations`;
       expect(
         errors(await call("recruiterA", "post", path, 400, futureInterview({ mode: "ON_SITE" }))),
@@ -624,6 +636,74 @@ describe("invitations recruteur → candidat (API + PostgreSQL + S3)", () => {
         "application"
       ] as { status: string };
       expect(after.status).toBe(before.status);
+    });
+
+    it("entretien vidéo (§9.3) : salle réservée aux deux participants, une fois acceptée et à l'heure", async () => {
+      const application = await bobApplication();
+      const sent = invitationOf(
+        await call(
+          "recruiterA",
+          "post",
+          `recruiter/applications/${application}/interview-invitations`,
+          201,
+          futureInterview({
+            mode: "VIDEO",
+            scheduledAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+          }),
+        ),
+      );
+      expect(sent).toMatchObject({ kind: "INTERVIEW", interview: { mode: "VIDEO" } });
+      // Pas encore acceptée : aucune salle.
+      expect(
+        errors(await call("recruiterA", "get", `recruiter/invitations/${sent.id}/live`, 409)),
+      ).toEqual([{ path: "status", code: "not_accepted" }]);
+      await call("bob", "post", `candidate/invitations/${sent.id}/accept`, 200);
+
+      const candidateLive = (
+        await call("bob", "get", `candidate/invitations/${sent.id}/live`, 200)
+      )["live"] as {
+        available: boolean;
+        provider: string;
+        room: { id: string; token: string; url: string };
+      };
+      const companyLive = (
+        await call("recruiterA", "get", `recruiter/invitations/${sent.id}/live`, 200)
+      )["live"] as typeof candidateLive;
+      expect(candidateLive).toMatchObject({
+        available: true,
+        provider: "livekit",
+        room: { id: `iv_${sent.id}`, url: "wss://live.example.test" },
+      });
+      expect(companyLive.room.id).toBe(candidateLive.room.id);
+      const claims = (token: string) => {
+        const [header = "", body = "", signature = ""] = token.split(".");
+        expect(
+          createHmac("sha256", LIVE_SECRET).update(`${header}.${body}`).digest("base64url"),
+        ).toBe(signature);
+        return JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as {
+          sub: string;
+          exp: number;
+          video: { room: string; roomJoin: boolean; roomAdmin?: boolean };
+        };
+      };
+      const candidateClaims = claims(candidateLive.room.token);
+      expect(candidateClaims.sub).toBe(`candidate_${accounts.bob.userId}`);
+      expect(candidateClaims.video).toMatchObject({ room: `iv_${sent.id}`, roomJoin: true });
+      expect(candidateClaims.video.roomAdmin).toBeUndefined();
+      expect(candidateClaims.exp - Date.now() / 1000).toBeLessThanOrEqual(2 * 3600 + 5);
+      expect(claims(companyLive.room.token).sub).toBe(`company_${accounts.recruiterA.userId}`);
+
+      // Autre entreprise, autre candidat, invitation non vidéo : refusés.
+      await call("recruiterB", "get", `recruiter/invitations/${sent.id}/live`, 404);
+      await call("alice", "get", `candidate/invitations/${sent.id}/live`, 404);
+      const phone = (await recruiterList("recruiterA")).find(
+        (i) => i.kind === "INTERVIEW" && i.id !== sent.id,
+      );
+      if (phone !== undefined) {
+        expect(
+          errors(await call("recruiterA", "get", `recruiter/invitations/${phone.id}/live`, 409)),
+        ).toEqual([{ path: "interview", code: "not_video" }]);
+      }
     });
 
     it("demande d'information : réponse texte unique ; ni acceptation ni refus", async () => {

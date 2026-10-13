@@ -1,24 +1,37 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
-import type { VerificationPending } from "../services/auth/types.ts";
+import type { Role, VerificationPending } from "../services/auth/types.ts";
 
 /** Espaces par rôle (CDC §6 candidat, §7 recruteur) : une seule application, deux espaces. */
 export type Space = "candidate" | "recruiter";
 
-/** Onglets des espaces ; le contenu diffère selon le rôle (« Discover » : espace recruteur seulement). */
+/**
+ * Onglets des espaces ; le contenu diffère selon le rôle (« Discover » : espace recruteur seulement).
+ * Messagerie : onglet affiché depuis le lot 3.J.
+ */
 export type SpaceTabParamList = {
   Discover: undefined;
   Jobs: undefined;
   Applications: undefined;
-  Messaging: undefined;
+  Messages: undefined;
   Profile: undefined;
 };
 
 export type RootStackParamList = {
+  RecruiterCampaigns: undefined;
+  CandidateCampaigns: { companyId?: string } | undefined;
+  CampaignEditor: { campaignId?: string };
   Welcome: undefined;
   Login: undefined;
-  Register: undefined;
+  /** Inscription : rôle déjà choisi sur l'accueil (facultatif, modifiable à l'étape 1). */
+  Register: { role?: Role } | undefined;
   /** Saisie du code : identifiant saisi et, si connu, détails de l'envoi (destinataire masqué). */
   Verify: { identifier: string; verification?: VerificationPending["verification"] };
+  /** Récupération du mot de passe (Lot 10, §9.2) : identifiant déjà saisi à la connexion, s'il y en a un. */
+  ForgotPassword: { identifier?: string } | undefined;
+  /** Contenus de l'administration (FAQ, règles, aide, textes légaux), lisibles avec ou sans session. */
+  ContentPage: { kind: "FAQ" | "RULES" | "HELP" | "TERMS" | "PRIVACY" | "DATA_PROCESSING" };
+  /** Profils ignorés par le recruteur (Lot 10, §7.2). */
+  RecruiterCandidateDismissals: undefined;
   Candidate: NavigatorScreenParams<SpaceTabParamList> | undefined;
   Recruiter: NavigatorScreenParams<SpaceTabParamList> | undefined;
   Settings: undefined;
@@ -41,4 +54,22 @@ export type RootStackParamList = {
   RecruiterInvitations: { applicationId?: string } | undefined;
   InviteToApply: { videoCvId: string; name: string };
   ApplicationInvitation: { applicationId: string; kind: "INTERVIEW" | "INFO_REQUEST" };
+  /** Messagerie et notifications (Lot 3.J) : identifiant de conversation, jamais de compte. */
+  Conversation: { conversationId: string };
+  Notifications: undefined;
+  /** Speed Meetings (Lot 9) : identifiant d'événement, jamais de compte ni d'entreprise. */
+  SpeedMeetingDetail: { speedMeetingId: string };
+  /** Entretien vidéo dans l'application (§9.3, §9.4) : Speed Meeting ou invitation à un entretien vidéo. */
+  /** Directs (§9.3) : liste et programmation, puis un direct. */
+  /** Équipe de l'entreprise et partage de profils (§7.2). */
+  RecruiterTeam: undefined;
+  TeamShare: { videoCvId: string; candidateName: string };
+  LiveEvents: undefined;
+  LiveEvent: { eventId: string };
+  LiveCall: { source: import("../services/live/live.ts").LiveSource };
+  RecruiterSpeedMeetings: undefined;
+  RecruiterSpeedMeeting: { speedMeetingId: string };
+  SpeedMeetingEditor: { speedMeetingId?: string };
+  /** Espace de l'entreprise vu par le candidat (§7.1, §9.4). */
+  CompanySpace: { companyId: string };
 };

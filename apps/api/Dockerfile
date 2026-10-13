@@ -3,7 +3,15 @@
 #   docker build -f apps/api/Dockerfile -t choofcv-api:local .
 # Base : Node.js 24.12.0 bookworm-slim, Docker Official Images, épinglée par empreinte linux/amd64
 # (D-043, D-044 ; provenance et licence : docs/TECHNICAL-DECISIONS.md, docs/LICENSE-INVENTORY.md).
+# Exploitation (docs/DEPLOIEMENT-ET-REPRISE.md) :
+#   comptes du personnel, dans l'image de l'API : node db/staff.ts create --role ADMIN|MODERATOR ...
+#   migrations, image d'outillage séparée (jamais au démarrage de l'API) :
+#     docker build -f apps/api/Dockerfile --target migrate -t choofcv-migrate:local .
+#     docker run --rm -e DATABASE_HOST=... [...] choofcv-migrate:local up|down
 ARG NODE_IMAGE=docker.io/library/node:24.12.0-bookworm-slim@sha256:6d8047885b91084ceff824c02950be237dafcbfd3d1b6e69d49c919868e806be
+# FFmpeg (D-063, licence LGPL-3.0 validée) : build BtbN « lgpl » daté, même archive et même empreinte que la CI.
+ARG FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-05-13-07/ffmpeg-n8.1.3-14-g330caae0c1-linux64-lgpl-8.1.tar.xz
+ARG FFMPEG_SHA256=b4975b9bd90b09dbb176ce0b0cf6efc4b0a2ecbed0d035a66f16ed8ec69f1c70
 
 FROM ${NODE_IMAGE} AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 CI=true
@@ -24,13 +32,42 @@ RUN pnpm --filter @choofcv/api build
 FROM base AS runtime-deps
 RUN pnpm install --frozen-lockfile --prod --filter @choofcv/api
 
+# Outillage des migrations : node-pg-migrate et ses dépendances (dont des paquets BlueOak-1.0.0, autorisés pour
+# l'outillage seulement, D-036) restent hors de l'image de l'API. Image lancée ponctuellement par l'exploitant.
+FROM build AS migrate
+WORKDIR /repo/apps/api
+USER node
+ENTRYPOINT ["node", "db/cli.ts"]
+CMD ["up"]
+
+# FFmpeg : archive téléchargée et contrôlée par son empreinte SHA-256 (construction refusée sinon), extraite
+# dans une étape jetée (l'outil de décompression xz n'entre pas dans l'image finale). Seuls le programme
+# `ffmpeg`, sa licence et l'adresse des sources sont copiés ; l'encodeur H.264 OpenH264 est vérifié.
+FROM ${NODE_IMAGE} AS ffmpeg
+ARG FFMPEG_URL
+ARG FFMPEG_SHA256
+ADD --checksum=sha256:${FFMPEG_SHA256} ${FFMPEG_URL} /tmp/ffmpeg.tar.xz
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends xz-utils \
+  && mkdir -p /tmp/ffmpeg /opt/ffmpeg/bin \
+  && tar -xJf /tmp/ffmpeg.tar.xz --strip-components=1 -C /tmp/ffmpeg \
+  && mv /tmp/ffmpeg/bin/ffmpeg /opt/ffmpeg/bin/ffmpeg \
+  && mv /tmp/ffmpeg/LICENSE.txt /opt/ffmpeg/LICENSE.txt \
+  && printf 'FFmpeg, build BtbN « lgpl » (licence : LICENSE.txt, décision D-063)\nArchive : %s\nSources : https://github.com/BtbN/FFmpeg-Builds et https://ffmpeg.org/download.html\n' "${FFMPEG_URL}" > /opt/ffmpeg/SOURCES.txt \
+  && /opt/ffmpeg/bin/ffmpeg -hide_banner -encoders | grep -F libopenh264
+
 FROM ${NODE_IMAGE} AS runtime
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 VIDEO_FFMPEG_PATH=/opt/ffmpeg/bin/ffmpeg
+COPY --from=ffmpeg /opt/ffmpeg /opt/ffmpeg
 WORKDIR /app
 COPY --from=runtime-deps /repo/node_modules ./node_modules
 COPY --from=runtime-deps /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /repo/apps/api/dist ./apps/api/dist
 COPY apps/api/package.json ./apps/api/package.json
+# Comptes du personnel : script TypeScript exécuté directement par Node.js ; il lit la configuration et le
+# hachage des mots de passe dans `src/` (sources copiées pour ce script ; l'API exécute `dist/`).
+COPY apps/api/db/staff.ts ./apps/api/db/
+COPY apps/api/src ./apps/api/src
 WORKDIR /app/apps/api
 USER node
 EXPOSE 3000

@@ -42,6 +42,9 @@ export interface JobDetail extends JobSummary {
   missions: string | null;
   occupation: LabelledRef | null;
   sector: LabelledRef | null;
+  /** Date de prise de poste `AAAA-MM-JJ` et niveau de formation minimal (critères du §8, Lot 8). */
+  startDate: string | null;
+  educationLevel: LabelledRef | null;
   skills: (LabelledRef & { required: boolean })[];
   languages: (LabelledRef & { minLevel: LanguageLevel | null; required: boolean })[];
 }

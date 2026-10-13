@@ -43,10 +43,15 @@ export function LanguagesSection({
   language,
   profileExists,
   onSessionExpired,
+  onCount,
 }: SectionProps) {
   const { t } = useTranslation();
   const fetch = useCallback(() => sectionsApi.languages.list(token), [token]);
-  const { state, refresh, reload } = useSectionList<CandidateLanguage>(fetch, onSessionExpired);
+  const { state, refresh, reload } = useSectionList<CandidateLanguage>(
+    fetch,
+    onSessionExpired,
+    onCount,
+  );
   const [editor, setEditor] = useState<Editor | null>(null);
   const [catalog, setCatalog] = useState<ReferentialItem[] | null>(null);
   const [catalogError, setCatalogError] = useState<SectionErrorKey | null>(null);
@@ -207,7 +212,12 @@ export function LanguagesSection({
     editor !== null && editor.level !== null && (editor.mode === "edit" || editor.chosen !== null);
 
   return (
-    <Card title={t("sections.languages.title")}>
+    <Card
+      title={t("sections.languages.title")}
+      icon="languages"
+      collapsible
+      count={state.status === "ready" ? state.items.length : undefined}
+    >
       {!profileExists ? (
         <AppText tone="muted">{t("sections.profileFirst")}</AppText>
       ) : state.status !== "ready" ? (

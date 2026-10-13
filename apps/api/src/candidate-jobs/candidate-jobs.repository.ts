@@ -48,6 +48,8 @@ export interface JobDetailRow extends JobSummaryRow {
   missions: string | null;
   occupation: Reference | null;
   sector: Reference | null;
+  starts_on: string | null;
+  education_level: Reference | null;
   skills: JobDetail["skills"];
   languages: JobDetail["languages"];
 }
@@ -159,6 +161,7 @@ export class CandidateJobsRepository {
     const { rows } = await this.pool.query<JobDetailRow>(
       `SELECT ${JOB_SUMMARY_COLUMNS}, j.description, j.missions,
          ${reference("o")} AS occupation, ${reference("se")} AS sector,
+         to_char(j.starts_on, 'YYYY-MM-DD') AS starts_on, ${reference("el")} AS education_level,
          COALESCE((SELECT json_agg(json_build_object('id', s.id, 'code', s.code, 'labelFr', s.label_fr,
                      'labelAr', s.label_ar, 'required', js.is_required)
                    ORDER BY js.is_required DESC, s.label_fr, s.code)
@@ -172,6 +175,7 @@ export class CandidateJobsRepository {
        FROM job_offers j ${JOB_JOINS}
          LEFT JOIN occupations o ON o.id = j.occupation_id
          LEFT JOIN sectors se ON se.id = j.sector_id
+         LEFT JOIN education_levels el ON el.id = j.education_level_id
        WHERE j.id = $2 AND j.status <> 'DRAFT'
          AND (${OPEN_JOB("j")}
            OR EXISTS (SELECT 1 FROM candidate_job_favorites f WHERE f.job_offer_id = j.id AND f.user_id = $1)

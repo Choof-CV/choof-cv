@@ -1,4 +1,5 @@
 import type { ApiClient } from "../api/client.ts";
+import { expectShape } from "../api/shape.ts";
 import type { ApiResult } from "../api/types.ts";
 import type { PickedFile } from "../candidateMedia/types.ts";
 import { PAGE_SIZE } from "../jobs/jobsApi.ts";
@@ -14,6 +15,14 @@ import type {
   RecruiterJob,
   RecruiterStatus,
 } from "./types.ts";
+import {
+  isCompanyResponse,
+  isReceivedApplicationResponse,
+  isReceivedApplicationsPage,
+  isRecruiterJobResponse,
+  isRecruiterJobsPage,
+  isSavedCompanyResponse,
+} from "./responses.ts";
 
 /** Ajoute le fichier (champ `file`) : pièce lue sur l'appareil dans l'application, Blob dans les tests Node. */
 export type AppendFile = (form: FormData, file: PickedFile) => void;
@@ -38,17 +47,35 @@ export function createRecruiterApi(client: ApiClient, appendFile: AppendFile) {
   const page = (filters: { status?: string; cursor?: string | null }) =>
     query({ status: filters.status, cursor: filters.cursor ?? undefined, limit: PAGE_SIZE });
 
+  const job = async (pending: Promise<ApiResult<unknown>>) =>
+    expectShape(await pending, isRecruiterJobResponse);
+  const received = async (pending: Promise<ApiResult<unknown>>) =>
+    expectShape(await pending, isReceivedApplicationResponse);
+
   return {
-    company: (token: string): Promise<ApiResult<{ company: Company | null }>> =>
-      client.get(`${base}/company`, { token }),
-    createCompany: (token: string, input: CompanyInput): Promise<ApiResult<{ company: Company }>> =>
-      client.post(`${base}/company`, input, { token }),
-    updateCompany: (token: string, input: CompanyInput): Promise<ApiResult<{ company: Company }>> =>
-      client.put(`${base}/company`, input, { token }),
-    uploadLogo: (token: string, file: PickedFile): Promise<ApiResult<{ company: Company }>> => {
+    // Entreprise : réponses contrôlées (forme ou statut de vérification inattendu → erreur `parse`).
+    company: async (token: string): Promise<ApiResult<{ company: Company | null }>> =>
+      expectShape(await client.get(`${base}/company`, { token }), isCompanyResponse),
+    createCompany: async (
+      token: string,
+      input: CompanyInput,
+    ): Promise<ApiResult<{ company: Company }>> =>
+      expectShape(await client.post(`${base}/company`, input, { token }), isSavedCompanyResponse),
+    updateCompany: async (
+      token: string,
+      input: CompanyInput,
+    ): Promise<ApiResult<{ company: Company }>> =>
+      expectShape(await client.put(`${base}/company`, input, { token }), isSavedCompanyResponse),
+    uploadLogo: async (
+      token: string,
+      file: PickedFile,
+    ): Promise<ApiResult<{ company: Company }>> => {
       const form = new FormData();
       appendFile(form, file);
-      return client.upload(`${base}/company/logo`, form, { token, timeoutMs: 120_000 });
+      return expectShape(
+        await client.upload(`${base}/company/logo`, form, { token, timeoutMs: 120_000 }),
+        isSavedCompanyResponse,
+      );
     },
     removeLogo: (token: string): Promise<ApiResult<undefined>> =>
       client.delete(`${base}/company/logo`, { token }),
@@ -60,58 +87,69 @@ export function createRecruiterApi(client: ApiClient, appendFile: AppendFile) {
         : `${address}?v=${encodeURIComponent(company.logo.updatedAt)}`;
     },
 
-    jobs: (
+    // Offres et candidatures : réponses contrôlées (statut ou transition inattendus → erreur `parse`).
+    jobs: async (
       token: string,
       filters: { status?: JobOfferStatus; cursor?: string | null } = {},
     ): Promise<ApiResult<Page<RecruiterJob>>> =>
-      client.get(`${base}/jobs${page(filters)}`, { token }),
+      expectShape(await client.get(`${base}/jobs${page(filters)}`, { token }), isRecruiterJobsPage),
     job: (token: string, jobId: string): Promise<ApiResult<{ job: RecruiterJob }>> =>
-      client.get(`${base}/jobs/${id(jobId)}`, { token }),
+      job(client.get(`${base}/jobs/${id(jobId)}`, { token })),
     createJob: (token: string, input: JobOfferInput): Promise<ApiResult<{ job: RecruiterJob }>> =>
-      client.post(`${base}/jobs`, input, { token }),
+      job(client.post(`${base}/jobs`, input, { token })),
     updateJob: (
       token: string,
       jobId: string,
       input: JobOfferInput,
     ): Promise<ApiResult<{ job: RecruiterJob }>> =>
-      client.put(`${base}/jobs/${id(jobId)}`, input, { token }),
+      job(client.put(`${base}/jobs/${id(jobId)}`, input, { token })),
     transition: (
       token: string,
       jobId: string,
       transition: JobTransition,
     ): Promise<ApiResult<{ job: RecruiterJob }>> =>
-      client.post(`${base}/jobs/${id(jobId)}/${transition}`, undefined, { token }),
+      job(client.post(`${base}/jobs/${id(jobId)}/${transition}`, undefined, { token })),
     duplicate: (token: string, jobId: string): Promise<ApiResult<{ job: RecruiterJob }>> =>
-      client.post(`${base}/jobs/${id(jobId)}/duplicate`, undefined, { token }),
+      job(client.post(`${base}/jobs/${id(jobId)}/duplicate`, undefined, { token })),
 
-    applications: (
+    applications: async (
       token: string,
       jobId: string,
       filters: { status?: ApplicationStatus; cursor?: string | null } = {},
     ): Promise<ApiResult<Page<ReceivedApplication>>> =>
-      client.get(`${base}/jobs/${id(jobId)}/applications${page(filters)}`, { token }),
+      expectShape(
+        await client.get(`${base}/jobs/${id(jobId)}/applications${page(filters)}`, { token }),
+        isReceivedApplicationsPage,
+      ),
     /** Export CSV (téléchargement authentifié). */
     exportUrl: (jobId: string) => url(`jobs/${id(jobId)}/applications/export`),
     application: (
       token: string,
       applicationId: string,
     ): Promise<ApiResult<{ application: ReceivedApplicationDetail }>> =>
-      client.get(`${base}/applications/${id(applicationId)}`, { token }),
+      received(client.get(`${base}/applications/${id(applicationId)}`, { token })),
     changeStatus: (
       token: string,
       applicationId: string,
       status: RecruiterStatus,
     ): Promise<ApiResult<{ application: ReceivedApplicationDetail }>> =>
-      client.post(`${base}/applications/${id(applicationId)}/status`, { status }, { token }),
+      received(
+        client.post(`${base}/applications/${id(applicationId)}/status`, { status }, { token }),
+      ),
     addNote: (
       token: string,
       applicationId: string,
       body: string,
     ): Promise<ApiResult<{ application: ReceivedApplicationDetail }>> =>
-      client.post(`${base}/applications/${id(applicationId)}/notes`, { body }, { token }),
+      received(client.post(`${base}/applications/${id(applicationId)}/notes`, { body }, { token })),
     /** Fichiers envoyés par le candidat et sa photo : lecture authentifiée uniquement. */
     mediaUrl: (applicationId: string, media: "video" | "thumbnail" | "cv" | "photo") =>
       url(`applications/${id(applicationId)}/${media}`),
+    /** Lecture de la vidéo envoyée : streaming adaptatif (HLS) s'il existe, sinon fichier progressif. */
+    playbackUrl: (application: { id: string; video: { hasStream?: boolean } }) =>
+      url(
+        `applications/${id(application.id)}/video${application.video.hasStream === true ? "/stream.m3u8" : ""}`,
+      ),
   };
 }
 

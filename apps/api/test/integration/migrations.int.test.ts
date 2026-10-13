@@ -22,8 +22,66 @@ const LOT3F = "20261001090000000_lot3f_jobs_applications";
 const LOT4 = "20261002090000000_lot4_recruiter_company";
 const LOT3H = "20261003090000000_lot3h_recruiter_discovery";
 const LOT3I = "20261004090000000_lot3i_invitations";
+const LOT3J = "20261005090000000_lot3j_messaging_notifications";
+const LOT3K = "20261006090000000_lot3k_admin_moderation";
+const LOT8 = "20261007090000000_lot8_matching";
+const LOT9 = "20261008090000000_lot9_speed_meetings";
+const LOT9B = "20261009090000000_lot9b_speed_meeting_hardening";
+const LOT10 = "20261010090000000_lot10_mvp_gaps";
+const LOT10B = "20261011090000000_lot10b_consent_versions";
+const LOT10C = "20261012090000000_lot10c_restore_function_path";
+const SEARCH_PREFERENCES = "20261013090000000_candidate_search_preferences";
+const CAMPAIGNS = "20261015090000000_professional_campaigns";
+const LOCAL_MVP = "20261014090000000_local_mvp_acceptance";
+const CAMPAIGN_MEDIA = "20261016090000000_campaign_media";
+const ANALYTICS = "20261017090000000_analytics_events";
+const REPORT_TARGETS = "20261018090000000_report_targets";
+const VIDEO_STREAMS = "20261019090000000_video_streams";
+const VIDEO_SUBTITLES = "20261020090000000_video_subtitles";
+const VIDEO_UPLOADS = "20261021090000000_video_uploads";
+const CAMPAIGN_STREAMS = "20261022090000000_campaign_streams";
+const REQUEST_METRICS = "20261023090000000_api_request_metrics";
+const SIGNUP_ORIGIN = "20261024090000000_signup_origin";
+const VIDEO_INTERVIEWS = "20261025090000000_video_interviews";
+const LIVE_EVENTS = "20261026090000000_live_events";
+const COMPANY_TEAM = "20261027090000000_company_team";
 /** Toutes les migrations, dans l'ordre d'application. */
-const ALL = [LOT08, LOT09, LOT3B, LOT3C, LOT3C_PROPOSALS, LOT3D, LOT3E, LOT3F, LOT4, LOT3H, LOT3I];
+const ALL = [
+  LOT08,
+  LOT09,
+  LOT3B,
+  LOT3C,
+  LOT3C_PROPOSALS,
+  LOT3D,
+  LOT3E,
+  LOT3F,
+  LOT4,
+  LOT3H,
+  LOT3I,
+  LOT3J,
+  LOT3K,
+  LOT8,
+  LOT9,
+  LOT9B,
+  LOT10,
+  LOT10B,
+  LOT10C,
+  SEARCH_PREFERENCES,
+  LOCAL_MVP,
+  CAMPAIGNS,
+  CAMPAIGN_MEDIA,
+  ANALYTICS,
+  REPORT_TARGETS,
+  VIDEO_STREAMS,
+  VIDEO_SUBTITLES,
+  VIDEO_UPLOADS,
+  CAMPAIGN_STREAMS,
+  REQUEST_METRICS,
+  SIGNUP_ORIGIN,
+  VIDEO_INTERVIEWS,
+  LIVE_EVENTS,
+  COMPANY_TEAM,
+];
 const AUTH_TABLES = ["sessions", "user_consents", "users", "verification_codes"];
 const PROFILE_TABLES = [
   "candidate_educations",
@@ -41,6 +99,9 @@ const PROFILE_TABLES = [
   "video_cvs",
 ];
 const JOB_TABLES = [
+  "professional_campaigns",
+  "professional_campaign_events",
+  "professional_campaign_history",
   "application_notes",
   "application_status_history",
   "applications",
@@ -51,8 +112,53 @@ const JOB_TABLES = [
   "job_offer_languages",
   "job_offer_skills",
   "job_offers",
+  // Lot 8 : scores conservés et pondérations du matching.
+  "match_scores",
+  "matching_weights",
   "recruiter_candidate_favorites",
   "recruiter_settings",
+  // Lot 9 : Speed Meetings, critères de compétences, inscriptions.
+  "speed_meeting_registrations",
+  "speed_meeting_skills",
+  "speed_meetings",
+  // Lot 10 : demandes sur les données, profils ignorés et vues, paramètres, journal, contenus.
+  "admin_audit_log",
+  // Mesure : événements analytiques, clé de pseudonymisation, erreurs techniques.
+  "analytics_events",
+  "analytics_settings",
+  "app_settings",
+  // Streaming adaptatif : clé de signature des liens de lecture.
+  "media_stream_settings",
+  // Envoi par morceaux, avec reprise.
+  "video_upload_chunks",
+  "video_uploads",
+  "banners",
+  "content_page_versions",
+  "content_pages",
+  "data_requests",
+  "recruiter_candidate_dismissals",
+  "recruiter_video_views",
+  "technical_errors",
+  "api_request_metrics",
+  "api_heartbeats",
+  "live_events",
+  "live_event_messages",
+  "live_event_bans",
+  "company_member_invitations",
+  "team_shares",
+];
+// Lot 3.J : messagerie, blocage, signalement, notifications, appareils push, limites anti-spam.
+const MESSAGING_TABLES = [
+  "blocks",
+  "conversation_participants",
+  "conversations",
+  "messages",
+  "messaging_settings",
+  // Lot 3.K : journal des décisions d'administration et de modération.
+  "moderation_decisions",
+  "notifications",
+  "push_devices",
+  "reports",
 ];
 const REFERENTIAL_TABLES = [
   "cities",
@@ -141,7 +247,14 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
         ...REFERENTIAL_TABLES,
         ...AUTH_TABLES,
         ...PROFILE_TABLES,
+        "candidate_search_preferences",
+        "candidate_contract_preferences",
+        "responsibility_levels",
+        "education_domains",
+        "data_erasure_jobs",
+        "data_erasure_media",
         ...JOB_TABLES,
+        ...MESSAGING_TABLES,
         "schema_migrations",
       ].sort(),
     );
@@ -172,6 +285,29 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
 
   it("rollback complet : down supprime tables, déclencheurs, index et fonctions du LOT 08", async () => {
     expect(await run("down")).toEqual([
+      COMPANY_TEAM,
+      LIVE_EVENTS,
+      VIDEO_INTERVIEWS,
+      SIGNUP_ORIGIN,
+      REQUEST_METRICS,
+      CAMPAIGN_STREAMS,
+      VIDEO_UPLOADS,
+      VIDEO_SUBTITLES,
+      VIDEO_STREAMS,
+      REPORT_TARGETS,
+      ANALYTICS,
+      CAMPAIGN_MEDIA,
+      CAMPAIGNS,
+      LOCAL_MVP,
+      SEARCH_PREFERENCES,
+      LOT10C,
+      LOT10B,
+      LOT10,
+      LOT9B,
+      LOT9,
+      LOT8,
+      LOT3K,
+      LOT3J,
       LOT3I,
       LOT3H,
       LOT4,
@@ -255,23 +391,12 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
     it("down annule la dernière migration, up la réapplique, un second up ne fait rien", async () => {
       const down = cli("down");
       expect(down.status, down.stderr).toBe(0);
-      expect(down.stdout).toContain(`Annulées : ${LOT3I}`);
-      expect(await appliedMigrations()).toEqual([
-        LOT08,
-        LOT09,
-        LOT3B,
-        LOT3C,
-        LOT3C_PROPOSALS,
-        LOT3D,
-        LOT3E,
-        LOT3F,
-        LOT4,
-        LOT3H,
-      ]);
+      expect(down.stdout).toContain(`Annulées : ${COMPANY_TEAM}`);
+      expect(await appliedMigrations()).toEqual(ALL.slice(0, -1));
 
       const up = cli("up");
       expect(up.status, up.stderr).toBe(0);
-      expect(up.stdout).toContain(`Appliquées : ${LOT3I}`);
+      expect(up.stdout).toContain(`Appliquées : ${COMPANY_TEAM}`);
       expect(await appliedMigrations()).toEqual(ALL);
 
       const again = cli("up");

@@ -5,6 +5,7 @@ import {
 } from "../candidate-jobs/candidate-jobs.schemas.js";
 import { pageQuery } from "../candidate-jobs/pagination.js";
 import { labelled, profileSchema } from "../candidate-profile/candidate-profile.schemas.js";
+import { subtitlesViewSchema } from "../candidate-profile/candidate-video.schemas.js";
 import {
   educationSchema,
   experienceSchema,
@@ -106,6 +107,10 @@ export const receivedApplicationDetailSchema = receivedApplicationSchema.extend(
     width: z.int(),
     height: z.int(),
     mimeType: z.string(),
+    /** Streaming adaptatif disponible (`…/video/stream.m3u8`) ; sinon lecture progressive (`…/video`). */
+    hasStream: z.boolean(),
+    /** Sous-titres figés avec la vidéo ; `null` sans sous-titres. */
+    subtitles: subtitlesViewSchema,
   }),
   cv: z.object({ filename: z.string(), sizeBytes: z.int() }).nullable(),
   history: z.array(

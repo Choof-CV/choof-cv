@@ -1,6 +1,9 @@
 import { Module } from "@nestjs/common";
+import { CandidateVideoUploadsController } from "./video-uploads.controller.js";
+import { VideoUploadsService } from "./video-uploads.service.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { MediaModule } from "../media/media.module.js";
+import { StreamsModule } from "../media/streams/streams.module.js";
 import { CandidateMediaController } from "./candidate-media.controller.js";
 import { CandidateMediaRepository } from "./candidate-media.repository.js";
 import { CandidateMediaService } from "./candidate-media.service.js";
@@ -26,12 +29,13 @@ import { CandidateVideoService } from "./candidate-video.service.js";
 /** Profil du candidat : profil de base (Lot 3.B) ; expériences, formations, compétences, langues (Lot 3.C) ;
  * photo et CV PDF (Lot 3.D) ; CV vidéo (Lot 3.E). */
 @Module({
-  imports: [AuthModule, MediaModule],
+  imports: [AuthModule, MediaModule, StreamsModule],
   controllers: [
     CandidateProfileController,
     CandidateMediaController,
     CandidateVideoSettingsController,
     CandidateVideoController,
+    CandidateVideoUploadsController,
     CandidateExperiencesController,
     CandidateEducationsController,
     CandidateSkillsController,
@@ -39,6 +43,7 @@ import { CandidateVideoService } from "./candidate-video.service.js";
     CandidateLanguagesController,
   ],
   providers: [
+    VideoUploadsService,
     CandidateProfileRepository,
     CandidateProfileService,
     CandidateSectionsRepository,

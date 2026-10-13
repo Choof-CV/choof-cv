@@ -1,3 +1,4 @@
+import { redactText } from "../common/errors/redaction.js";
 import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
 import type { RecruiterIdentity } from "../auth/recruiter-identity.js";
 import type { PageQuery } from "../candidate-jobs/candidate-jobs.schemas.js";
@@ -6,7 +7,9 @@ import { CandidateSectionsRepository } from "../candidate-profile/candidate-sect
 import { parseRange } from "../candidate-profile/candidate-video.service.js";
 import { ErrorCode } from "../common/errors/problem-details.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
+import type { VideoCvSubtitles } from "../candidate-profile/candidate-video.schemas.js";
 import { MEDIA_STORAGE, type MediaStorage } from "../media/media-storage.js";
+import { StreamsService } from "../media/streams/streams.service.js";
 import { CompanyService } from "./company.service.js";
 import {
   type DiscoveryRow,
@@ -22,7 +25,8 @@ import type {
 type Page<T> = { items: T[]; nextCursor: string | null };
 const notFound = () => new ProblemException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
 
-function view(row: DiscoveryRow): DiscoveryCandidateView {
+/** Vue d'un candidat du fil (partagée avec le tri par pertinence, Lot 8). */
+export function view(row: DiscoveryRow): DiscoveryCandidateView {
   return {
     id: row.video_cv_id,
     video: {
@@ -30,6 +34,8 @@ function view(row: DiscoveryRow): DiscoveryCandidateView {
       durationMs: row.duration_ms,
       width: row.width,
       height: row.height,
+      hasStream: row.has_stream,
+      hasSubtitles: row.has_subtitles,
       occupation: row.occupation,
       skills: row.video_skills,
       publishedAt: row.published_at.toISOString(),
@@ -66,13 +72,14 @@ export class RecruiterDiscoveryService {
     @Inject(CompanyService) private readonly company: CompanyService,
     @Inject(CandidateSectionsRepository) private readonly sections: CandidateSectionsRepository,
     @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage | null,
+    @Inject(StreamsService) private readonly streams: StreamsService,
   ) {}
 
   async search(
     recruiter: RecruiterIdentity,
     query: DiscoveryQuery,
   ): Promise<Page<DiscoveryCandidateView>> {
-    const companyId = await this.company.requireCompanyId(recruiter);
+    const companyId = await this.company.requireActiveCompanyId(recruiter);
     return toPage(
       await this.discovery.search(companyId, recruiter.userId, query),
       query.limit,
@@ -117,7 +124,7 @@ export class RecruiterDiscoveryService {
     recruiter: RecruiterIdentity,
     videoCvId: string,
   ): Promise<{ created: boolean; favorite: { videoCvId: string; createdAt: string } }> {
-    const companyId = await this.company.requireCompanyId(recruiter);
+    const companyId = await this.company.requireActiveCompanyId(recruiter);
     const row = await this.discovery.find(companyId, recruiter.userId, videoCvId);
     if (row === undefined) throw notFound();
     const added = await this.discovery.addFavorite(
@@ -136,9 +143,42 @@ export class RecruiterDiscoveryService {
     };
   }
 
+  /** « Ignorer » (§7.2) : le candidat sort du fil du recruteur ; idempotent ; rétablissable. */
+  async dismiss(recruiter: RecruiterIdentity, videoCvId: string): Promise<void> {
+    const companyId = await this.company.requireActiveCompanyId(recruiter);
+    const row = await this.discovery.find(companyId, recruiter.userId, videoCvId);
+    if (row === undefined) throw notFound();
+    await this.discovery.dismiss(companyId, recruiter.userId, row.candidate_user_id);
+  }
+
+  async undismiss(recruiter: RecruiterIdentity, videoCvId: string): Promise<void> {
+    await this.company.requireActiveCompanyId(recruiter);
+    await this.discovery.undismiss(recruiter.userId, videoCvId);
+  }
+
+  async dismissals(
+    recruiter: RecruiterIdentity,
+    page: PageQuery,
+  ): Promise<Page<{ candidate: DiscoveryCandidateView; dismissedAt: string }>> {
+    const companyId = await this.company.requireActiveCompanyId(recruiter);
+    const rows = await this.discovery.dismissals(companyId, recruiter.userId, page);
+    return toPage(rows, page.limit, (row) => ({
+      candidate: view(row),
+      dismissedAt: row.dismissed_at.toISOString(),
+    }));
+  }
+
+  /** Vue d'un CV vidéo visible dans le fil (anti-répétition, O-051). */
+  async recordView(recruiter: RecruiterIdentity, videoCvId: string): Promise<void> {
+    const companyId = await this.company.requireCompanyId(recruiter);
+    const row = await this.discovery.find(companyId, recruiter.userId, videoCvId);
+    if (row === undefined) throw notFound();
+    await this.discovery.recordView(recruiter.userId, videoCvId);
+  }
+
   /** Retire un favori du recruteur connecté ; sans effet s'il n'existe pas (idempotent). */
   async removeFavorite(recruiter: RecruiterIdentity, videoCvId: string): Promise<void> {
-    await this.company.requireCompanyId(recruiter);
+    await this.company.requireActiveCompanyId(recruiter);
     await this.discovery.removeFavorite(recruiter.userId, videoCvId);
   }
 
@@ -146,7 +186,7 @@ export class RecruiterDiscoveryService {
     recruiter: RecruiterIdentity,
     page: PageQuery,
   ): Promise<Page<CandidateFavoriteView>> {
-    const companyId = await this.company.requireCompanyId(recruiter);
+    const companyId = await this.company.requireActiveCompanyId(recruiter);
     const rows = await this.discovery.favorites(companyId, recruiter.userId, page);
     return toPage(rows, page.limit, (row) => ({
       candidate: view(row),
@@ -180,6 +220,21 @@ export class RecruiterDiscoveryService {
     return { bytes, mimeType: row.video_mime, size, range };
   }
 
+  /** Sous-titres du CV vidéo publié (§6.3), mêmes droits que la vidéo. */
+  async subtitles(
+    recruiter: RecruiterIdentity,
+    videoCvId: string,
+  ): Promise<VideoCvSubtitles | null> {
+    await this.visible(recruiter, videoCvId);
+    return this.discovery.subtitles(videoCvId);
+  }
+
+  /** Streaming adaptatif : liste principale HLS, mêmes droits que la vidéo. */
+  async stream(recruiter: RecruiterIdentity, videoCvId: string): Promise<string> {
+    await this.visible(recruiter, videoCvId);
+    return this.streams.master({ table: "video_cvs", id: videoCvId });
+  }
+
   async thumbnail(
     recruiter: RecruiterIdentity,
     videoCvId: string,
@@ -199,7 +254,7 @@ export class RecruiterDiscoveryService {
   }
 
   private async visible(recruiter: RecruiterIdentity, videoCvId: string): Promise<DiscoveryRow> {
-    const companyId = await this.company.requireCompanyId(recruiter);
+    const companyId = await this.company.requireActiveCompanyId(recruiter);
     const row = await this.discovery.find(companyId, recruiter.userId, videoCvId);
     if (row === undefined) throw notFound();
     return row;
@@ -226,7 +281,7 @@ export class RecruiterDiscoveryService {
       return await work();
     } catch (error) {
       this.logger.error(
-        `stockage indisponible (${error instanceof Error ? error.message : "erreur"})`,
+        `stockage indisponible (${error instanceof Error ? redactText(error.message) : "erreur"})`,
       );
       throw new ProblemException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVICE_UNAVAILABLE, {
         errors: [{ path: "", code: "storage_unavailable" }],

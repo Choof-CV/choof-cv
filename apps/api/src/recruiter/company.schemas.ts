@@ -97,6 +97,8 @@ export const companySchema = z.object({
     .nullable(),
   verificationStatus: z.enum(VERIFICATION_STATUSES),
   verifiedAt: z.string().nullable(),
+  /** Motif d'un refus ou d'une restriction par l'administration (Lot 3.K) ; `null` sinon. */
+  verificationReason: z.string().nullable(),
   representative: z.object({
     firstName: z.string().nullable(),
     lastName: z.string().nullable(),
@@ -109,6 +111,8 @@ export const companySchema = z.object({
     openOffers: z.int(),
     unverifiedMaxOpenOffers: z.int().nullable(),
   }),
+  /** Le recruteur connecté est le représentant : lui seul modifie la fiche et gère l'équipe (§7.2). */
+  isRepresentative: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

@@ -24,23 +24,28 @@ import type { Response } from "express";
 import { z } from "zod";
 import { CandidateOnly } from "../auth/candidate-only.decorator.js";
 import { type CandidateIdentity, CurrentCandidate } from "../auth/candidate-ownership.js";
-import { PROBLEM_CONTENT_TYPE } from "../common/errors/problem-details.js";
+import { ErrorCode, PROBLEM_CONTENT_TYPE } from "../common/errors/problem-details.js";
+import { ProblemException } from "../common/errors/problem.exception.js";
 import { ZodValidationPipe } from "../common/validation/zod-validation.pipe.js";
 import { PHOTO_TYPES } from "../media/file-inspection.js";
+import { HLS_CONTENT_TYPE } from "../media/streams/streams.service.js";
 import { VIDEO_MAX_BYTES, VIDEO_TYPES } from "../media/video-inspection.js";
 import { PROBLEM_DETAILS_REF, zodToOpenApi } from "../openapi/openapi.js";
 import { CandidateVideoService, type UploadedVideoCv } from "./candidate-video.service.js";
+import { VideoUploadsService } from "./video-uploads.service.js";
 import {
   type VideoCvSettings,
   videoCvMetadataSchema,
+  videoCvSubtitlesSchema,
   videoCvSchema,
   videoCvSettingsSchema,
   type VideoCvView,
 } from "./candidate-video.schemas.js";
 
 /**
- * Multipart : exactement une vidéo (`video`) et sa miniature (`thumbnail`), aucun autre champ — un identifiant
- * de candidat ou de propriétaire envoyé à côté est refusé (400). Taille limitée pendant la réception (413).
+ * Multipart : une vidéo (`video`) et sa miniature (`thumbnail`), ou bien la miniature et `uploadId` (vidéo envoyée
+ * par morceaux, reprise possible : `candidate/video-uploads`). Aucun autre champ — un identifiant de candidat ou
+ * de propriétaire envoyé à côté est refusé (400). Taille limitée pendant la réception (413).
  */
 const upload = FileFieldsInterceptor(
   [
@@ -48,10 +53,24 @@ const upload = FileFieldsInterceptor(
     { name: "thumbnail", maxCount: 1 },
   ],
   {
-    limits: { fileSize: VIDEO_MAX_BYTES, files: 2, fields: 0, parts: 2, headerPairs: 20 },
+    limits: { fileSize: VIDEO_MAX_BYTES, files: 2, fields: 1, parts: 3, headerPairs: 20 },
     defParamCharset: "utf8",
   } as Parameters<typeof FileFieldsInterceptor>[1],
 );
+
+/** Seul champ texte permis : `uploadId` (identifiant de session d'envoi). */
+function uploadIdOf(fields: unknown): string | undefined {
+  const entries = Object.entries((fields ?? {}) as Record<string, unknown>);
+  if (entries.length === 0) return undefined;
+  const [name, value] = entries[0] ?? [];
+  const parsed = z.uuid().safeParse(value);
+  if (entries.length > 1 || name !== "uploadId" || !parsed.success) {
+    throw new ProblemException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, {
+      errors: [{ path: String(name), code: "unexpected_field" }],
+    });
+  }
+  return parsed.data;
+}
 
 const problem = (status: number, description: string) =>
   ApiResponse({
@@ -125,7 +144,10 @@ export class CandidateVideoSettingsController {
   "SERVICE_UNAVAILABLE : stockage indisponible ou non configuré",
 )
 export class CandidateVideoController {
-  constructor(@Inject(CandidateVideoService) private readonly videos: CandidateVideoService) {}
+  constructor(
+    @Inject(CandidateVideoService) private readonly videos: CandidateVideoService,
+    @Inject(VideoUploadsService) private readonly uploads: VideoUploadsService,
+  ) {}
 
   @Get()
   @ApiResponse({
@@ -150,8 +172,15 @@ export class CandidateVideoController {
   async create(
     @CurrentCandidate() candidate: CandidateIdentity,
     @UploadedFiles() files: UploadedVideoCv | undefined,
+    @Body() fields: unknown,
   ): Promise<{ videoCv: VideoCvView }> {
-    return { videoCv: await this.videos.create(candidate, files) };
+    const uploadId = uploadIdOf(fields);
+    const videoCv = await this.videos.create(
+      candidate,
+      await this.withUpload(candidate, files, uploadId),
+    );
+    if (uploadId !== undefined) await this.uploads.finish(candidate, uploadId);
+    return { videoCv };
   }
 
   @Get(":id")
@@ -178,8 +207,31 @@ export class CandidateVideoController {
     @CurrentCandidate() candidate: CandidateIdentity,
     @Param("id", ParseUUIDPipe) id: string,
     @UploadedFiles() files: UploadedVideoCv | undefined,
+    @Body() fields: unknown,
   ): Promise<{ videoCv: VideoCvView }> {
-    return { videoCv: await this.videos.replaceMedia(candidate, id, files) };
+    const uploadId = uploadIdOf(fields);
+    const videoCv = await this.videos.replaceMedia(
+      candidate,
+      id,
+      await this.withUpload(candidate, files, uploadId),
+    );
+    if (uploadId !== undefined) await this.uploads.finish(candidate, uploadId);
+    return { videoCv };
+  }
+
+  /** Vidéo envoyée par morceaux : reconstituée à la place du fichier `video` (jamais les deux). */
+  private async withUpload(
+    candidate: CandidateIdentity,
+    files: UploadedVideoCv | undefined,
+    uploadId: string | undefined,
+  ): Promise<UploadedVideoCv | undefined> {
+    if (uploadId === undefined) return files;
+    if (files?.video !== undefined) {
+      throw new ProblemException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, {
+        errors: [{ path: "uploadId", code: "video_and_upload" }],
+      });
+    }
+    return { ...files, video: [await this.uploads.assemble(candidate, uploadId)] };
   }
 
   /** PUT : titre, catégorie métier et compétences (remplacement complet). */
@@ -199,6 +251,25 @@ export class CandidateVideoController {
     body: z.output<typeof videoCvMetadataSchema>,
   ): Promise<{ videoCv: VideoCvView }> {
     return { videoCv: await this.videos.updateMetadata(candidate, id, body) };
+  }
+
+  /** PUT : sous-titres saisis ou corrigés (§6.3), remplacement complet ; liste vide : supprimés. */
+  @Put(":id/subtitles")
+  @ApiBody({ schema: zodToOpenApi(videoCvSubtitlesSchema) })
+  @item(HttpStatus.OK, "Sous-titres enregistrés")
+  @problem(
+    HttpStatus.BAD_REQUEST,
+    "VALIDATION_FAILED (phrase trop longue, chevauchement, durée, fin après la vidéo)",
+  )
+  @notFound
+  @conflict("Vidéo en traitement ou refusée (invalid_status)")
+  async updateSubtitles(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(videoCvSubtitlesSchema))
+    body: z.output<typeof videoCvSubtitlesSchema>,
+  ): Promise<{ videoCv: VideoCvView }> {
+    return { videoCv: await this.videos.updateSubtitles(candidate, id, body) };
   }
 
   @Post(":id/publish")
@@ -253,6 +324,21 @@ export class CandidateVideoController {
       length: content.bytes.length,
       disposition: "inline",
     });
+  }
+
+  /** Streaming adaptatif (HLS) : liste principale, liens signés à durée limitée ; 404 sans streaming. */
+  @Get(":id/video/stream.m3u8")
+  @Header("Cache-Control", "private, no-store")
+  @ApiProduces(HLS_CONTENT_TYPE)
+  @ApiResponse({ status: HttpStatus.OK, description: "Liste principale HLS" })
+  async stream(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<string> {
+    const playlist = await this.videos.stream(candidate, id);
+    response.type(HLS_CONTENT_TYPE);
+    return playlist;
   }
 
   /** Lecture privée : réponse entière (200) ou partielle (206, en-tête `Range`), pour les lecteurs vidéo. */

@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { AppText, Button, Card, Checkbox, Input, Loading } from "../../../components/index.ts";
+import {
+  AppText,
+  Button,
+  Badge,
+  Checkbox,
+  IconButton,
+  Input,
+  Loading,
+  OptionChip,
+  OptionGroup,
+} from "../../../components/index.ts";
 import type { Language } from "../../../i18n/languages.ts";
 import { EXPERIENCE_CHOICES, type JobFilters } from "../../../services/jobs/index.ts";
 import {
@@ -12,47 +22,51 @@ import {
 } from "../../../services/referentials/index.ts";
 import { spacing } from "../../../theme/tokens.ts";
 import { ChoiceChips, CityPicker } from "../ProfileFields.tsx";
-import { Tag } from "../sections/SectionParts.tsx";
 
 /**
  * Filtres de la recherche d'offres (CDC §6.4) : métier (référentiel des métiers, familles incluses), ville,
- * type de contrat, expérience demandée, télétravail. Les choix ne s'appliquent qu'avec « Appliquer ».
+ * type de contrat, expérience demandée, télétravail. Contenu de la feuille de filtres : les choix ne
+ * s'appliquent qu'avec le bouton de la feuille.
  */
 export function JobFiltersPanel({
   token,
   language,
   value,
   onChange,
-  onApply,
-  onReset,
 }: {
   token: string;
   language: Language;
   value: JobFilters;
   onChange: (filters: JobFilters) => void;
-  onApply: () => void;
-  onReset: () => void;
 }) {
   const { t } = useTranslation();
+  const [contractsFailed, setContractsFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [contracts, setContracts] = useState<ReferentialItem[]>([]);
   const [query, setQuery] = useState("");
   const [occupations, setOccupations] = useState<OccupationItem[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
   const term = query.trim();
 
   useEffect(() => {
     let cancelled = false;
     void referentialsApi.contractTypes(token).then((result) => {
-      if (!cancelled && result.ok) setContracts(result.data.items);
+      if (!cancelled) {
+        setContractsFailed(!result.ok);
+        if (result.ok) setContracts(result.data.items);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, revision]);
 
   useEffect(() => {
+    setSearchFailed(false);
     if (term.length < 2) {
       setOccupations(null);
+      setSearching(false);
       return;
     }
     let cancelled = false;
@@ -61,7 +75,8 @@ export function JobFiltersPanel({
     const timer = setTimeout(() => {
       void referentialsApi.occupations(token, { q: term, limit: 20 }).then((result) => {
         if (!cancelled) {
-          setOccupations(result.ok ? result.data.items : []);
+          setOccupations(result.ok ? result.data.items : null);
+          setSearchFailed(!result.ok);
           setSearching(false);
         }
       });
@@ -80,27 +95,45 @@ export function JobFiltersPanel({
   const experienceOptions = EXPERIENCE_CHOICES.map(String);
 
   return (
-    <Card>
+    <View style={styles.panel}>
+      {contractsFailed ? (
+        <View>
+          <AppText tone="danger">{t("searchPreferences.loadFailed")}</AppText>
+          <Button label={t("common.retry")} onPress={() => setRevision((value) => value + 1)} />
+        </View>
+      ) : null}
       <View style={styles.block}>
-        <AppText variant="label">{t("jobs.filters.occupation")}</AppText>
+        <AppText variant="h3">{t("jobs.filters.occupation")}</AppText>
         {value.occupation === null ? (
-          <AppText tone="muted">{t("jobs.filters.occupationNone")}</AppText>
+          <AppText variant="bodySmall" tone="muted">
+            {t("jobs.filters.occupationNone")}
+          </AppText>
         ) : (
           <View style={styles.row}>
-            <Tag
+            <Badge
               label={referentialLabel(value.occupation, language)}
-              removeLabel={t("jobs.filters.occupationRemove")}
-              onRemove={() => onChange({ ...value, occupation: null })}
+              tone="primary"
+              icon="check"
+            />
+            <IconButton
+              icon="x"
+              size={36}
+              label={t("jobs.filters.occupationRemove")}
+              onPress={() => onChange({ ...value, occupation: null })}
             />
           </View>
         )}
         <Input
           label={t("jobs.filters.occupationSearch")}
+          icon="search"
           value={query}
           onChangeText={setQuery}
           autoCorrect={false}
           maxLength={64}
         />
+        {searchFailed ? (
+          <AppText tone="danger">{t("searchPreferences.searchFailed")}</AppText>
+        ) : null}
         {searching ? <Loading label={t("jobs.filters.searching")} /> : null}
         {!searching && occupations !== null ? (
           occupations.length === 0 ? (
@@ -108,12 +141,11 @@ export function JobFiltersPanel({
               {t("jobs.filters.noResults")}
             </AppText>
           ) : (
-            <View style={styles.row}>
+            <OptionGroup>
               {occupations.map((item) => (
-                <Button
+                <OptionChip
                   key={item.id}
                   label={referentialLabel(item, language)}
-                  variant="secondary"
                   selected={value.occupation?.id === item.id}
                   onPress={() => {
                     onChange({ ...value, occupation: item });
@@ -121,7 +153,7 @@ export function JobFiltersPanel({
                   }}
                 />
               ))}
-            </View>
+            </OptionGroup>
           )
         ) : null}
       </View>
@@ -134,7 +166,7 @@ export function JobFiltersPanel({
       />
 
       <View style={styles.block}>
-        <AppText variant="label">{t("jobs.filters.contract")}</AppText>
+        <AppText variant="h3">{t("jobs.filters.contract")}</AppText>
         <ChoiceChips
           options={["", ...contracts.map((item) => item.id)]}
           selected={[value.contractTypeId ?? ""]}
@@ -147,7 +179,7 @@ export function JobFiltersPanel({
       </View>
 
       <View style={styles.block}>
-        <AppText variant="label">{t("jobs.filters.experience")}</AppText>
+        <AppText variant="h3">{t("jobs.filters.experience")}</AppText>
         <ChoiceChips
           options={["", ...experienceOptions]}
           selected={[value.maxExperienceYears === null ? "" : String(value.maxExperienceYears)]}
@@ -159,25 +191,25 @@ export function JobFiltersPanel({
       </View>
 
       <Checkbox
+        card
         label={t("jobs.filters.remoteOnly")}
         checked={value.remoteOnly}
         onChange={(remoteOnly) => onChange({ ...value, remoteOnly })}
       />
-
-      <View style={styles.row}>
-        <Button label={t("jobs.filters.apply")} onPress={onApply} />
-        <Button label={t("jobs.filters.reset")} variant="secondary" onPress={onReset} />
-      </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  panel: {
+    gap: spacing.lg,
+  },
   block: {
-    gap: spacing.sm,
+    gap: spacing.ms,
   },
   row: {
     flexDirection: "row",
+    alignItems: "center",
     flexWrap: "wrap",
     gap: spacing.sm,
   },

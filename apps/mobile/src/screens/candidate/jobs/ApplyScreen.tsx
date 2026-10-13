@@ -1,5 +1,6 @@
+import { createSingleFlight } from "../../../services/singleFlight.ts";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, View } from "react-native";
 import { AppText, Button, Card, ErrorState, Loading, Screen } from "../../../components/index.ts";
@@ -43,8 +44,10 @@ type Load =
  */
 export function ApplyScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
+  const mutation = useRef(createSingleFlight());
   const { token, onSessionExpired } = useCandidateSession();
   const { jobId } = route.params;
+  const loadVersion = useRef(0);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<ApplyDraft>({
@@ -66,6 +69,7 @@ export function ApplyScreen({ route, navigation }: Props) {
   );
 
   const fetchAll = useCallback(async () => {
+    const version = ++loadVersion.current;
     setLoad({ status: "loading" });
     const [job, profile, videos, cv] = await Promise.all([
       jobsApi.detail(token, jobId),
@@ -73,6 +77,7 @@ export function ApplyScreen({ route, navigation }: Props) {
       videoCvApi.list(token),
       mediaApi.getCv(token),
     ]);
+    if (version !== loadVersion.current) return;
     const failed = [job, profile, videos, cv].find((result) => !result.ok);
     if (failed !== undefined && !failed.ok) {
       setLoad({ status: "error", error: failWith(failed.error) });
@@ -97,6 +102,9 @@ export function ApplyScreen({ route, navigation }: Props) {
 
   useEffect(() => {
     void fetchAll();
+    return () => {
+      loadVersion.current += 1;
+    };
   }, [fetchAll]);
 
   if (load.status === "loading") return <Loading fullScreen label={t("common.loading")} />;
@@ -160,20 +168,21 @@ export function ApplyScreen({ route, navigation }: Props) {
   const video = videos.find((item) => item.id === draft.videoCvId) ?? null;
 
   // 5 et 6. Confirmation puis envoi.
-  const send = async () => {
-    const input = applicationInput(job.id, draft);
-    if (input === null) return;
-    setSending(true);
-    setSendError(null);
-    const result = await jobsApi.apply(token, input);
-    setSending(false);
-    if (!result.ok) {
-      setSendError(failWith(result.error));
-      return;
-    }
-    markJobsChanged();
-    setSent(result.data.application);
-  };
+  const send = async () =>
+    mutation.current.run(async () => {
+      const input = applicationInput(job.id, draft);
+      if (input === null) return;
+      setSending(true);
+      setSendError(null);
+      const result = await jobsApi.apply(token, input);
+      setSending(false);
+      if (!result.ok) {
+        setSendError(failWith(result.error));
+        return;
+      }
+      markJobsChanged();
+      setSent(result.data.application);
+    });
   const confirm = () =>
     Alert.alert(t("jobs.apply.confirmTitle"), t("jobs.apply.confirmMessage"), [
       { text: t("sections.cancel"), style: "cancel" },

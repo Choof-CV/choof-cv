@@ -1,4 +1,4 @@
-import { DEFAULT_TIMEOUT_MS, resolveBaseUrl } from "./config.ts";
+import { DEFAULT_TIMEOUT_MS, resolveBaseUrl, resolveMobileBaseUrl } from "./config.ts";
 import { createRequestId, REQUEST_ID_HEADER, REQUEST_ID_PATTERN } from "./requestId.ts";
 import type { ApiError, ApiResult, ProblemDetails } from "./types.ts";
 
@@ -6,10 +6,24 @@ export interface ApiClientOptions {
   /** Adresse brute de l'API (`EXPO_PUBLIC_API_URL`), validée à chaque appel. */
   baseUrl: string | undefined;
   timeoutMs?: number;
+  requireRemoteHost?: boolean;
   /** Injectables pour les tests. */
   fetch?: typeof fetch;
   createRequestId?: () => string;
   now?: () => number;
+  /** En-têtes ajoutés à chaque appel (plateforme et version de l'application, sans donnée personnelle). */
+  headers?: Record<string, string>;
+  /**
+   * Appelé pour chaque appel en échec (signalement des erreurs, `services/errorReporting`) : méthode, chemin,
+   * erreur, identifiant de corrélation, durée ; jamais le corps, les en-têtes ni le jeton.
+   */
+  onFailure?: (failure: {
+    method: string;
+    path: string;
+    error: ApiError;
+    requestId: string;
+    durationMs: number;
+  }) => void;
 }
 
 export interface RequestOptions {
@@ -47,7 +61,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const doFetch = options.fetch ?? fetch;
   const newRequestId = options.createRequestId ?? createRequestId;
   const now = options.now ?? Date.now;
-  const resolved = resolveBaseUrl(options.baseUrl);
+  const resolved = options.requireRemoteHost
+    ? resolveMobileBaseUrl(options.baseUrl)
+    : resolveBaseUrl(options.baseUrl);
 
   async function request<T>(
     method: "GET" | "POST" | "PUT" | "DELETE",
@@ -57,24 +73,32 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   ): Promise<ApiResult<T>> {
     const started = now();
     let requestId = newRequestId();
-    const fail = (error: ApiError): ApiResult<T> => ({
-      ok: false,
-      error,
-      requestId,
-      durationMs: now() - started,
-    });
+    const fail = (error: ApiError): ApiResult<T> => {
+      const durationMs = now() - started;
+      try {
+        options.onFailure?.({ method, path, error, requestId, durationMs });
+      } catch {
+        // Le signalement ne change jamais le résultat de l'appel.
+      }
+      return { ok: false, error, requestId, durationMs };
+    };
 
     if (!resolved.ok) {
       return fail({ kind: "config", reason: resolved.reason });
     }
 
     const headers: Record<string, string> = {
+      ...options.headers,
       Accept: "application/json",
       [REQUEST_ID_HEADER]: requestId,
     };
     // Formulaire multipart : l'en-tête Content-Type (avec sa frontière) est posé par `fetch`.
     const form = typeof FormData !== "undefined" && body instanceof FormData ? body : undefined;
-    if (body !== undefined && form === undefined) {
+    // Octets bruts (morceau d'un envoi par morceaux) : envoyés tels quels.
+    const binary = body instanceof Uint8Array ? body : undefined;
+    if (binary !== undefined) {
+      headers["Content-Type"] = "application/octet-stream";
+    } else if (body !== undefined && form === undefined) {
       headers["Content-Type"] = "application/json";
     }
     if (requestOptions.token !== undefined) {
@@ -89,18 +113,21 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       response = await doFetch(`${resolved.baseUrl}${path}`, {
         method,
         headers,
-        body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+        // React Native accepte les vues binaires (convertRequestBody) ; ses types ne les déclarent pas.
+        body:
+          form ??
+          (binary as unknown as BodyInit | undefined) ??
+          (body === undefined ? undefined : JSON.stringify(body)),
         signal: controller.signal,
       });
     } catch (error) {
+      clearTimeout(timer);
       return controller.signal.aborted
         ? fail({ kind: "timeout", timeoutMs: limitMs })
         : fail({
             kind: "network",
             message: error instanceof Error ? error.message : String(error),
           });
-    } finally {
-      clearTimeout(timer);
     }
 
     // L'API renvoie l'identifiant retenu (le nôtre s'il est valide) : on garde celui du serveur.
@@ -114,7 +141,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       const text = await response.text();
       parsed = text === "" ? undefined : JSON.parse(text);
     } catch {
-      return fail({ kind: "parse", status: response.status });
+      return controller.signal.aborted
+        ? fail({ kind: "timeout", timeoutMs: limitMs })
+        : fail({ kind: "parse", status: response.status });
+    } finally {
+      clearTimeout(timer);
     }
 
     if (!response.ok) {

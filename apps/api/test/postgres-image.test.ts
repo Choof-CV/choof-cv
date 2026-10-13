@@ -10,4 +10,9 @@ describe("image PostgreSQL des tests d'intégration", () => {
     expect(POSTGRES_TEST_IMAGE).toMatch(/@sha256:[0-9a-f]{64}$/);
     expect(POSTGRES_TEST_IMAGE).not.toContain("latest");
   });
+
+  it("est aussi celle des outils clients de sauvegarde (scripts/pg-client-docker.sh)", () => {
+    const script = readFileSync(new URL("../scripts/pg-client-docker.sh", import.meta.url), "utf8");
+    expect(script).toContain(POSTGRES_TEST_IMAGE);
+  });
 });

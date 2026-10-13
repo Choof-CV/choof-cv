@@ -30,6 +30,10 @@ export const ErrorCode = {
   VERIFICATION_CODE_INVALID: "VERIFICATION_CODE_INVALID",
   VERIFICATION_CODE_EXPIRED: "VERIFICATION_CODE_EXPIRED",
   VERIFICATION_DELIVERY_UNAVAILABLE: "VERIFICATION_DELIVERY_UNAVAILABLE",
+  // Administration (Lot 3.K).
+  ACCOUNT_SUSPENDED: "ACCOUNT_SUSPENDED",
+  // Lot 10 : suppression du compte demandée (§11, §15) ; aucune connexion possible.
+  ACCOUNT_DELETION_PENDING: "ACCOUNT_DELETION_PENDING",
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

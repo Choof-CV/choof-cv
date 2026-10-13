@@ -1,54 +1,71 @@
+import { mediaLinks } from "../services/mediaLinks/index.ts";
+import { pendingUpload } from "../services/videoCv/index.ts";
 import {
   createContext,
   use,
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { authApi, type SessionGrant, type User } from "../services/auth/index.ts";
-import { deleteToken, loadToken, saveToken } from "../services/auth/tokenStorage.ts";
+import { authApi, type SessionGrant } from "../services/auth/index.ts";
+import {
+  endSession,
+  restoreSession,
+  startSession,
+  type SessionState,
+} from "../services/auth/session.ts";
+import { secureTokenStore } from "../services/auth/tokenStorage.ts";
+import { notificationsApi } from "../services/notifications/index.ts";
+import { devicePush, registerPush, unregisterPush } from "../services/push/index.ts";
 
-/** État de session : restauré au démarrage, jamais simulé. */
-export type SessionState =
-  | { status: "restoring" }
-  | { status: "signedOut" }
-  | { status: "signedIn"; user: User; token: string };
+export type { SessionState } from "../services/auth/session.ts";
 
 interface SessionContextValue {
   state: SessionState;
   /** Ouvre la session après vérification ou connexion (jeton rangé dans le trousseau). */
   signIn: (grant: SessionGrant) => Promise<void>;
-  /** Révoque la session côté API (au mieux) et l'efface de l'appareil. */
-  signOut: () => Promise<void>;
+  /**
+   * Ferme la session : `logout` (choix de l'utilisateur, révocation côté API) ou `expired` (l'API a refusé
+   * le jeton : message affiché à l'accueil). L'appareil est nettoyé dans les deux cas.
+   */
+  signOut: (reason?: "logout" | "expired") => Promise<void>;
+  /** Nouvel essai de restauration quand l'API était injoignable au démarrage. */
+  retryRestore: () => void;
+  /** Accès à l'accueil sans session, le jeton restant enregistré pour le prochain démarrage. */
+  continueSignedOut: () => void;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: "restoring" });
+  const [attempt, setAttempt] = useState(0);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const closing = useRef(false);
+  /** Jeton push de l'appareil enregistré pour la session (retiré à la déconnexion). */
+  const deviceToken = useRef<string | null>(null);
+  const sessionToken = state.status === "signedIn" ? state.token : null;
 
-  // Restauration automatique : jeton enregistré → `/v1/auth/me`.
+  // Notifications push (§9.2) : appareil enregistré pour chaque session ouverte (hors Expo Go, D-015).
+  useEffect(() => {
+    if (sessionToken === null) return;
+    let cancelled = false;
+    void registerPush(devicePush, notificationsApi, sessionToken).then((outcome) => {
+      if (!cancelled && outcome.status === "registered") deviceToken.current = outcome.deviceToken;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionToken]);
+
+  // Restauration automatique au démarrage (et à chaque nouvel essai) : jeton enregistré → `/v1/auth/me`.
   useEffect(() => {
     let cancelled = false;
-    const restore = async (): Promise<SessionState> => {
-      const token = await loadToken();
-      if (token === null) {
-        return { status: "signedOut" };
-      }
-      const result = await authApi.me(token);
-      if (result.ok) {
-        return { status: "signedIn", user: result.data.user, token };
-      }
-      if (result.error.kind === "http" && result.error.status === 401) {
-        // Session révoquée ou expirée : le jeton n'a plus de valeur.
-        await deleteToken();
-      }
-      // API injoignable : l'utilisateur se reconnecte ; le jeton est conservé pour le prochain démarrage.
-      return { status: "signedOut" };
-    };
-    void restore().then((next) => {
+    void restoreSession(secureTokenStore, authApi).then((next) => {
       if (!cancelled) {
         setState(next);
       }
@@ -56,23 +73,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   const signIn = useCallback(async (grant: SessionGrant) => {
-    await saveToken(grant.session.token);
-    setState({ status: "signedIn", user: grant.user, token: grant.session.token });
+    const { state: next } = await startSession(secureTokenStore, grant);
+    setState(next);
   }, []);
 
-  const signOut = useCallback(async () => {
-    if (state.status === "signedIn") {
-      // Échec réseau : la session expirera côté serveur ; l'appareil est nettoyé dans tous les cas.
-      await authApi.logout(state.token);
+  const signOut = useCallback(async (reason: "logout" | "expired" = "logout") => {
+    const current = stateRef.current;
+    // Plusieurs écrans peuvent signaler la même expiration : une seule fermeture.
+    if (current.status !== "signedIn" || closing.current) {
+      return;
     }
-    await deleteToken();
-    setState({ status: "signedOut" });
-  }, [state]);
+    closing.current = true;
+    // Liens de fichiers de cette session : oubliés (ils sont aussi refusés par l'API après la déconnexion).
+    mediaLinks.clear();
+    // Envoi vidéo interrompu : propre à ce compte, jamais proposé au compte suivant sur cet appareil.
+    void pendingUpload.clear();
+    try {
+      if (reason === "logout")
+        await unregisterPush(notificationsApi, current.token, deviceToken.current);
+      deviceToken.current = null;
+      setState(await endSession(secureTokenStore, authApi, current.token, reason));
+    } finally {
+      closing.current = false;
+    }
+  }, []);
 
-  const value = useMemo(() => ({ state, signIn, signOut }), [state, signIn, signOut]);
+  const retryRestore = useCallback(() => {
+    setState({ status: "restoring" });
+    setAttempt((value) => value + 1);
+  }, []);
+
+  const continueSignedOut = useCallback(() => {
+    setState({ status: "signedOut" });
+  }, []);
+
+  const value = useMemo(
+    () => ({ state, signIn, signOut, retryRestore, continueSignedOut }),
+    [state, signIn, signOut, retryRestore, continueSignedOut],
+  );
   return <SessionContext value={value}>{children}</SessionContext>;
 }
 

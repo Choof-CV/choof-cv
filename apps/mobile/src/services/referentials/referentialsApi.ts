@@ -35,6 +35,8 @@ export function createReferentialsApi(client: ApiClient) {
     educationLevels: (token: string) => list<ReferentialItem>("education-levels", token),
     contractTypes: (token: string) => list<ReferentialItem>("contract-types", token),
     sectors: (token: string) => list<ReferentialItem>("sectors", token),
+    responsibilityLevels: (token: string) => list<ReferentialItem>("responsibility-levels", token),
+    educationDomains: (token: string) => list<ReferentialItem>("education-domains", token),
   };
 }
 

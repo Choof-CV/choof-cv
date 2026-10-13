@@ -70,7 +70,25 @@ describe("vidéo : conteneur MP4 / MOV lu dans son contenu réel", () => {
     ).toBe(true);
   });
 
-  it("format vertical exigé (cible 9:16) : paysage et carré refusés", () => {
+  it("exactement 9:16 : autres portraits, paysage et carré refusés ; rotation prise en compte", () => {
+    for (const [width, height] of [
+      [720, 1280],
+      [1080, 1920],
+      [360, 640],
+    ])
+      expect(inspectVideo(mp4({ width, height }), "video/mp4", "v.mp4", LIMITS).ok).toBe(true);
+    expect(
+      inspectVideo(mp4({ width: 1920, height: 1080, rotation: 90 }), "video/mp4", "v.mp4", LIMITS)
+        .ok,
+    ).toBe(true);
+    for (const [width, height] of [
+      [1080, 1440],
+      [1080, 1921],
+      [720, 1600],
+    ])
+      expect(inspectVideo(mp4({ width, height }), "video/mp4", "v.mp4", LIMITS)).toMatchObject({
+        reason: "orientation",
+      });
     expect(
       inspectVideo(mp4({ width: 1920, height: 1080 }), "video/mp4", "v.mp4", LIMITS),
     ).toMatchObject({
@@ -159,6 +177,12 @@ describe("traitement en arrière-plan (sans fournisseur vidéo)", () => {
       durationMs: 45_000,
       width: 1080,
       height: 1920,
+    });
+    const wrongAspect = new VerificationVideoProcessor(
+      storageWith(() => Promise.resolve(mp4({ width: 1080, height: 1440 }))),
+    );
+    await expect(wrongAspect.process({ videoKey: "k" })).rejects.toMatchObject({
+      transient: false,
     });
   });
 

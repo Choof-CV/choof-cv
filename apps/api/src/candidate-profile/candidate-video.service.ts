@@ -1,3 +1,5 @@
+import { APP_CONFIG, type ApiConfig } from "../config/app-config.js";
+import { redactText } from "../common/errors/redaction.js";
 import { createHash, randomUUID } from "node:crypto";
 import {
   HttpStatus,
@@ -8,6 +10,7 @@ import {
   type OnApplicationShutdown,
 } from "@nestjs/common";
 import { type CandidateIdentity, ownedByCandidate } from "../auth/candidate-ownership.js";
+import { reportError } from "../common/errors/error-reporter.js";
 import { ErrorCode, type ValidationIssue } from "../common/errors/problem-details.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
 import {
@@ -17,7 +20,9 @@ import {
   stripJpegMetadata,
 } from "../media/file-inspection.js";
 import { MEDIA_STORAGE, type MediaStorage } from "../media/media-storage.js";
+import { StreamsService } from "../media/streams/streams.service.js";
 import { inspectVideo, VIDEO_MAX_BYTES, type VideoFailure } from "../media/video-inspection.js";
+import type { PackagedStream } from "../media/video-stream.js";
 import {
   VIDEO_PROCESSOR,
   VideoProcessingError,
@@ -32,7 +37,12 @@ import {
   type VideoCvMedia,
   type VideoCvRow,
 } from "./candidate-video.repository.js";
-import type { VideoCvMetadata, VideoCvSettings, VideoCvView } from "./candidate-video.schemas.js";
+import type {
+  VideoCvMetadata,
+  VideoCvSettings,
+  VideoCvSubtitles,
+  VideoCvView,
+} from "./candidate-video.schemas.js";
 
 /** Fichiers reçus : la vidéo et sa miniature (générée par l'appareil). */
 export interface UploadedVideoCv {
@@ -66,12 +76,16 @@ function view(row: VideoCvRow): VideoCvView {
     height: row.height,
     sizeBytes: Number(row.video_size_bytes),
     mimeType: row.video_mime,
+    subtitles: row.subtitles,
+    hasStream: row.has_stream,
     thumbnail: {
       mimeType: row.thumbnail_mime,
       width: row.thumbnail_width,
       height: row.thumbnail_height,
     },
     refusalReason: row.refusal_reason,
+    // Motif d'un refus par la modération (Lot 3.K), communiqué au candidat.
+    moderationReason: row.moderation_reason,
     missingForPublication: missingForPublication(row),
     processedAt: row.processed_at?.toISOString() ?? null,
     publishedAt: row.published_at?.toISOString() ?? null,
@@ -95,6 +109,7 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
   private sweeper: NodeJS.Timeout | undefined;
 
   constructor(
+    @Inject(APP_CONFIG) private readonly config: ApiConfig,
     @Inject(CandidateProfileRepository) private readonly profiles: CandidateProfileRepository,
     @Inject(CandidateSectionsRepository) private readonly sections: CandidateSectionsRepository,
     @Inject(CandidateMediaRepository) private readonly mediaRepository: CandidateMediaRepository,
@@ -102,14 +117,15 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
     @Inject(CandidateVideoRepository) private readonly videos: CandidateVideoRepository,
     @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage | null,
     @Inject(VIDEO_PROCESSOR) private readonly processor: VideoProcessor | null,
+    @Inject(StreamsService) private readonly streams: StreamsService,
   ) {}
 
   /** Reprise des traitements interrompus, puis vérification périodique (échecs transitoires). */
   onApplicationBootstrap(): void {
-    if (this.processor === null) return;
+    if (this.processor === null || this.config.backgroundJobsEnabled === false) return;
     const sweep = () => {
       void this.processPending().catch((error: unknown) => {
-        this.logger.error(`reprise des traitements impossible (${String(error)})`);
+        reportError(error, { source: "worker:video", step: "sweep" });
       });
     };
     this.sweeper = setInterval(sweep, PROCESSING_RETRY_SECONDS * 1000);
@@ -189,6 +205,38 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
 
   // Métadonnées, publication, archivage, suppression.
 
+  /**
+   * Sous-titres saisis ou corrigés (§6.3) : vidéo traitée (durée connue), brouillon, publiée ou archivée. Une liste
+   * vide les supprime. Remplacer la vidéo les supprime aussi (horodatage propre à la vidéo).
+   */
+  async updateSubtitles(
+    candidate: CandidateIdentity,
+    id: string,
+    subtitles: VideoCvSubtitles,
+  ): Promise<VideoCvView> {
+    await this.profiles.transaction(async (db) => {
+      const locked = ownedByCandidate(
+        await this.videos.lock(db, candidate.userId, id),
+        candidate,
+        ownerOf,
+      );
+      requireStatus(locked.status, ["DRAFT", "PUBLISHED", "ARCHIVED"]);
+      const last = subtitles.cues.at(-1);
+      if (last !== undefined && last.endMs > locked.duration_ms) {
+        throw invalid([
+          { path: `cues.${String(subtitles.cues.length - 1)}.endMs`, code: "after_video_end" },
+        ]);
+      }
+      await this.videos.updateSubtitles(
+        db,
+        candidate.userId,
+        id,
+        subtitles.cues.length === 0 ? null : subtitles,
+      );
+    });
+    return this.get(candidate, id);
+  }
+
   async updateMetadata(
     candidate: CandidateIdentity,
     id: string,
@@ -245,6 +293,8 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
         ownerOf,
       );
       requireStatus(locked.status, ["DRAFT"]);
+      if (locked.width * 16 !== locked.height * 9)
+        throw conflict([{ path: "video", code: "orientation" }]);
       const missing = [
         ...(locked.title === null ? [{ path: "title", code: "required" }] : []),
         ...(locked.occupation_id === null ? [{ path: "occupationId", code: "required" }] : []),
@@ -302,6 +352,12 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
    * Vidéo du candidat, entière ou partielle (`Range: bytes=…`, lecture progressive des lecteurs vidéo).
    * `range` : plage déjà validée par rapport à la taille connue.
    */
+  /** Streaming adaptatif de sa propre vidéo (aperçu) : liste principale HLS. */
+  async stream(candidate: CandidateIdentity, id: string): Promise<string> {
+    ownedByCandidate(await this.videos.find(candidate.userId, id), candidate, ownerOf);
+    return this.streams.master({ table: "video_cvs", id });
+  }
+
   async video(
     candidate: CandidateIdentity,
     id: string,
@@ -332,10 +388,15 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
 
   /** Lance le traitement sans attendre (la réponse HTTP renvoie le statut « en traitement »). */
   schedule(id: string): void {
-    if (this.processor === null || this.running.has(id)) return;
+    if (
+      this.processor === null ||
+      this.config.backgroundJobsEnabled === false ||
+      this.running.has(id)
+    )
+      return;
     const run = this.process(id)
       .catch((error: unknown) => {
-        this.logger.error(`traitement vidéo interrompu (${String(error)})`);
+        reportError(error, { source: "worker:video", step: "process" });
       })
       .finally(() => this.running.delete(id));
     this.running.set(id, run);
@@ -353,16 +414,46 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
     if (row === undefined) return; // supprimée, remplacée ou déjà traitée
     try {
       const processed = await this.processor.process({ videoKey: row.video_key });
-      await this.videos.markProcessed(id, row.video_key, processed);
+      if (processed.media === undefined) {
+        await this.videos.markProcessed(id, row.video_key, processed);
+      } else {
+        const generated = processed.media;
+        await this.store(
+          this.requireStorage(),
+          {
+            video: generated.video,
+            thumbnail: generated.thumbnail,
+            ...(generated.stream === undefined ? {} : { stream: generated.stream }),
+            info: {
+              videoMime: "video/mp4",
+              durationMs: processed.durationMs,
+              width: processed.width,
+              height: processed.height,
+              thumbnailMime: "image/jpeg",
+              thumbnailWidth: generated.thumbnailWidth,
+              thumbnailHeight: generated.thumbnailHeight,
+            },
+          },
+          async (db, media) => {
+            if (!(await this.videos.replaceProcessed(db, row.user_id, id, row.video_key, media)))
+              throw new Error("traitement devenu obsolète");
+          },
+        );
+        await this.media.purgeReleased();
+      }
     } catch (error) {
-      const transient = error instanceof VideoProcessingError && error.transient;
+      const transient =
+        (error instanceof VideoProcessingError && error.transient) ||
+        (error instanceof ProblemException && error.getStatus() === HttpStatus.SERVICE_UNAVAILABLE);
       if (transient && row.processing_attempts + 1 < MAX_PROCESSING_ATTEMPTS) {
-        this.logger.warn(`traitement vidéo reporté (${error.message})`);
+        this.logger.warn(
+          `traitement vidéo reporté (${error instanceof Error ? redactText(error.message) : "stockage indisponible"})`,
+        );
         await this.videos.recordAttempt(id, row.video_key);
         return;
       }
       this.logger.warn(
-        `traitement vidéo en échec (${error instanceof Error ? error.message : "erreur"})`,
+        `traitement vidéo en échec (${error instanceof Error ? redactText(error.message) : "erreur"})`,
       );
       await this.videos.markRefused(id, row.video_key);
     }
@@ -425,7 +516,7 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
    */
   private async store<T>(
     storage: MediaStorage,
-    validated: Awaited<ReturnType<CandidateVideoService["validate"]>>,
+    validated: Awaited<ReturnType<CandidateVideoService["validate"]>> & { stream?: PackagedStream },
     reference: (
       db: Parameters<Parameters<CandidateProfileRepository["transaction"]>[0]>[0],
       media: VideoCvMedia,
@@ -438,16 +529,33 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
       videoSizeBytes: validated.video.length,
       videoSha256: createHash("sha256").update(validated.video).digest("hex"),
       thumbnailSizeBytes: validated.thumbnail.length,
+      ...(validated.stream === undefined
+        ? {}
+        : {
+            stream: {
+              key: `candidate-media/${randomUUID()}`,
+              sizeBytes: validated.stream.bytes.length,
+              sha256: createHash("sha256").update(validated.stream.bytes).digest("hex"),
+              renditions: validated.stream.renditions,
+            },
+          }),
     };
-    const keys = [media.videoKey, media.thumbnailKey];
+    const keys = [
+      media.videoKey,
+      media.thumbnailKey,
+      ...(media.stream === undefined ? [] : [media.stream.key]),
+    ];
     for (const key of keys) await this.mediaRepository.markUploadPending(key);
     try {
       await storage.put(media.videoKey, validated.video, media.videoMime);
       await storage.put(media.thumbnailKey, validated.thumbnail, media.thumbnailMime);
+      if (media.stream !== undefined && validated.stream !== undefined) {
+        await storage.put(media.stream.key, validated.stream.bytes, "video/mp4");
+      }
     } catch (error) {
       for (const key of keys) await this.media.discard(key);
       this.logger.error(
-        `stockage indisponible (${error instanceof Error ? error.message : "erreur"})`,
+        `stockage indisponible (${error instanceof Error ? redactText(error.message) : "erreur"})`,
       );
       throw storageUnavailable();
     }
@@ -489,7 +597,7 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
       return await work();
     } catch (error) {
       this.logger.error(
-        `stockage indisponible (${error instanceof Error ? error.message : "erreur"})`,
+        `stockage indisponible (${error instanceof Error ? redactText(error.message) : "erreur"})`,
       );
       throw storageUnavailable();
     }

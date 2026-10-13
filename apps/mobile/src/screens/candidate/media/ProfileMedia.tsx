@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { PrivateSource } from "../../usePrivateSource.tsx";
 import { useTranslation } from "react-i18next";
 import { Alert, Image, StyleSheet, View } from "react-native";
 import { AppText, Button, Card, ErrorState, Loading } from "../../../components/index.ts";
@@ -14,7 +15,7 @@ import {
   type MediaErrorKey,
   type PickOutcome,
 } from "../../../services/candidateMedia/index.ts";
-import { colors, radius, spacing } from "../../../theme/tokens.ts";
+import { colors, spacing } from "../../../theme/tokens.ts";
 import { openCv, pickCvDocument, pickPhotoFromLibrary, takePhoto } from "./devicePickers.ts";
 
 type Load<T> =
@@ -34,6 +35,8 @@ interface MediaCardProps {
   /** Le profil de base existe : les fichiers ne peuvent être ajoutés qu'à un profil enregistré. */
   profileExists: boolean;
   onSessionExpired: () => void;
+  /** Le fichier existe (indicateur de complétion du profil), une fois l'état connu. */
+  onPresence?: (present: boolean) => void;
 }
 
 /** Chargement initial d'un fichier (métadonnées) avec rechargement, erreur et session expirée. */
@@ -93,6 +96,7 @@ export function PhotoCard({
   profileExists,
   initials,
   onSessionExpired,
+  onPresence,
 }: MediaCardProps & { initials: string }) {
   const { t } = useTranslation();
   const fetch = useCallback(() => mediaApi.getPhoto(token), [token]);
@@ -163,17 +167,24 @@ export function PhotoCard({
 
   const photo = load.status === "ready" ? load.value.photo : null;
   const url = photo === null ? null : mediaApi.photoUrl(photo);
+  useEffect(() => {
+    if (load.status === "ready") onPresence?.(load.value.photo !== null);
+  }, [load, onPresence]);
 
   return (
-    <Card title={t("media.photo.title")}>
+    <Card title={t("media.photo.title")} icon="camera" collapsible>
       <View style={styles.photoRow}>
         {url !== null && !imageFailed ? (
-          <Image
-            source={{ uri: url, headers: { Authorization: `Bearer ${token}` } }}
-            style={styles.avatar}
-            accessibilityLabel={t("media.photo.alt")}
-            onError={() => setImageFailed(true)}
-          />
+          <PrivateSource url={url} token={token}>
+            {(source) => (
+              <Image
+                source={source}
+                style={styles.avatar}
+                accessibilityLabel={t("media.photo.alt")}
+                onError={() => setImageFailed(true)}
+              />
+            )}
+          </PrivateSource>
         ) : (
           <View
             style={[styles.avatar, styles.initials]}
@@ -216,19 +227,24 @@ export function PhotoCard({
                 photo === null ? "media.photo.fromLibrary" : "media.photo.replaceFromLibrary",
               )}
               variant="secondary"
+              size="md"
+              icon="image"
               disabled={busy}
               onPress={() => void choose(pickPhotoFromLibrary)}
             />
             <Button
               label={t("media.photo.fromCamera")}
               variant="secondary"
+              size="md"
+              icon="camera"
               disabled={busy}
               onPress={() => void choose(takePhoto)}
             />
             {photo === null ? null : (
               <Button
                 label={t("media.photo.remove")}
-                variant="secondary"
+                variant="danger"
+                size="md"
                 disabled={busy}
                 onPress={remove}
               />
@@ -247,6 +263,7 @@ export function CvCard({
   language,
   profileExists,
   onSessionExpired,
+  onPresence,
 }: MediaCardProps & { language: Language }) {
   const { t } = useTranslation();
   const fetch = useCallback(() => mediaApi.getCv(token), [token]);
@@ -336,9 +353,12 @@ export function CvCard({
 
   const cv = load.status === "ready" ? load.value.cv : null;
   const size = cv === null ? null : formatFileSize(cv.sizeBytes);
+  useEffect(() => {
+    if (load.status === "ready") onPresence?.(load.value.cv !== null);
+  }, [load, onPresence]);
 
   return (
-    <Card title={t("media.cv.title")}>
+    <Card title={t("media.cv.title")} icon="fileText" collapsible>
       <AppText variant="caption" tone="muted">
         {t("media.cv.hint")}
       </AppText>
@@ -372,19 +392,33 @@ export function CvCard({
           {busy ? <Loading label={t("media.uploading")} /> : null}
           <View style={styles.actions}>
             {cv === null ? (
-              <Button label={t("media.cv.add")} disabled={busy} onPress={() => void choose()} />
+              <Button
+                label={t("media.cv.add")}
+                size="md"
+                icon="plus"
+                disabled={busy}
+                onPress={() => void choose()}
+              />
             ) : (
               <>
-                <Button label={t("media.cv.open")} disabled={busy} onPress={() => void open(cv)} />
+                <Button
+                  label={t("media.cv.open")}
+                  size="md"
+                  icon="fileText"
+                  disabled={busy}
+                  onPress={() => void open(cv)}
+                />
                 <Button
                   label={t("media.cv.replace")}
                   variant="secondary"
+                  size="md"
                   disabled={busy}
                   onPress={() => void choose()}
                 />
                 <Button
                   label={t("media.cv.remove")}
-                  variant="secondary"
+                  variant="danger"
+                  size="md"
                   disabled={busy}
                   onPress={remove}
                 />
@@ -407,7 +441,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: 72,
     height: 72,
-    borderRadius: radius.md * 4,
+    borderRadius: 36,
     backgroundColor: colors.border,
   },
   initials: {

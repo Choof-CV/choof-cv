@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, View } from "react-native";
 import { AppText, Button, Card, ErrorState, Loading, Screen } from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
-import { formatDate } from "../../services/jobs/index.ts";
+import { formatCalendarDate, formatDate } from "../../services/jobs/index.ts";
 import { referentialLabel } from "../../services/referentials/index.ts";
 import {
   describeRecruiterError,
@@ -160,6 +160,11 @@ export function RecruiterJobDetailScreen({ route, navigation }: Props) {
 
   return (
     <Screen>
+      {job.removal === null ? null : (
+        <Card title={t("recruiter.job.removedTitle")} icon="ban">
+          <AppText>{t("recruiter.job.removedReason", { reason: job.removal.reason })}</AppText>
+        </Card>
+      )}
       <Card title={job.title}>
         <AppText variant="label" tone={job.open ? "success" : "default"}>
           {t(`recruiter.jobs.status.${job.status}`)}
@@ -256,6 +261,15 @@ export function RecruiterJobDetailScreen({ route, navigation }: Props) {
           label={t("jobs.detail.mobility")}
           value={job.requiresMobility ? t("jobs.detail.mobilityYes") : t("jobs.detail.mobilityNo")}
         />
+        <Fact
+          label={t("jobs.detail.startDate")}
+          value={
+            job.startDate === null
+              ? t("jobs.detail.notSpecified")
+              : formatCalendarDate(job.startDate)
+          }
+        />
+        <Fact label={t("jobs.detail.educationLevel")} value={label(job.educationLevel)} />
         {job.closesAt === null ? null : (
           <AppText tone="muted">
             {t("jobs.detail.closes", { date: formatDate(job.closesAt) })}

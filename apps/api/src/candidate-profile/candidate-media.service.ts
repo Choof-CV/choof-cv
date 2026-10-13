@@ -1,3 +1,4 @@
+import { redactText } from "../common/errors/redaction.js";
 import { createHash, randomUUID } from "node:crypto";
 import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
 import { type CandidateIdentity, ownedByCandidate } from "../auth/candidate-ownership.js";
@@ -238,7 +239,7 @@ export class CandidateMediaService {
       await this.media.forget(storageKey);
     } catch (error) {
       this.logger.warn(
-        `suppression d'objet reportée (${error instanceof Error ? error.name : "erreur"})`,
+        `suppression d'objet reportée (${error instanceof Error ? redactText(error.name) : "erreur"})`,
       );
       await this.media.recordFailedAttempt(storageKey).catch(() => undefined);
     }
@@ -286,7 +287,9 @@ function profileRequired(): ProblemException {
 }
 
 function unavailable(error: unknown, logger: Logger): ProblemException {
-  logger.error(`stockage indisponible (${error instanceof Error ? error.message : "erreur"})`);
+  logger.error(
+    `stockage indisponible (${error instanceof Error ? redactText(error.message) : "erreur"})`,
+  );
   return new ProblemException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVICE_UNAVAILABLE, {
     errors: [{ path: "", code: "storage_unavailable" }],
   });

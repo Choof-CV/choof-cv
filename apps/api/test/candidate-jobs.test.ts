@@ -170,6 +170,8 @@ describe("OpenAPI : routes du Lot 3.F", () => {
         "GET /v1/candidate/favorites",
         "GET /v1/candidate/jobs",
         "GET /v1/candidate/jobs/{jobId}",
+        // Lot 8 : explication du score de correspondance d'une offre (§8).
+        "GET /v1/candidate/jobs/{jobId}/match",
         "POST /v1/candidate/applications",
         "POST /v1/candidate/applications/{id}/withdraw",
         "POST /v1/candidate/favorites/{jobId}",

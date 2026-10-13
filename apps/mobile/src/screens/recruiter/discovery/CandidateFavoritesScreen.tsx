@@ -1,11 +1,18 @@
+import { useFocusEffect } from "@react-navigation/native";
+import { PrivateSource } from "../../usePrivateSource.tsx";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AppText, Button } from "../../../components/index.ts";
+import { AppText, Button, TextLink } from "../../../components/index.ts";
 import type { RootStackParamList } from "../../../navigation/types.ts";
-import { type CandidateFavorite, discoveryApi } from "../../../services/discovery/index.ts";
+import {
+  type CandidateFavorite,
+  discoveryApi,
+  favoriteChangeVersion,
+  rememberFavorite,
+} from "../../../services/discovery/index.ts";
 import { formatDate } from "../../../services/jobs/index.ts";
 import { describeRecruiterError } from "../../../services/recruiter/index.ts";
 import { referentialLabel } from "../../../services/referentials/index.ts";
@@ -33,7 +40,23 @@ export function CandidateFavoritesScreen({ navigation }: Props) {
     (cursor: string | null) => discoveryApi.favorites(token, cursor),
     [token],
   );
-  const { state, reload, refresh, loadMore } = usePagedList(fetchPage, keyOf, onSessionExpired);
+  const { state, reload, refresh, loadMore } = usePagedList(
+    fetchPage,
+    keyOf,
+    onSessionExpired,
+    describeRecruiterError,
+  );
+
+  // Au retour (ex. profil d'un candidat), recharge seulement si un favori a changé ailleurs.
+  const seen = useRef(favoriteChangeVersion());
+  useFocusEffect(
+    useCallback(() => {
+      const version = favoriteChangeVersion();
+      if (version === seen.current) return;
+      seen.current = version;
+      void refresh();
+    }, [refresh]),
+  );
 
   const remove = async (favorite: CandidateFavorite) => {
     setRemoving(favorite.candidate.id);
@@ -46,6 +69,8 @@ export function CandidateFavoritesScreen({ navigation }: Props) {
       setError(t(view.key));
       return;
     }
+    rememberFavorite(favorite.candidate.id, false);
+    seen.current = favoriteChangeVersion();
     await refresh();
   };
 
@@ -67,11 +92,15 @@ export function CandidateFavoritesScreen({ navigation }: Props) {
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
                 {thumbnail === null ? null : (
-                  <Image
-                    source={{ uri: thumbnail, headers: { Authorization: `Bearer ${token}` } }}
-                    style={styles.thumbnail}
-                    accessibilityLabel={t("discovery.video")}
-                  />
+                  <PrivateSource url={thumbnail} token={token}>
+                    {(source) => (
+                      <Image
+                        source={source}
+                        style={styles.thumbnail}
+                        accessibilityLabel={t("discovery.video")}
+                      />
+                    )}
+                  </PrivateSource>
                 )}
                 <View style={styles.text}>
                   <AppText variant="subtitle">
@@ -102,6 +131,10 @@ export function CandidateFavoritesScreen({ navigation }: Props) {
         }}
         ListHeaderComponent={
           <View style={jobStyles.header}>
+            <TextLink
+              label={t("discovery.dismissedLink")}
+              onPress={() => navigation.navigate("RecruiterCandidateDismissals")}
+            />
             {error === null ? null : (
               <AppText tone="danger" accessibilityRole="alert">
                 {error}

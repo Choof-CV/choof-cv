@@ -2,22 +2,41 @@
   "expo": {
     "name": "CHOOF CV",
     "slug": "choof-cv",
-    "version": "0.0.0",
+    "scheme": "choofcv",
+    "version": "1.0.0",
     "orientation": "portrait",
     "platforms": ["ios", "android"],
     "userInterfaceStyle": "light",
     "extra": {
-      "supportsRTL": true
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "a7e521fe-9280-4b8e-9e27-1140ae5e42ad"
+      }
     },
     "plugins": [
       [
         "expo-image-picker",
         {
           "photosPermission": "CHOOF CV accède aux photos que vous choisissez pour votre photo de profil.",
-          "cameraPermission": "CHOOF CV utilise l'appareil photo pour votre photo de profil et votre CV vidéo.",
-          "microphonePermission": "CHOOF CV utilise le micro pour enregistrer le son de votre CV vidéo."
+          "cameraPermission": "CHOOF CV utilise l'appareil photo pour votre photo de profil, votre CV vidéo et vos entretiens vidéo.",
+          "microphonePermission": "CHOOF CV utilise le micro pour le son de votre CV vidéo et de vos entretiens vidéo."
         }
-      ]
-    ]
+      ],
+      "expo-notifications",
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
+    ],
+    "ios": {
+      "bundleIdentifier": "ma.choofcv.app",
+      "buildNumber": "1",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "ma.choofcv.app",
+      "versionCode": 1,
+      "permissions": ["android.permission.RECORD_AUDIO"],
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
+    },
+    "owner": "choofcv-app"
   }
 }

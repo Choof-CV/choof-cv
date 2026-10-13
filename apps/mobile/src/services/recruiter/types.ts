@@ -1,4 +1,5 @@
 // Contrat de `/v1/recruiter/*` (apps/api/src/recruiter/*).
+import type { Subtitles } from "../videoCv/subtitles.ts";
 import type { LabelledRef } from "../candidateProfile/types.ts";
 import type { ApplicationStatus, LanguageLevel } from "../jobs/types.ts";
 
@@ -23,6 +24,8 @@ export interface Company {
   logo: { mimeType: string; width: number; height: number; updatedAt: string } | null;
   verificationStatus: VerificationStatus;
   verifiedAt: string | null;
+  /** Motif d'un refus ou d'une restriction par l'administration (Lot 3.K). */
+  verificationReason: string | null;
   representative: {
     firstName: string | null;
     lastName: string | null;
@@ -31,6 +34,8 @@ export interface Company {
     professionalPhone: string | null;
   };
   publication: { openOffers: number; unverifiedMaxOpenOffers: number | null };
+  /** Le recruteur connecté est le représentant (seul à modifier la fiche et gérer l'équipe, §7.2). */
+  isRepresentative?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -72,6 +77,9 @@ export interface RecruiterJob {
   remotePossible: boolean;
   requiresMobility: boolean;
   closesAt: string | null;
+  /** Date de prise de poste `AAAA-MM-JJ` et niveau de formation minimal (critères du §8, Lot 8). */
+  startDate: string | null;
+  educationLevel: LabelledRef | null;
   skills: (LabelledRef & { required: boolean })[];
   languages: (LabelledRef & { minLevel: LanguageLevel | null; required: boolean })[];
   missingForPublication: ("occupation" | "city" | "contractType")[];
@@ -79,6 +87,8 @@ export interface RecruiterJob {
   publishedAt: string | null;
   closedAt: string | null;
   archivedAt: string | null;
+  /** Retrait par l'administration (Lot 10, §10) : offre clôturée, non republiable, motif. */
+  removal: { reason: string; removedAt: string } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -96,6 +106,8 @@ export interface JobOfferInput {
   remotePossible: boolean;
   requiresMobility: boolean;
   closesAt: string | null;
+  startDate: string | null;
+  educationLevelId: string | null;
   skills: { skillId: string; required: boolean }[];
   languages: { languageId: string; minLevel: LanguageLevel | null; required: boolean }[];
 }
@@ -160,7 +172,17 @@ export interface ReceivedApplicationDetail extends ReceivedApplication {
     skills: LabelledRef[];
     languages: { language: LabelledRef; level: LanguageLevel }[];
   } | null;
-  video: { title: string; durationMs: number; width: number; height: number; mimeType: string };
+  video: {
+    title: string;
+    durationMs: number;
+    width: number;
+    height: number;
+    mimeType: string;
+    /** Streaming adaptatif (HLS) disponible ; absent ou faux : lecture progressive. */
+    hasStream?: boolean;
+    /** Sous-titres figés avec la vidéo ; `null` ou absent : aucun. */
+    subtitles?: Subtitles | null;
+  };
   cv: { filename: string; sizeBytes: number } | null;
   history: {
     from: ApplicationStatus | null;

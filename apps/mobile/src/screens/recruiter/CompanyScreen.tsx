@@ -1,15 +1,27 @@
-import { useCallback, useEffect, useState } from "react";
+import { createSingleFlight } from "../../services/singleFlight.ts";
+import { PrivateSource } from "../usePrivateSource.tsx";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   AppText,
+  Badge,
   Button,
   Card,
   ErrorState,
+  IconButton,
   Input,
+  LargeHeader,
   Loading,
+  Monogram,
   Screen,
+  useToast,
+  type BadgeTone,
 } from "../../components/index.ts";
+import type { RootStackParamList } from "../../navigation/types.ts";
+import { ReceivedInvitations } from "./team/ReceivedInvitations.tsx";
 import type { ApiError } from "../../services/api/types.ts";
 import {
   referentialLabel,
@@ -21,7 +33,9 @@ import {
   COMPANY_SIZES,
   type CompanyField,
   type CompanyForm,
+  checkLogo,
   companyFormFromCompany,
+  describeLogoUploadError,
   describeRecruiterError,
   type FormErrorKey,
   recruiterApi,
@@ -30,10 +44,10 @@ import {
   validateCompanyForm,
 } from "../../services/recruiter/index.ts";
 import { useLanguage } from "../../state/LanguageProvider.tsx";
-import { spacing } from "../../theme/tokens.ts";
+import { colors, spacing } from "../../theme/tokens.ts";
 import { pickPhotoFromLibrary } from "../candidate/media/devicePickers.ts";
 import { ChoiceChips, CityPicker } from "../candidate/ProfileFields.tsx";
-import { jobStyles, useCandidateSession } from "../candidate/jobs/JobParts.tsx";
+import { useCandidateSession } from "../candidate/jobs/JobParts.tsx";
 
 type Load =
   | { status: "loading" }
@@ -54,6 +68,7 @@ type Message = {
  */
 export function CompanyScreen() {
   const { t } = useTranslation();
+  const mutation = useRef(createSingleFlight());
   const { language } = useLanguage();
   const { token, onSessionExpired } = useCandidateSession();
   const [load, setLoad] = useState<Load>({ status: "loading" });
@@ -61,6 +76,30 @@ export function CompanyScreen() {
   const [errors, setErrors] = useState<Partial<Record<CompanyField, FormErrorKey>>>({});
   const [busy, setBusy] = useState<"save" | "logo" | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { showToast } = useToast();
+  const header = (
+    <LargeHeader
+      bleed
+      title={t("navigation.tabs.company")}
+      right={
+        <IconButton
+          icon="gear"
+          variant="tinted"
+          label={t("navigation.settings")}
+          onPress={() => navigation.navigate("Settings")}
+        />
+      }
+    />
+  );
+
+  // Succès signalés par un message éphémère ; erreurs gardées à l'écran près du bouton.
+  useEffect(() => {
+    if (message?.ok === true) {
+      showToast(t(message.key));
+      setMessage(null);
+    }
+  }, [message, showToast, t]);
 
   const fail = useCallback(
     (error: ApiError) => {
@@ -81,11 +120,15 @@ export function CompanyScreen() {
       setLoad({ status: "error", key: fail(company.error) });
       return;
     }
+    if (!sectors.ok) {
+      setLoad({ status: "error", key: fail(sectors.error) });
+      return;
+    }
     setForm(companyFormFromCompany(company.data.company));
     setLoad({
       status: "ready",
       company: company.data.company,
-      sectors: sectors.ok ? sectors.data.items : [],
+      sectors: sectors.data.items,
     });
   }, [token, fail]);
 
@@ -97,6 +140,7 @@ export function CompanyScreen() {
   if (load.status === "error") {
     return (
       <Screen edges={["left", "right"]}>
+        {header}
         <ErrorState
           title={t(load.key)}
           retryLabel={t("common.retry")}
@@ -113,75 +157,129 @@ export function CompanyScreen() {
     return key === undefined ? undefined : t(key);
   };
 
-  const save = async () => {
-    const found = validateCompanyForm(form);
-    setErrors(found);
-    setMessage(null);
-    if (Object.keys(found).length > 0) {
-      setMessage({ key: "recruiter.errors.invalidForm", ok: false });
-      return;
-    }
-    setBusy("save");
-    const input = toCompanyInput(form);
-    const result =
-      company === null
-        ? await recruiterApi.createCompany(token, input)
-        : await recruiterApi.updateCompany(token, input);
-    setBusy(null);
-    if (!result.ok) {
-      setMessage({ key: fail(result.error), ok: false });
-      return;
-    }
-    setForm(companyFormFromCompany(result.data.company));
-    setLoad({ ...load, company: result.data.company });
-    setMessage({ key: "recruiter.company.saved", ok: true });
-  };
+  const save = async () =>
+    mutation.current.run(async () => {
+      const found = validateCompanyForm(form);
+      setErrors(found);
+      setMessage(null);
+      if (Object.keys(found).length > 0) {
+        setMessage({ key: "recruiter.errors.invalidForm", ok: false });
+        return;
+      }
+      setBusy("save");
+      const input = toCompanyInput(form);
+      const result =
+        company === null
+          ? await recruiterApi.createCompany(token, input)
+          : await recruiterApi.updateCompany(token, input);
+      setBusy(null);
+      if (!result.ok) {
+        setMessage({ key: fail(result.error), ok: false });
+        return;
+      }
+      setForm(companyFormFromCompany(result.data.company));
+      setLoad({ ...load, company: result.data.company });
+      setMessage({ key: "recruiter.company.saved", ok: true });
+    });
 
-  const changeLogo = async () => {
-    setMessage(null);
-    const picked = await pickPhotoFromLibrary().catch(() => ({ status: "canceled" as const }));
-    if (picked.status !== "picked") return;
-    setBusy("logo");
-    const result = await recruiterApi.uploadLogo(token, picked.file);
-    setBusy(null);
-    if (!result.ok) {
-      setMessage({ key: fail(result.error), ok: false });
-      return;
-    }
-    setLoad({ ...load, company: result.data.company });
-    setMessage({ key: "recruiter.company.logoSaved", ok: true });
-  };
+  const changeLogo = async () =>
+    mutation.current.run(async () => {
+      setMessage(null);
+      let picked: Awaited<ReturnType<typeof pickPhotoFromLibrary>>;
+      try {
+        picked = await pickPhotoFromLibrary();
+      } catch {
+        // Galerie impossible à ouvrir : signalé, jamais ignoré en silence.
+        setMessage({ key: "recruiter.errors.pickerFailed", ok: false });
+        return;
+      }
+      if (picked.status !== "picked") return;
+      const invalid = checkLogo(picked.file);
+      if (invalid !== undefined) {
+        setMessage({ key: invalid, ok: false });
+        return;
+      }
+      setBusy("logo");
+      const result = await recruiterApi.uploadLogo(token, picked.file);
+      setBusy(null);
+      if (!result.ok) {
+        const view = describeLogoUploadError(result.error);
+        if (view.sessionExpired) onSessionExpired();
+        setMessage({ key: view.key, ok: false });
+        return;
+      }
+      setLoad({ ...load, company: result.data.company });
+      setMessage({ key: "recruiter.company.logoSaved", ok: true });
+    });
 
-  const removeLogo = async () => {
-    setBusy("logo");
-    setMessage(null);
-    const result = await recruiterApi.removeLogo(token);
-    setBusy(null);
-    if (!result.ok) {
-      setMessage({ key: fail(result.error), ok: false });
-      return;
-    }
-    await fetchAll();
-    setMessage({ key: "recruiter.company.logoRemoved", ok: true });
-  };
+  const removeLogo = async () =>
+    mutation.current.run(async () => {
+      setBusy("logo");
+      setMessage(null);
+      const result = await recruiterApi.removeLogo(token);
+      setBusy(null);
+      if (!result.ok) {
+        setMessage({ key: fail(result.error), ok: false });
+        return;
+      }
+      await fetchAll();
+      setMessage({ key: "recruiter.company.logoRemoved", ok: true });
+    });
 
   const logoUrl = company === null ? null : recruiterApi.logoUrl(company);
 
   return (
     <Screen edges={["left", "right"]}>
+      {header}
+      {load.company !== null ? (
+        <>
+          <Button
+            variant="secondary"
+            label={t("campaigns.title")}
+            onPress={() => navigation.navigate("RecruiterCampaigns")}
+          />
+          <Button
+            variant="secondary"
+            icon="user"
+            label={t("team.title")}
+            onPress={() => navigation.navigate("RecruiterTeam")}
+          />
+        </>
+      ) : (
+        <ReceivedInvitations token={token} onJoined={() => void fetchAll()} />
+      )}
       {company === null ? (
         <Card title={t("recruiter.company.createTitle")}>
           <AppText tone="muted">{t("recruiter.company.createHint")}</AppText>
         </Card>
       ) : (
-        <Card title={company.name}>
-          <AppText
-            variant="label"
-            tone={company.verificationStatus === "VERIFIED" ? "success" : "default"}
-          >
+        <Card style={styles.identity}>
+          <PrivateSource url={logoUrl} token={token}>
+            {(source) => <Monogram name={company.name} size={88} source={source} />}
+          </PrivateSource>
+          <AppText variant="h2" style={styles.center}>
+            {company.name}
+          </AppText>
+          <Badge
+            label={t(`recruiter.company.verificationShort.${company.verificationStatus}`)}
+            tone={VERIFICATION_TONES[company.verificationStatus]}
+            icon={company.verificationStatus === "VERIFIED" ? "check" : undefined}
+          />
+          <AppText variant="bodySmall" tone="muted" style={styles.center}>
             {t(`recruiter.company.verification.${company.verificationStatus}`)}
           </AppText>
-          <AppText variant="caption" tone="muted">
+          {/* Motif d'un refus ou d'une restriction, écrit par l'administration (Lot 3.K). */}
+          {company.verificationReason === null ? null : (
+            <AppText
+              variant="bodySmall"
+              tone="danger"
+              style={styles.center}
+              accessibilityRole="alert"
+            >
+              {t("recruiter.company.verificationReason", { reason: company.verificationReason })}
+            </AppText>
+          )}
+          <AppText variant="caption" tone="muted" style={styles.center}>
             {company.publication.unverifiedMaxOpenOffers === null
               ? t("recruiter.company.openOffers", { count: company.publication.openOffers })
               : t("recruiter.company.openOffersLimited", {
@@ -189,19 +287,16 @@ export function CompanyScreen() {
                   max: company.publication.unverifiedMaxOpenOffers,
                 })}
           </AppText>
-          {logoUrl === null ? (
-            <AppText tone="muted">{t("recruiter.company.noLogo")}</AppText>
-          ) : (
-            <Image
-              source={{ uri: logoUrl, headers: { Authorization: `Bearer ${token}` } }}
-              style={styles.logo}
-              accessibilityLabel={t("recruiter.company.logo")}
-            />
-          )}
-          <View style={jobStyles.actions}>
+          <View style={styles.logoActions}>
             <Button
-              label={t("recruiter.company.changeLogo")}
+              label={
+                company.logo === null
+                  ? t("recruiter.company.changeLogo")
+                  : t("recruiter.company.replaceLogo")
+              }
               variant="secondary"
+              size="sm"
+              icon="image"
               loading={busy === "logo"}
               disabled={busy !== null}
               onPress={() => void changeLogo()}
@@ -209,7 +304,8 @@ export function CompanyScreen() {
             {company.logo === null ? null : (
               <Button
                 label={t("recruiter.company.removeLogo")}
-                variant="secondary"
+                variant="tertiary"
+                size="sm"
                 disabled={busy !== null}
                 onPress={() => void removeLogo()}
               />
@@ -219,6 +315,9 @@ export function CompanyScreen() {
       )}
 
       <Card title={t("recruiter.company.formTitle")}>
+        <AppText variant="caption" tone="muted">
+          {t("recruiter.company.requiredNote")}
+        </AppText>
         <Input
           label={t("recruiter.company.name")}
           value={form.name}
@@ -290,6 +389,9 @@ export function CompanyScreen() {
       </Card>
 
       <Card title={t("recruiter.company.representative")}>
+        <AppText variant="caption" tone="muted">
+          {t("recruiter.company.representativeNote")}
+        </AppText>
         <Input
           label={t("recruiter.company.firstName")}
           value={form.firstName}
@@ -337,7 +439,11 @@ export function CompanyScreen() {
           {t(message.key)}
         </AppText>
       )}
+      {company !== null && company.isRepresentative === false ? (
+        <AppText tone="muted">{t("team.readOnlyCompany")}</AppText>
+      ) : null}
       <Button
+        icon="check"
         label={company === null ? t("recruiter.company.create") : t("recruiter.company.save")}
         loading={busy === "save"}
         disabled={busy !== null}
@@ -347,10 +453,32 @@ export function CompanyScreen() {
   );
 }
 
+/** Teinte du badge de vérification de l'entreprise. */
+const VERIFICATION_TONES = {
+  PENDING: "warning",
+  VERIFIED: "success",
+  REJECTED: "error",
+  RESTRICTED: "error",
+} as const satisfies Record<string, BadgeTone>;
+
 const styles = StyleSheet.create({
-  logo: {
-    width: 96,
-    height: 96,
-    borderRadius: spacing.sm,
+  identity: {
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+  },
+  center: {
+    textAlign: "center",
+  },
+  logoActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    paddingTop: spacing.ms,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    alignSelf: "stretch",
   },
 });

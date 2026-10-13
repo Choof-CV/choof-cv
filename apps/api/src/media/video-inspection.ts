@@ -174,7 +174,7 @@ export interface VideoLimits {
 
 /**
  * Vidéo de CV : contenu MP4/MOV réel, type et extension déclarés cohérents, durée dans les limites
- * configurées, format vertical (hauteur supérieure à la largeur, cible 9:16 ; vidéos paysage : O-010).
+ * configurées, dimensions d’affichage exactement 9:16 après rotation (§6.3).
  */
 export function inspectVideo(
   bytes: Buffer,
@@ -194,7 +194,7 @@ export function inspectVideo(
   ) {
     return { ok: false, reason: "duration" };
   }
-  if (value.height <= value.width) return { ok: false, reason: "orientation" };
+  if (value.width * 16 !== value.height * 9) return { ok: false, reason: "orientation" };
   return probed;
 }
 

@@ -181,8 +181,10 @@ describe("OpenAPI et accès : routes des invitations", () => {
   const ROUTES = [
     "GET /v1/candidate/invitations",
     "GET /v1/candidate/invitations/{id}",
+    "GET /v1/candidate/invitations/{id}/live",
     "GET /v1/recruiter/invitations",
     "GET /v1/recruiter/invitations/{id}",
+    "GET /v1/recruiter/invitations/{id}/live",
     "POST /v1/candidate/invitations/{id}/accept",
     "POST /v1/candidate/invitations/{id}/answer",
     "POST /v1/candidate/invitations/{id}/decline",
@@ -210,7 +212,14 @@ describe("OpenAPI et accès : routes des invitations", () => {
         >;
       };
       const routes = Object.entries(document.paths)
-        .filter(([path]) => /invitations|info-requests/.test(path))
+        // Routes du Lot 3.I seulement (les invitations aux Speed Meetings, Lot 9, ont leurs propres tests).
+        .filter(
+          ([path]) =>
+            /invitations|info-requests/.test(path) &&
+            !path.includes("/speed-meetings/") &&
+            // Invitations de collègues (équipe de l'entreprise, §7.2) : testées avec l'équipe.
+            !path.includes("/team/"),
+        )
         .flatMap(([path, operations]) =>
           Object.entries(operations).map(([method, operation]) => {
             expect("401" in operation.responses && "403" in operation.responses, path).toBe(true);

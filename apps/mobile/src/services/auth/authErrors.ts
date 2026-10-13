@@ -12,6 +12,9 @@ export type AuthErrorKey =
   | "auth.errors.invalidCredentials"
   | "auth.errors.alreadyRegistered"
   | "auth.errors.notVerified"
+  | "auth.errors.suspended"
+  | "auth.errors.deletionPending"
+  | "auth.errors.staffAccount"
   | "auth.errors.codeInvalid"
   | "auth.errors.codeInvalidLast"
   | "auth.errors.codeExpired"
@@ -21,6 +24,7 @@ export type AuthErrorKey =
   | "auth.errors.invalidForm"
   | "auth.errors.network"
   | "auth.errors.timeout"
+  | "auth.errors.unavailable"
   | "auth.errors.config"
   | "auth.errors.unexpected";
 
@@ -77,7 +81,8 @@ export function describeAuthError(error: ApiError): AuthErrorView {
     case "VALIDATION_FAILED": {
       const fields: AuthErrorView["fields"] = {};
       for (const issue of problem.errors ?? []) {
-        const field = issue.path.split(".")[0] ?? "";
+        const root = issue.path.split(".")[0] ?? "";
+        const field = root === "consentDocuments" ? "consents" : root;
         if (isField(field)) {
           fields[field] = FIELD_ERRORS[field];
         }
@@ -90,6 +95,12 @@ export function describeAuthError(error: ApiError): AuthErrorView {
       return view("auth.errors.alreadyRegistered");
     case "ACCOUNT_NOT_VERIFIED":
       return { ...view("auth.errors.notVerified"), needsVerification: true };
+    case "ACCOUNT_SUSPENDED":
+      return view("auth.errors.suspended");
+    case "ACCOUNT_DELETION_PENDING":
+      return view("auth.errors.deletionPending");
+    case "STAFF_ACCOUNT":
+      return view("auth.errors.staffAccount");
     case "VERIFICATION_CODE_INVALID": {
       const remaining = problem["remainingAttempts"];
       if (typeof remaining !== "number") {
@@ -112,6 +123,7 @@ export function describeAuthError(error: ApiError): AuthErrorView {
     case "UNAUTHORIZED":
       return view("auth.errors.sessionExpired");
     default:
-      return view("auth.errors.unexpected");
+      // API ou dépendance indisponible (503, 500, 502/504 d'un relais) : un nouvel essai a du sens.
+      return view(error.status >= 500 ? "auth.errors.unavailable" : "auth.errors.unexpected");
   }
 }

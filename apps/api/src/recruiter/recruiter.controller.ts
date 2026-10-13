@@ -33,6 +33,7 @@ import type { UploadedMedia } from "../candidate-profile/candidate-media.service
 import { PROBLEM_CONTENT_TYPE } from "../common/errors/problem-details.js";
 import { ZodValidationPipe } from "../common/validation/zod-validation.pipe.js";
 import { MEDIA_LIMITS, PDF_TYPE, PHOTO_TYPES } from "../media/file-inspection.js";
+import { HLS_CONTENT_TYPE } from "../media/streams/streams.service.js";
 import { VIDEO_TYPES } from "../media/video-inspection.js";
 import { PROBLEM_DETAILS_REF, zodToOpenApi } from "../openapi/openapi.js";
 import { companyInputSchema, companySchema, type CompanyView } from "./company.schemas.js";
@@ -446,6 +447,21 @@ export class RecruiterApplicationsController {
     @Body(new ZodValidationPipe(noteInputSchema)) body: z.output<typeof noteInputSchema>,
   ): Promise<{ application: ReceivedApplicationDetailView }> {
     return { application: await this.applications.addNote(recruiter, id, body.body) };
+  }
+
+  /** Streaming adaptatif (HLS) du CV vidéo envoyé : liste principale ; 404 sans streaming. */
+  @Get(":id/video/stream.m3u8")
+  @Header("Cache-Control", NO_STORE)
+  @ApiProduces(HLS_CONTENT_TYPE)
+  @ApiResponse({ status: HttpStatus.OK, description: "Liste principale HLS" })
+  async stream(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<string> {
+    const playlist = await this.applications.stream(recruiter, id);
+    response.type(HLS_CONTENT_TYPE);
+    return playlist;
   }
 
   /** CV vidéo envoyé : entier (200) ou par plage (206, en-tête `Range`). */

@@ -63,7 +63,8 @@ export function describeProfileError(error: ApiError): ProfileErrorView {
     return view("profile.errors.sessionExpired", true);
   }
   if (error.problem?.code !== "VALIDATION_FAILED") {
-    return view("profile.errors.unexpected");
+    // API indisponible (500, 503, 502/504 d'un relais) : un nouvel essai a du sens.
+    return view(error.status >= 500 ? "profile.errors.unavailable" : "profile.errors.unexpected");
   }
   const fields: FieldErrors = {};
   for (const issue of error.problem.errors ?? []) {

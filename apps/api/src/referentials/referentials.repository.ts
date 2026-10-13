@@ -11,6 +11,8 @@ const SIMPLE_TABLES = [
   "education_levels",
   "contract_types",
   "sectors",
+  "responsibility_levels",
+  "education_domains",
 ] as const;
 export type SimpleReferential = (typeof SIMPLE_TABLES)[number];
 

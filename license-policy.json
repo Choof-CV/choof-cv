@@ -21,6 +21,28 @@
       "packages": ["argparse"],
       "decision": "D-047",
       "reason": "chaîne argparse → js-yaml → @nestjs/swagger"
+    },
+    {
+      "license": "CC0-1.0",
+      "packages": ["mdn-data"],
+      "decision": "D-053",
+      "reason": "chaîne mdn-data → css-tree → react-native-svg (pictogrammes et formes de l'application mobile)"
+    },
+    {
+      "license": "MIT-0",
+      "packages": ["nodemailer"],
+      "decision": "D-058",
+      "reason": "envoi SMTP des codes de vérification (§6.1, §9.2) ; dépendance directe de l'API, sans sous-dépendance"
+    },
+    {
+      "license": "OFL-1.1",
+      "packages": [
+        "@expo-google-fonts/archivo",
+        "@expo-google-fonts/ibm-plex-sans",
+        "@expo-google-fonts/ibm-plex-sans-arabic"
+      ],
+      "decision": "D-062",
+      "reason": "polices de la maquette noir et blanc de l'application mobile (licence « MIT AND OFL-1.1 » : code MIT, fichiers de police OFL-1.1) ; dépendances directes, sans sous-dépendance"
     }
   ],
   "validations": [
@@ -68,9 +90,35 @@
       "id": "D-051",
       "date": "2026-09-25",
       "scope": "CC-BY-4.0 autorisée uniquement pour l'outillage (caniuse-lite via browserslist, lu par Babel à la compilation), jamais dans les dépendances d'exécution des applications. Validée pour la branche poc/feed-perf (LOT 05) ; reportée sur la branche feat/mobile-expo-go (application apps/mobile) le 2026-09-27."
+    },
+    {
+      "id": "D-053",
+      "date": "2026-10-02",
+      "scope": "CC0-1.0 autorisée uniquement pour le paquet mdn-data (chaîne mdn-data → css-tree → react-native-svg, application mobile) ; aucune généralisation."
+    },
+    {
+      "id": "D-058",
+      "date": "2026-10-08",
+      "scope": "MIT-0 autorisée uniquement pour le paquet nodemailer (envoi SMTP des e-mails transactionnels) ; validation écrite d'Omar du 08/10/2026 ; aucune généralisation."
+    },
+    {
+      "id": "D-062",
+      "date": "2026-10-12",
+      "scope": "OFL-1.1 (SIL Open Font License 1.1) autorisée uniquement pour les paquets @expo-google-fonts/archivo, @expo-google-fonts/ibm-plex-sans et @expo-google-fonts/ibm-plex-sans-arabic (polices embarquées dans l'application mobile) ; validation écrite d'Omar du 12/10/2026 ; aucune généralisation. Sources : https://openfontlicense.org et https://spdx.org/licenses/OFL-1.1.html."
+    },
+    {
+      "id": "D-063",
+      "date": "2026-10-12",
+      "scope": "LGPL-3.0-or-later autorisée uniquement pour FFmpeg (build BtbN « lgpl », sans --enable-gpl ni --enable-nonfree), exécuté par l'API comme programme séparé, jamais lié au code ni distribué dans les applications mobiles ; validation écrite d'Omar du 12/10/2026 (« je valide la licence FFmpeg LGPL ») ; aucune généralisation. Ne couvre pas les brevets H.264 (OpenH264 compilé dans FFmpeg), question distincte à vérifier avant la production. Sources : https://ffmpeg.org/legal.html et https://github.com/BtbN/FFmpeg-Builds."
     }
   ],
   "nonNpmTools": [
+    {
+      "name": "FFmpeg (build BtbN « lgpl »)",
+      "version": "n8.1.3-14-g330caae0c1 (tag autobuild-2026-10-05-13-07, archive ffmpeg-n8.1.3-14-g330caae0c1-linux64-lgpl-8.1.tar.xz, SHA-256 b4975b9bd90b09dbb176ce0b0cf6efc4b0a2ecbed0d035a66f16ed8ec69f1c70)",
+      "license": "LGPL-3.0-or-later (configuration --enable-version3, sans GPL ni nonfree ; H.264 par OpenH264, BSD-2-Clause) ; bibliothèques incluses dans le build : LICENCE À VÉRIFIER une à une ; brevets H.264 : À VÉRIFIER",
+      "usage": "Traitement vidéo de l'API (compression, miniature, streaming HLS 360p/540p/720p), programme séparé désigné par VIDEO_FFMPEG_PATH ; décision D-063"
+    },
     {
       "name": "actions/checkout",
       "version": "v7.0.1 (3d3c42e5aac5ba805825da76410c181273ba90b1)",

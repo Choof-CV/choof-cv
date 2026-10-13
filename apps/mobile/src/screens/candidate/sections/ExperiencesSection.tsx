@@ -37,10 +37,15 @@ const FIELDS: readonly ExperienceField[] = [
 type Message = { key: SectionErrorKey | "sections.saved" | "sections.deleted"; ok: boolean };
 
 /** Expériences professionnelles (CDC §6.2 : postes, entreprises, dates, missions principales). */
-export function ExperiencesSection({ token, profileExists, onSessionExpired }: SectionProps) {
+export function ExperiencesSection({
+  token,
+  profileExists,
+  onSessionExpired,
+  onCount,
+}: SectionProps) {
   const { t } = useTranslation();
   const fetch = useCallback(() => sectionsApi.experiences.list(token), [token]);
-  const { state, refresh, reload } = useSectionList<Experience>(fetch, onSessionExpired);
+  const { state, refresh, reload } = useSectionList<Experience>(fetch, onSessionExpired, onCount);
   /** `undefined` : liste ; `null` : ajout ; identifiant : modification. */
   const [editing, setEditing] = useState<string | null | undefined>(undefined);
   const [form, setForm] = useState<ExperienceForm>(EMPTY_EXPERIENCE);
@@ -110,7 +115,13 @@ export function ExperiencesSection({ token, profileExists, onSessionExpired }: S
   };
 
   return (
-    <Card title={t("sections.experiences.title")}>
+    <Card
+      title={t("sections.experiences.title")}
+      icon="briefcase"
+      collapsible
+      defaultOpen
+      count={state.status === "ready" ? state.items.length : undefined}
+    >
       {!profileExists ? (
         <AppText tone="muted">{t("sections.profileFirst")}</AppText>
       ) : state.status !== "ready" ? (

@@ -8,6 +8,11 @@ import { ZodValidationPipe } from "../common/validation/zod-validation.pipe.js";
 import { PROBLEM_DETAILS_REF, zodToOpenApi } from "../openapi/openapi.js";
 import { CandidateProfileService } from "./candidate-profile.service.js";
 import {
+  searchPreferencesSchema,
+  searchPreferencesResponseSchema,
+  type SearchPreferences,
+} from "./search-preferences.schemas.js";
+import {
   type ProfileView,
   profileInputSchema,
   profileResponseSchema,
@@ -24,6 +29,23 @@ export class CandidateProfileController {
   constructor(
     @Inject(CandidateProfileService) private readonly profiles: CandidateProfileService,
   ) {}
+
+  @Get("preferences")
+  @ApiResponse({ status: 200, schema: zodToOpenApi(searchPreferencesResponseSchema) })
+  async preferences(
+    @CurrentCandidate() candidate: CandidateIdentity,
+  ): Promise<{ preferences: SearchPreferences }> {
+    return { preferences: await this.profiles.preferences(candidate) };
+  }
+  @Put("preferences")
+  @ApiBody({ schema: zodToOpenApi(searchPreferencesSchema) })
+  @ApiResponse({ status: 200, schema: zodToOpenApi(searchPreferencesResponseSchema) })
+  async savePreferences(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Body(new ZodValidationPipe(searchPreferencesSchema)) input: SearchPreferences,
+  ): Promise<{ preferences: SearchPreferences }> {
+    return { preferences: await this.profiles.savePreferences(candidate, input) };
+  }
 
   @Get()
   @ApiResponse({

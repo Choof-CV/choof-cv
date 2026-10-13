@@ -18,7 +18,7 @@ export const INVITATION_STATUSES = [
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number];
 
 /** Présentiel ou téléphone (entretien vidéo dans l'application : hors Lot 3.I, A2). */
-export const INTERVIEW_MODES = ["ON_SITE", "PHONE"] as const;
+export const INTERVIEW_MODES = ["ON_SITE", "PHONE", "VIDEO"] as const;
 export type InterviewMode = (typeof INTERVIEW_MODES)[number];
 
 export interface InvitationInterview {

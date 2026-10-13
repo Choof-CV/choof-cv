@@ -30,6 +30,16 @@ const GRANT = {
   },
 };
 
+// Réponse d'inscription et de renvoi (202) : destinataire masqué, comme `maskIdentifier` côté API.
+const PENDING = {
+  verification: {
+    channel: "EMAIL",
+    destination: "r***@example.com",
+    expiresInSeconds: 600,
+    resendAvailableInSeconds: 60,
+  },
+};
+
 before(async () => {
   server = createServer((request, response) => {
     let raw = "";
@@ -51,10 +61,9 @@ before(async () => {
         response.end(JSON.stringify({ user: GRANT.user }));
         return;
       }
-      response.writeHead(request.url === "/v1/auth/register" ? 202 : 200, {
-        "content-type": "application/json",
-      });
-      response.end(JSON.stringify(GRANT));
+      const pending = request.url === "/v1/auth/register" || request.url === "/v1/auth/resend-code";
+      response.writeHead(pending ? 202 : 200, { "content-type": "application/json" });
+      response.end(JSON.stringify(pending ? PENDING : GRANT));
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -69,19 +78,17 @@ describe("appels d'authentification (/v1/auth)", () => {
   it("inscription, vérification, renvoi, connexion : POST JSON, sans jeton", async () => {
     const api = createAuthApi(createApiClient({ baseUrl }));
     const consents = { terms: true, privacy: true, dataProcessing: true } as const;
-    assert.equal(
-      (
-        await api.register({
-          role: "RECRUITER",
-          identifier: "r@example.com",
-          password: "12345678",
-          consents,
-        })
-      ).ok,
-      true,
-    );
-    await api.verify("r@example.com", "123456");
-    await api.resendCode("r@example.com");
+    const register = await api.register({
+      role: "RECRUITER",
+      identifier: "r@example.com",
+      password: "12345678",
+      consents,
+    });
+    assert.deepEqual(register.ok && register.data, PENDING);
+    const verify = await api.verify("r@example.com", "123456");
+    assert.equal(verify.ok && verify.data.user.id, GRANT.user.id);
+    const resend = await api.resendCode("r@example.com");
+    assert.equal(resend.ok && resend.data.verification.resendAvailableInSeconds, 60);
     const login = await api.login("r@example.com", "12345678");
     assert.equal(login.ok && login.data.session.token, GRANT.session.token);
 
@@ -104,6 +111,8 @@ describe("appels d'authentification (/v1/auth)", () => {
       consents,
     });
     assert.deepEqual(calls[1]?.body, { identifier: "r@example.com", code: "123456" });
+    assert.deepEqual(calls[2]?.body, { identifier: "r@example.com" });
+    assert.deepEqual(calls[3]?.body, { identifier: "r@example.com", password: "12345678" });
   });
 
   it("session (/me) et déconnexion : jeton envoyé en Authorization: Bearer ; 204 sans corps accepté", async () => {
@@ -137,11 +146,37 @@ describe("messages d'erreur (codes stables de l'API)", () => {
       [http("VERIFICATION_CODE_EXPIRED"), "auth.errors.codeExpired"],
       [http("VERIFICATION_DELIVERY_UNAVAILABLE"), "auth.errors.deliveryUnavailable"],
       [http("UNAUTHORIZED"), "auth.errors.sessionExpired"],
+      // Lot 3.K : compte suspendu par l'administration ; compte d'administration refusé dans l'application.
+      [http("ACCOUNT_SUSPENDED"), "auth.errors.suspended"],
+      [http("STAFF_ACCOUNT"), "auth.errors.staffAccount"],
       [http("CODE_INCONNU"), "auth.errors.unexpected"],
       [{ kind: "network", message: "x" }, "auth.errors.network"],
       [{ kind: "timeout", timeoutMs: 10_000 }, "auth.errors.timeout"],
       [{ kind: "config", reason: "x" }, "auth.errors.config"],
       [{ kind: "parse", status: 200 }, "auth.errors.unexpected"],
+    ];
+    for (const [error, key] of cases) {
+      assert.equal(describeAuthError(error).key, key, JSON.stringify(error));
+    }
+  });
+
+  it("API indisponible (5xx, relais) : message distinct de l'erreur inattendue", () => {
+    const status = (code: number, problemCode?: string): ApiError => ({
+      kind: "http",
+      status: code,
+      problem:
+        problemCode === undefined
+          ? undefined
+          : { type: "urn:x", title: "x", status: code, code: problemCode },
+    });
+    const cases: [ApiError, string][] = [
+      [status(503, "SERVICE_UNAVAILABLE"), "auth.errors.unavailable"],
+      [status(500, "INTERNAL_ERROR"), "auth.errors.unavailable"],
+      [status(502), "auth.errors.unavailable"],
+      [status(504), "auth.errors.unavailable"],
+      // Le code métier reste prioritaire sur le statut.
+      [status(503, "VERIFICATION_DELIVERY_UNAVAILABLE"), "auth.errors.deliveryUnavailable"],
+      [status(404), "auth.errors.unexpected"],
     ];
     for (const [error, key] of cases) {
       assert.equal(describeAuthError(error).key, key, JSON.stringify(error));

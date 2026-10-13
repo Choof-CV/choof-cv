@@ -2,17 +2,19 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { AppText } from "../../../components/index.ts";
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { AppText, Badge, Icon, LargeHeader } from "../../../components/index.ts";
 import type { RootStackParamList } from "../../../navigation/types.ts";
-import { type Application, formatDate, jobsApi } from "../../../services/jobs/index.ts";
+import {
+  type Application,
+  APPLICATION_STATUS_TONES,
+  formatDate,
+  jobsApi,
+} from "../../../services/jobs/index.ts";
 import { useLanguage } from "../../../state/LanguageProvider.tsx";
-import { colors } from "../../../theme/tokens.ts";
+import { colors, radius, spacing } from "../../../theme/tokens.ts";
 import {
   JobCard,
-  jobStyles,
-  LinkButton,
   ListFooter,
   ListStatus,
   useCandidateSession,
@@ -39,34 +41,58 @@ export function ApplicationsScreen() {
     navigation.navigate("ApplicationDetail", { applicationId: application.id });
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
+    <View style={styles.screen}>
       <FlatList
         data={state.status === "ready" ? state.page.items : []}
         keyExtractor={keyOf}
         renderItem={({ item }) => (
-          <JobCard job={item.job} language={language} onPress={() => open(item)}>
-            <AppText variant="label">
-              {`${t("jobs.applications.status")} : ${t(`jobs.status.${item.status}`)}`}
-            </AppText>
-            <AppText variant="caption" tone="muted">
-              {t("jobs.applications.sentOn", { date: formatDate(item.createdAt) })}
-            </AppText>
-          </JobCard>
+          <View style={styles.item}>
+            <JobCard
+              job={{ ...item.job, application: null }}
+              language={language}
+              onPress={() => open(item)}
+            >
+              <View style={styles.status}>
+                <Badge
+                  label={t(`jobs.status.${item.status}`)}
+                  tone={APPLICATION_STATUS_TONES[item.status]}
+                />
+                <AppText variant="caption" tone="muted">
+                  {t("jobs.applications.sentOn", { date: formatDate(item.createdAt) })}
+                </AppText>
+              </View>
+            </JobCard>
+          </View>
         )}
         ListHeaderComponent={
-          <View style={jobStyles.header}>
-            <View style={jobStyles.actions}>
-              <LinkButton
-                label={t("invitations.link")}
+          <View style={styles.header}>
+            <LargeHeader title={t("navigation.tabs.applications")} />
+            <View style={styles.pad}>
+              <Pressable
+                accessibilityRole="button"
                 onPress={() => navigation.navigate("Invitations")}
+                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              >
+                <View style={styles.rowIcon}>
+                  <Icon name="send" size={20} color={colors.primary} />
+                </View>
+                <View style={styles.flex}>
+                  <AppText variant="label">{t("invitations.link")}</AppText>
+                  <AppText variant="caption" tone="muted">
+                    {t("invitations.linkHint")}
+                  </AppText>
+                </View>
+                <Icon name="chevronRight" size={20} color={colors.textTertiary} flipRtl />
+              </Pressable>
+              <ListStatus
+                state={state}
+                loadingLabel={t("jobs.applications.loading")}
+                emptyLabel={t("jobs.applications.empty")}
+                emptyIcon="inbox"
+                emptyMessage={t("jobs.applications.emptyHint")}
+                onRetry={() => void reload()}
               />
             </View>
-            <ListStatus
-              state={state}
-              loadingLabel={t("jobs.applications.loading")}
-              emptyLabel={t("jobs.applications.empty")}
-              onRetry={() => void reload()}
-            />
           </View>
         }
         ListFooterComponent={<ListFooter state={state} onRetry={() => void loadMore()} />}
@@ -79,15 +105,62 @@ export function ApplicationsScreen() {
             tintColor={colors.primary}
           />
         }
-        contentContainerStyle={jobStyles.list}
+        contentContainerStyle={styles.content}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  screen: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  content: {
+    paddingBottom: spacing.lg,
+  },
+  header: {
+    paddingBottom: spacing.ms,
+  },
+  pad: {
+    paddingHorizontal: spacing.ml,
+    gap: spacing.ms,
+  },
+  item: {
+    paddingHorizontal: spacing.ml,
+    paddingBottom: spacing.ms,
+  },
+  status: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingTop: spacing.ms,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.ms,
+    padding: 14,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  pressed: {
+    backgroundColor: colors.background,
+  },
+  rowIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryTint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  flex: {
+    flex: 1,
   },
 });

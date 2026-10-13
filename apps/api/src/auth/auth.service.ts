@@ -16,6 +16,7 @@ import {
 } from "./credentials.js";
 import { type Identifier, maskIdentifier } from "./identifier.js";
 import { VERIFICATION_SENDER, type VerificationSender } from "./verification-sender.js";
+import type { ConsentDocuments } from "./auth.schemas.js";
 
 export interface UserView {
   id: string;
@@ -52,6 +53,8 @@ type LoginOutcome =
   | { kind: "granted"; granted: SessionGranted }
   | { kind: "locked"; retryAfterSeconds: number }
   | { kind: "notVerified" }
+  | { kind: "suspended" }
+  | { kind: "deletionPending" }
   | { kind: "invalid" };
 
 function toView(row: Pick<UserRow, "id" | "role" | "email" | "phone" | "created_at">): UserView {
@@ -62,6 +65,14 @@ function toView(row: Pick<UserRow, "id" | "role" | "email" | "phone" | "created_
     phone: row.phone,
     createdAt: row.created_at.toISOString(),
   };
+}
+
+const SIGNUP_SOURCE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+
+/** Code de source d'un lien d'inscription, normalisé ; toute autre valeur est ignorée (jamais enregistrée). */
+export function signupSource(value: string | undefined): string | null {
+  const code = value?.trim().toLowerCase();
+  return code !== undefined && SIGNUP_SOURCE.test(code) ? code : null;
 }
 
 function channelOf(identifier: Identifier): "EMAIL" | "SMS" {
@@ -92,17 +103,25 @@ export class AuthService {
     role: Role;
     identifier: Identifier;
     password: string;
+    /** Langue des textes affichés à l'inscription (repli : français). */
+    language?: "fr" | "ar" | undefined;
+    consentDocuments?: ConsentDocuments | undefined;
+    /** Origine (§14, A14) : plateforme de l'application et code de source du lien d'inscription. */
+    platform?: "ios" | "android" | null | undefined;
+    source?: string | undefined;
   }): Promise<VerificationPending> {
-    this.sender.ensureAvailable();
+    this.sender.ensureAvailable(channelOf(input.identifier));
     const passwordHash = await hashPassword(input.password);
     const code = generateVerificationCode();
+    const origin = { platform: input.platform ?? null, source: signupSource(input.source) };
 
     await this.repository.transaction(async (db) => {
       const existing = await this.repository.findUser(input.identifier, db);
       let userId: string;
       if (existing === null) {
-        userId = await this.repository.createPendingUser(db, { ...input, passwordHash });
-      } else if (existing.status === "ACTIVE") {
+        userId = await this.repository.createPendingUser(db, { ...input, passwordHash, origin });
+      } else if (existing.status !== "PENDING_VERIFICATION") {
+        // Compte actif ou suspendu (Lot 3.K) : jamais remplacé par une nouvelle inscription.
         throw new ProblemException(HttpStatus.CONFLICT, ErrorCode.IDENTIFIER_ALREADY_REGISTERED);
       } else {
         // Compte jamais vérifié : la nouvelle inscription le remplace (le code part au vrai titulaire).
@@ -115,9 +134,15 @@ export class AuthService {
           throw tooManyRequests(wait);
         }
         userId = existing.id;
-        await this.repository.resetPendingUser(db, userId, { ...input, passwordHash });
+        await this.repository.resetPendingUser(db, userId, { ...input, passwordHash, origin });
       }
-      await this.repository.recordConsents(db, userId, LEGAL_DOCUMENTS_VERSION);
+      await this.repository.recordConsents(
+        db,
+        userId,
+        LEGAL_DOCUMENTS_VERSION,
+        input.language ?? "fr",
+        input.consentDocuments,
+      );
       await this.repository.replaceRegistrationCode(db, {
         userId,
         channel: channelOf(input.identifier),
@@ -129,9 +154,13 @@ export class AuthService {
     return this.deliver(input.identifier, code);
   }
 
+  consentSnapshots(language: "fr" | "ar") {
+    return this.repository.consentSnapshots(language);
+  }
+
   /** Nouvel envoi du code d'inscription. Réponse identique si le compte n'existe pas (pas d'énumération). */
   async resendCode(identifier: Identifier): Promise<VerificationPending> {
-    this.sender.ensureAvailable();
+    this.sender.ensureAvailable(channelOf(identifier));
     const code = generateVerificationCode();
     const sent = await this.repository.transaction(async (db) => {
       const user = await this.repository.findUser(identifier, db);
@@ -204,6 +233,14 @@ export class AuthService {
         return { kind: "invalid" };
       }
       await this.repository.resetLoginFailures(db, user.id);
+      // Compte suspendu par l'administration (§10) : refus annoncé seulement après un mot de passe correct.
+      if (user.status === "SUSPENDED") {
+        return { kind: "suspended" };
+      }
+      // Suppression du compte demandée (Lot 10, §11) : plus aucune session.
+      if (user.status === "DELETION_PENDING") {
+        return { kind: "deletionPending" };
+      }
       // Mot de passe correct mais compte non vérifié : l'app propose la saisie du code.
       if (user.status !== "ACTIVE") {
         return { kind: "notVerified" };
@@ -217,8 +254,83 @@ export class AuthService {
         throw tooManyRequests(outcome.retryAfterSeconds);
       case "notVerified":
         throw new ProblemException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_NOT_VERIFIED);
+      case "suspended":
+        throw new ProblemException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_SUSPENDED);
+      case "deletionPending":
+        throw new ProblemException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_DELETION_PENDING);
       case "invalid":
         throw new ProblemException(HttpStatus.UNAUTHORIZED, ErrorCode.INVALID_CREDENTIALS);
+    }
+  }
+
+  // Récupération du mot de passe (Lot 10, §9.2 « récupération », §11).
+
+  /**
+   * Demande d'un code de réinitialisation : envoyé aux seuls comptes vérifiés et actifs ; réponse IDENTIQUE dans
+   * tous les cas (compte inconnu, non vérifié, suspendu, délai entre deux envois) : aucune énumération des comptes.
+   */
+  async forgotPassword(identifier: Identifier): Promise<VerificationPending> {
+    this.sender.ensureAvailable(channelOf(identifier));
+    const code = generateVerificationCode();
+    const sent = await this.repository.transaction(async (db) => {
+      const user = await this.repository.findUser(identifier, db);
+      if (user?.status !== "ACTIVE") return false;
+      const wait = await this.repository.resendWaitSeconds(
+        db,
+        user.id,
+        AUTH_LIMITS.resendCooldownSeconds,
+        "PASSWORD_RESET",
+      );
+      if (wait > 0) return false;
+      await this.repository.replaceRegistrationCode(db, {
+        userId: user.id,
+        channel: channelOf(identifier),
+        codeHash: hashVerificationCode(user.id, code),
+        ttlSeconds: AUTH_LIMITS.codeTtlSeconds,
+        purpose: "PASSWORD_RESET",
+      });
+      return true;
+    });
+    return sent ? this.deliver(identifier, code, "PASSWORD_RESET") : this.pending(identifier);
+  }
+
+  /**
+   * Nouveau mot de passe avec le code reçu : mêmes règles que le code d'inscription (durée, essais) ; toutes les
+   * sessions du compte sont révoquées ; l'utilisateur se reconnecte.
+   */
+  async resetPassword(identifier: Identifier, code: string, password: string): Promise<void> {
+    const passwordHash = await hashPassword(password);
+    const outcome = await this.repository.transaction<
+      { kind: "done" } | { kind: "rejected"; code: ErrorCode; extensions: Record<string, unknown> }
+    >(async (db) => {
+      const user = await this.repository.findUser(identifier, db);
+      const current =
+        user?.status === "ACTIVE"
+          ? await this.repository.currentRegistrationCode(db, user.id, "PASSWORD_RESET")
+          : null;
+      if (user === null || current === null) {
+        return { kind: "rejected", code: ErrorCode.VERIFICATION_CODE_INVALID, extensions: {} };
+      }
+      if (current.expired || current.attempts >= AUTH_LIMITS.codeMaxAttempts) {
+        return { kind: "rejected", code: ErrorCode.VERIFICATION_CODE_EXPIRED, extensions: {} };
+      }
+      if (!sameHash(current.code_hash, hashVerificationCode(user.id, code))) {
+        const attempts = await this.repository.recordCodeFailure(db, current.id);
+        return {
+          kind: "rejected",
+          code: ErrorCode.VERIFICATION_CODE_INVALID,
+          extensions: { remainingAttempts: Math.max(AUTH_LIMITS.codeMaxAttempts - attempts, 0) },
+        };
+      }
+      await this.repository.resetPassword(db, {
+        userId: user.id,
+        codeId: current.id,
+        passwordHash,
+      });
+      return { kind: "done" };
+    });
+    if (outcome.kind === "rejected") {
+      throw new ProblemException(HttpStatus.BAD_REQUEST, outcome.code, outcome.extensions);
     }
   }
 
@@ -228,6 +340,12 @@ export class AuthService {
       return null;
     }
     const row: SessionUserRow | null = await this.repository.findActiveSession(sha256(token));
+    return row === null ? null : { sessionId: row.session_id, user: toView(row) };
+  }
+
+  /** Session encore valide désignée par un lien de fichier signé. */
+  async authenticateSession(sessionId: string): Promise<AuthenticatedSession | null> {
+    const row = await this.repository.findActiveSessionById(sessionId);
     return row === null ? null : { sessionId: row.session_id, user: toView(row) };
   }
 
@@ -248,12 +366,17 @@ export class AuthService {
     return { session: { token, expiresAt: expiresAt.toISOString() }, user: toView(user) };
   }
 
-  private async deliver(identifier: Identifier, code: string): Promise<VerificationPending> {
+  private async deliver(
+    identifier: Identifier,
+    code: string,
+    purpose: "REGISTRATION" | "PASSWORD_RESET" = "REGISTRATION",
+  ): Promise<VerificationPending> {
     await this.sender.send({
       channel: channelOf(identifier),
       to: identifier.value,
       maskedTo: maskIdentifier(identifier),
       code,
+      purpose,
     });
     return this.pending(identifier);
   }

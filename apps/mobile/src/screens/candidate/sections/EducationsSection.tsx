@@ -59,10 +59,11 @@ export function EducationsSection({
   language,
   profileExists,
   onSessionExpired,
+  onCount,
 }: SectionProps) {
   const { t } = useTranslation();
   const fetch = useCallback(() => sectionsApi.educations.list(token), [token]);
-  const { state, refresh, reload } = useSectionList<Education>(fetch, onSessionExpired);
+  const { state, refresh, reload } = useSectionList<Education>(fetch, onSessionExpired, onCount);
   const [editing, setEditing] = useState<string | null | undefined>(undefined);
   const [form, setForm] = useState<EducationForm>(EMPTY_EDUCATION);
   const [errors, setErrors] = useState<EducationErrors>({});
@@ -150,7 +151,12 @@ export function EducationsSection({
   };
 
   return (
-    <Card title={t("sections.educations.title")}>
+    <Card
+      title={t("sections.educations.title")}
+      icon="grad"
+      collapsible
+      count={state.status === "ready" ? state.items.length : undefined}
+    >
       {!profileExists ? (
         <AppText tone="muted">{t("sections.profileFirst")}</AppText>
       ) : state.status !== "ready" ? (

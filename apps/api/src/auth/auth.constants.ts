@@ -14,11 +14,22 @@ export const AUTH_LIMITS = {
 } as const;
 
 /**
- * Version des documents acceptés à l'inscription (conditions, confidentialité, traitement des données).
- * PROVISOIRE : les textes juridiques validés n'existent pas encore ; la version réelle sera enregistrée
- * dès leur publication (avis juridique requis avant toute ouverture au public).
+ * Version des documents acceptés à l'inscription (conditions, confidentialité, traitement des données) tant
+ * qu'aucun texte n'est publié. PROVISOIRE : les textes juridiques validés n'existent pas encore (à fournir par
+ * Choof CV, avis juridique requis avant toute ouverture au public) ; dès leur publication (§10 « Contenus »), la
+ * version publiée est enregistrée et liée à son instantané figé (Lot 10.B, `content_page_versions`).
  */
 export const LEGAL_DOCUMENTS_VERSION = "provisoire-2026-09-27";
 
-export const ROLES = ["CANDIDATE", "RECRUITER"] as const;
+/**
+ * Rôles des comptes (§11 « rôles séparés pour candidats, recruteurs, modérateurs et administrateurs »). Un compte =
+ * un rôle (A11). Inscription publique : candidat ou recruteur seulement ; comptes d'administration (Lot 3.K) créés
+ * en ligne de commande (`db/staff.ts`), jamais par l'API.
+ */
+export const ROLES = ["CANDIDATE", "RECRUITER", "MODERATOR", "ADMIN"] as const;
 export type Role = (typeof ROLES)[number];
+export const PUBLIC_ROLES = ["CANDIDATE", "RECRUITER"] as const;
+export type PublicRole = (typeof PUBLIC_ROLES)[number];
+/** Modérateur : signalements et CV vidéo ; administrateur : tout, dont comptes et entreprises. */
+export const STAFF_ROLES = ["MODERATOR", "ADMIN"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];

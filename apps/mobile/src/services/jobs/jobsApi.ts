@@ -1,5 +1,14 @@
 import type { ApiClient } from "../api/client.ts";
+import { expectShape } from "../api/shape.ts";
 import type { ApiResult } from "../api/types.ts";
+import {
+  isApplicationDetailResponse,
+  isApplicationsPage,
+  isFavoritesPage,
+  isJobDetailResponse,
+  isJobFavoriteAdded,
+  isJobsPage,
+} from "./responses.ts";
 import type {
   Application,
   ApplicationDetail,
@@ -39,49 +48,74 @@ export function searchParams(filters: JobFilters, cursor?: string | null) {
 
 /**
  * Offres, favoris et candidatures du candidat connecté (session obligatoire, rôle CANDIDAT). Les identifiants
- * d'URL désignent une offre ou une candidature, jamais un candidat.
+ * d'URL désignent une offre ou une candidature, jamais un candidat. Chaque réponse réussie est contrôlée
+ * (forme ou statut inattendu → erreur `parse`) : une candidature n'est confirmée que si l'API la renvoie.
  */
 export function createJobsApi(client: ApiClient) {
   const id = (value: string) => encodeURIComponent(value);
   const page = (cursor?: string | null) => query({ cursor: cursor ?? undefined, limit: PAGE_SIZE });
+  const application = async (pending: Promise<ApiResult<unknown>>) =>
+    expectShape(await pending, isApplicationDetailResponse);
 
   return {
-    search: (
+    search: async (
       token: string,
       filters: JobFilters,
       cursor?: string | null,
     ): Promise<ApiResult<Page<JobSummary>>> =>
-      client.get(`/v1/candidate/jobs${query(searchParams(filters, cursor))}`, { token }),
-    detail: (token: string, jobId: string): Promise<ApiResult<{ job: JobDetail }>> =>
-      client.get(`/v1/candidate/jobs/${id(jobId)}`, { token }),
+      expectShape(
+        await client.get(`/v1/candidate/jobs${query(searchParams(filters, cursor))}`, { token }),
+        isJobsPage,
+      ),
+    detail: async (token: string, jobId: string): Promise<ApiResult<{ job: JobDetail }>> =>
+      expectShape(
+        await client.get(`/v1/candidate/jobs/${id(jobId)}`, { token }),
+        isJobDetailResponse,
+      ),
 
-    favorites: (token: string, cursor?: string | null): Promise<ApiResult<Page<Favorite>>> =>
-      client.get(`/v1/candidate/favorites${page(cursor)}`, { token }),
-    addFavorite: (
+    favorites: async (token: string, cursor?: string | null): Promise<ApiResult<Page<Favorite>>> =>
+      expectShape(
+        await client.get(`/v1/candidate/favorites${page(cursor)}`, { token }),
+        isFavoritesPage,
+      ),
+    addFavorite: async (
       token: string,
       jobId: string,
     ): Promise<ApiResult<{ favorite: { jobOfferId: string; createdAt: string } }>> =>
-      client.post(`/v1/candidate/favorites/${id(jobId)}`, undefined, { token }),
+      expectShape(
+        await client.post(`/v1/candidate/favorites/${id(jobId)}`, undefined, { token }),
+        isJobFavoriteAdded,
+      ),
     removeFavorite: (token: string, jobId: string): Promise<ApiResult<undefined>> =>
       client.delete(`/v1/candidate/favorites/${id(jobId)}`, { token }),
 
-    applications: (token: string, cursor?: string | null): Promise<ApiResult<Page<Application>>> =>
-      client.get(`/v1/candidate/applications${page(cursor)}`, { token }),
+    applications: async (
+      token: string,
+      cursor?: string | null,
+    ): Promise<ApiResult<Page<Application>>> =>
+      expectShape(
+        await client.get(`/v1/candidate/applications${page(cursor)}`, { token }),
+        isApplicationsPage,
+      ),
     application: (
       token: string,
       applicationId: string,
     ): Promise<ApiResult<{ application: ApplicationDetail }>> =>
-      client.get(`/v1/candidate/applications/${id(applicationId)}`, { token }),
+      application(client.get(`/v1/candidate/applications/${id(applicationId)}`, { token })),
     apply: (
       token: string,
       input: ApplicationInput,
     ): Promise<ApiResult<{ application: ApplicationDetail }>> =>
-      client.post("/v1/candidate/applications", input, { token }),
+      application(client.post("/v1/candidate/applications", input, { token })),
     withdraw: (
       token: string,
       applicationId: string,
     ): Promise<ApiResult<{ application: ApplicationDetail }>> =>
-      client.post(`/v1/candidate/applications/${id(applicationId)}/withdraw`, undefined, { token }),
+      application(
+        client.post(`/v1/candidate/applications/${id(applicationId)}/withdraw`, undefined, {
+          token,
+        }),
+      ),
   };
 }
 

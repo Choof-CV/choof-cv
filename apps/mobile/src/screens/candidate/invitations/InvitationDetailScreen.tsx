@@ -142,6 +142,17 @@ export function InvitationDetailScreen({ route, navigation }: Props) {
           {t("invitations.receivedOn", { date: formatDate(invitation.createdAt) })}
         </AppText>
         {invitation.interview === null ? null : <InterviewFacts interview={invitation.interview} />}
+        {invitation.interview?.mode === "VIDEO" && invitation.status === "ACCEPTED" ? (
+          <Button
+            label={t("live.join")}
+            icon="video"
+            onPress={() =>
+              navigation.navigate("LiveCall", {
+                source: { kind: "interview", role: "CANDIDATE", invitationId: invitation.id },
+              })
+            }
+          />
+        ) : null}
         {invitation.message === null ? null : (
           <TextBlock
             label={

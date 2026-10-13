@@ -265,10 +265,11 @@ Dans Ubuntu, à la racine du dépôt :
 
 ```bash
 docker build -f apps/api/Dockerfile -t choofcv-api:local .
-bash apps/api/scripts/validate-image.sh choofcv-api:local
+docker build -f apps/api/Dockerfile --target migrate -t choofcv-migrate:local .
+bash apps/api/scripts/validate-image.sh choofcv-api:local choofcv-migrate:local
 ```
 
-La validation démarre une base et l'API dans des conteneurs temporaires (supprimés à la fin) et vérifie l'utilisateur non root, `/health`, OpenAPI, le format d'erreur et les logs. La CI exécute les mêmes commandes.
+La validation démarre une base et l'API dans des conteneurs temporaires (supprimés à la fin), applique les migrations avec l'image d'outillage (puis vérifie qu'un second passage n'a rien à faire) et vérifie l'utilisateur non root, `/health`, OpenAPI, le format d'erreur, les logs, FFmpeg (encodeur OpenH264, licence et sources présentes) et la commande des comptes du personnel. La CI exécute les mêmes commandes. Déploiement : [DEPLOIEMENT-ET-REPRISE.md](DEPLOIEMENT-ET-REPRISE.md).
 
 ### 14.6 Migrations de la base (LOT 08)
 
@@ -414,3 +415,8 @@ Critère du roadmap : « poste vierge opérationnel via le runbook seul ». Proc
 | 9 | Section 7 | Services arrêtés, volumes listés |
 
 Consigner la date, la machine, les versions obtenues et tout écart dans l'historique de TECHNICAL-DECISIONS.md.
+
+
+## Continuation de durcissement — 05/10/2026
+
+Procédures locales et de test, Lots 3.J à 10.B : [HARDENING-OPERATIONS.md](HARDENING-OPERATIONS.md). Ce complément couvre les variables, migrations, sauvegarde/restauration jetables, mesures API, incidents et reprise par un tiers. Le worker autonome reste un squelette ; les traitements périodiques métier tournent actuellement dans le processus API. Il ne constitue ni déploiement ni validation sur appareils réels.

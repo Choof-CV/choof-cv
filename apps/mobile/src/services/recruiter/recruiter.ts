@@ -1,6 +1,8 @@
 import type { ApiError } from "../api/types.ts";
+import { checkPhoto } from "../candidateMedia/media.ts";
+import type { PickedFile } from "../candidateMedia/types.ts";
 import type { LabelledRef } from "../candidateProfile/types.ts";
-import type { LanguageLevel } from "../jobs/types.ts";
+import type { ApplicationStatus, LanguageLevel } from "../jobs/types.ts";
 import type {
   Company,
   CompanyInput,
@@ -9,7 +11,62 @@ import type {
   JobOfferStatus,
   JobTransition,
   RecruiterJob,
+  RecruiterStatus,
 } from "./types.ts";
+
+/** Étapes d'avancement d'une candidature (frise) ; la décision finale est indiquée à part. */
+export const PIPELINE_STEPS = ["SENT", "VIEWED", "SHORTLISTED", "INTERVIEW"] as const;
+export type PipelineStep = (typeof PIPELINE_STEPS)[number];
+export type PipelineStepState = "done" | "current" | "upcoming";
+
+export interface Pipeline {
+  steps: { status: PipelineStep; state: PipelineStepState }[];
+  /** Décision finale (retenue, refusée) ou retrait du candidat ; `null` tant qu'aucune n'est prise. */
+  decision: "HIRED" | "REJECTED" | "WITHDRAWN" | null;
+}
+
+const isPipelineStep = (status: ApplicationStatus): status is PipelineStep =>
+  (PIPELINE_STEPS as readonly string[]).includes(status);
+
+/**
+ * Frise d'une candidature : étapes franchies, étape en cours, étapes à venir. Après une décision ou un retrait,
+ * l'avancement s'arrête à la dernière étape atteinte (d'après l'historique).
+ */
+export function applicationPipeline(
+  status: ApplicationStatus,
+  history: readonly { to: ApplicationStatus }[],
+): Pipeline {
+  const decision =
+    status === "HIRED" || status === "REJECTED" || status === "WITHDRAWN" ? status : null;
+  const reached: PipelineStep =
+    decision === null && isPipelineStep(status)
+      ? status
+      : (history
+          .map((entry) => entry.to)
+          .filter(isPipelineStep)
+          .pop() ?? "SENT");
+  const index = PIPELINE_STEPS.indexOf(reached);
+  return {
+    steps: PIPELINE_STEPS.map((step, position) => ({
+      status: step,
+      state:
+        position < index || (decision !== null && position === index)
+          ? "done"
+          : position === index
+            ? "current"
+            : "upcoming",
+    })),
+    decision,
+  };
+}
+
+/** Action principale proposée au recruteur : le statut suivant permis, vers l'avant (jamais le refus). */
+export function primaryTransition(allowed: readonly RecruiterStatus[]): RecruiterStatus | null {
+  for (const status of ["SHORTLISTED", "INTERVIEW", "HIRED"] as const) {
+    if (allowed.includes(status)) return status;
+  }
+  return null;
+}
 
 /** Clés i18n des erreurs (catalogue `recruiter.errors.*`). */
 export type RecruiterErrorKey =
@@ -21,11 +78,19 @@ export type RecruiterErrorKey =
   | "recruiter.errors.incomplete"
   | "recruiter.errors.deadlinePassed"
   | "recruiter.errors.publicationLimit"
+  | "recruiter.errors.publicationLimitUnconfigured"
   | "recruiter.errors.invalidTransition"
   | "recruiter.errors.notFound"
   | "recruiter.errors.tooLarge"
   | "recruiter.errors.invalidImage"
   | "recruiter.errors.storageUnavailable"
+  | "recruiter.errors.forbidden"
+  | "recruiter.errors.tooManyRequests"
+  | "recruiter.errors.listOutdated"
+  | "recruiter.errors.unavailable"
+  | "recruiter.errors.uploadInterrupted"
+  | "recruiter.errors.pickerFailed"
+  | "recruiter.errors.companyRestricted"
   | "recruiter.errors.sessionExpired"
   | "recruiter.errors.network"
   | "recruiter.errors.timeout"
@@ -68,6 +133,8 @@ export function describeRecruiterError(error: ApiError): RecruiterErrorView {
         return view("recruiter.errors.companyRequired");
       }
       if (has("publication_limit")) return view("recruiter.errors.publicationLimit");
+      if (has("publication_limit_unconfigured"))
+        return view("recruiter.errors.publicationLimitUnconfigured");
       if (has("past")) return view("recruiter.errors.deadlinePassed");
       if (has("required")) return view("recruiter.errors.incomplete");
       if (has("invalid_status")) return view("recruiter.errors.invalidStatus");
@@ -75,7 +142,19 @@ export function describeRecruiterError(error: ApiError): RecruiterErrorView {
       return view("recruiter.errors.unexpected");
     case 400:
       if (has("unknown_or_inactive")) return view("recruiter.errors.referenceUnavailable");
+      // Pagination : curseur refusé (liste modifiée entre deux pages) → recharger depuis le début.
+      if (issues.some((issue) => issue.path === "cursor")) {
+        return view("recruiter.errors.listOutdated");
+      }
       return view("recruiter.errors.invalidForm");
+    case 403:
+      // Entreprise refusée ou restreinte par l'administration (Lot 3.K) : actions sortantes bloquées.
+      if (issues.some((issue) => issue.path === "company" && issue.code === "restricted")) {
+        return view("recruiter.errors.companyRestricted");
+      }
+      return view("recruiter.errors.forbidden");
+    case 429:
+      return view("recruiter.errors.tooManyRequests");
     case 413:
       return view("recruiter.errors.tooLarge");
     case 415:
@@ -84,8 +163,36 @@ export function describeRecruiterError(error: ApiError): RecruiterErrorView {
     case 503:
       return view("recruiter.errors.storageUnavailable");
     default:
-      return view("recruiter.errors.unexpected");
+      // API indisponible (500, 502/504 d'un relais) : un nouvel essai a du sens.
+      return view(
+        error.status >= 500 ? "recruiter.errors.unavailable" : "recruiter.errors.unexpected",
+      );
   }
+}
+
+/**
+ * Erreur pendant l'envoi du logo : une coupure réseau ou un délai dépassé est présenté comme un envoi
+ * interrompu ; les autres erreurs comme pour tout appel.
+ */
+export function describeLogoUploadError(error: ApiError): RecruiterErrorView {
+  if (error.kind === "network" || error.kind === "timeout") {
+    return { key: "recruiter.errors.uploadInterrupted", sessionExpired: false };
+  }
+  return describeRecruiterError(error);
+}
+
+/** L'API a refusé l'action faute de fiche entreprise (409) : l'écran oriente vers sa création. */
+export function needsCompany(key: string): boolean {
+  return key === "recruiter.errors.companyRequired";
+}
+
+/** Contrôle du logo avant envoi (mêmes règles que la photo côté API : JPEG, PNG ou WebP, 5 Mo au plus). */
+export function checkLogo(file: PickedFile): RecruiterErrorKey | undefined {
+  const problem = checkPhoto(file);
+  if (problem === undefined) return undefined;
+  return problem === "media.errors.tooLarge"
+    ? "recruiter.errors.tooLarge"
+    : "recruiter.errors.invalidImage";
 }
 
 /** Actions permises selon le statut de l'offre (mêmes règles que l'API). */
@@ -248,6 +355,10 @@ export interface JobForm {
   requiresMobility: boolean;
   /** Date limite `AAAA-MM-JJ` ; vide : aucune. */
   closesAt: string;
+  /** Date de prise de poste `AAAA-MM-JJ` ; vide : non précisée (critère « Disponibilité » du §8). */
+  startDate: string;
+  /** Niveau de formation minimal ; `null` : non précisé (critère « Langues et formation » du §8). */
+  educationLevelId: string | null;
   skills: { skill: LabelledRef; required: boolean }[];
   languages: { language: LabelledRef; minLevel: LanguageLevel | null; required: boolean }[];
 }
@@ -275,6 +386,8 @@ export function jobFormFromJob(job: RecruiterJob | null): JobForm {
     remotePossible: job?.remotePossible ?? false,
     requiresMobility: job?.requiresMobility ?? false,
     closesAt: job?.closesAt === null || job === null ? "" : localDate(job.closesAt),
+    startDate: job?.startDate ?? "",
+    educationLevelId: job?.educationLevel?.id ?? null,
     skills: (job?.skills ?? []).map(({ required, ...skill }) => ({ skill, required })),
     languages: (job?.languages ?? []).map(({ required, minLevel, ...language }) => ({
       language,
@@ -310,6 +423,9 @@ export function validateJobForm(
     if (!validDate(closesAt)) errors.closesAt = "recruiter.form.date";
     else if (closesAt < today) errors.closesAt = "recruiter.form.pastDate";
   }
+  // Prise de poste : date réelle (une date passée reste permise : poste à pourvoir dès que possible).
+  const startDate = form.startDate.trim();
+  if (startDate !== "" && !validDate(startDate)) errors.startDate = "recruiter.form.date";
   return errors;
 }
 
@@ -328,6 +444,9 @@ export function toJobInput(form: JobForm): JobOfferInput {
     remotePossible: form.remotePossible,
     requiresMobility: form.requiresMobility,
     closesAt: closesAt === "" ? null : new Date(`${closesAt}T23:59:59`).toISOString(),
+    // Toujours envoyés (l'application gère ces champs) : vide ou non précisé → `null`.
+    startDate: form.startDate.trim() === "" ? null : form.startDate.trim(),
+    educationLevelId: form.educationLevelId,
     skills: form.skills.map((item) => ({ skillId: item.skill.id, required: item.required })),
     languages: form.languages.map((item) => ({
       languageId: item.language.id,

@@ -18,3 +18,18 @@ export function directionRequest(
   const rtl = isRtlLanguage(language);
   return currentIsRtl === rtl ? null : { allowRTL: rtl, forceRTL: rtl };
 }
+
+/** Réapplique aussi les préférences en attente, même si le sens affiché convient déjà. */
+export function applyDirection(
+  manager: {
+    isRTL: boolean;
+    allowRTL: (value: boolean) => void;
+    forceRTL: (value: boolean) => void;
+  },
+  language: Language,
+): boolean {
+  const rtl = isRtlLanguage(language);
+  manager.allowRTL(rtl);
+  manager.forceRTL(rtl);
+  return directionRequest(manager.isRTL, language) !== null;
+}

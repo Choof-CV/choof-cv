@@ -21,11 +21,14 @@ export interface CompanyRow {
   logo_height: number | null;
   verification_status: VerificationStatus;
   verified_at: Date | null;
+  verification_reason: string | null;
   first_name: string | null;
   last_name: string | null;
   job_title: string | null;
   professional_email: string | null;
   professional_phone: string | null;
+  /** Le recruteur connecté est le représentant (créateur) de l'entreprise. */
+  is_representative: boolean;
   open_offers: number;
   created_at: Date;
   updated_at: Date;
@@ -80,18 +83,32 @@ export class CompanyRepository {
     return rows[0]?.company_id;
   }
 
+  /** Statut de vérification de l'entreprise (Lot 3.K : refus et restriction bloquent les actions sortantes). */
+  async verificationStatusOf(
+    companyId: string,
+    db: Queryable = this.pool,
+  ): Promise<string | undefined> {
+    const { rows } = await db.query<{ verification_status: string }>(
+      "SELECT verification_status FROM companies WHERE id = $1",
+      [companyId],
+    );
+    return rows[0]?.verification_status;
+  }
+
   async find(recruiterUserId: string, db: Queryable = this.pool): Promise<CompanyRow | undefined> {
     const { rows } = await db.query<CompanyRow>(
       `SELECT c.id, c.name, ${reference("s")} AS sector,
          CASE WHEN ci.id IS NULL THEN NULL ELSE json_build_object('id', ci.id, 'code', ci.code,
            'labelFr', ci.label_fr, 'labelAr', ci.label_ar, 'regionId', ci.region_id) END AS city,
          c.size_range, c.description, c.website_url, c.social_urls, c.logo_key, c.logo_mime, c.logo_width,
-         c.logo_height, c.verification_status, c.verified_at, m.first_name, m.last_name, m.job_title,
-         m.professional_email, m.professional_phone,
+         c.logo_height, c.verification_status, c.verified_at, c.verification_reason, r.first_name, r.last_name,
+         r.job_title,
+         r.professional_email, r.professional_phone, m.is_representative,
          (SELECT count(*)::int FROM job_offers j WHERE j.company_id = c.id AND j.status = 'PUBLISHED'
            AND (j.closes_at IS NULL OR j.closes_at > now())) AS open_offers,
          c.created_at, c.updated_at
        FROM company_members m JOIN companies c ON c.id = m.company_id
+         LEFT JOIN company_members r ON r.company_id = c.id AND r.is_representative
          LEFT JOIN sectors s ON s.id = c.sector_id LEFT JOIN cities ci ON ci.id = c.city_id
        WHERE m.user_id = $1`,
       [recruiterUserId],
@@ -108,8 +125,8 @@ export class CompanyRepository {
     const companyId = rows[0]?.id ?? "";
     await db.query(
       `INSERT INTO company_members (company_id, user_id, first_name, last_name, job_title, professional_email,
-         professional_phone)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+         professional_phone, is_representative)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, true)`,
       [companyId, recruiterUserId, ...representativeValues(input)],
     );
     return companyId;
@@ -130,7 +147,7 @@ export class CompanyRepository {
     await db.query(
       `UPDATE company_members SET first_name = $3, last_name = $4, job_title = $5, professional_email = $6,
          professional_phone = $7
-       WHERE company_id = $1 AND user_id = $2`,
+       WHERE company_id = $1 AND user_id = $2 AND is_representative`,
       [companyId, recruiterUserId, ...representativeValues(input)],
     );
   }

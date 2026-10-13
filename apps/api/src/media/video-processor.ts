@@ -1,11 +1,21 @@
 import type { MediaStorage } from "./media-storage.js";
 import { probeVideo } from "./video-inspection.js";
+import type { PackagedStream } from "./video-stream.js";
 
 /** Résultat du traitement d'une vidéo stockée. */
 export interface ProcessedVideo {
   durationMs: number;
   width: number;
   height: number;
+  /** Optional real encoded output. Verification-only adapters never manufacture these bytes. */
+  media?: {
+    video: Buffer;
+    thumbnail: Buffer;
+    thumbnailWidth: number;
+    thumbnailHeight: number;
+    /** Streaming adaptatif (HLS, plusieurs qualités regroupées), quand l'encodeur le produit. */
+    stream?: PackagedStream;
+  };
 }
 
 /** Échec du traitement : `transient` (stockage indisponible, nouvelle tentative) ou définitif. */
@@ -52,6 +62,7 @@ export class VerificationVideoProcessor implements VideoProcessor {
     const probed = probeVideo(bytes);
     if (!probed.ok) throw new VideoProcessingError(false, `vidéo invalide (${probed.reason})`);
     const { durationMs, width, height } = probed.value;
+    if (width * 16 !== height * 9) throw new VideoProcessingError(false, "vidéo hors format 9:16");
     return { durationMs, width, height };
   }
 }

@@ -73,6 +73,8 @@ function view(row: RecruiterJobRow): RecruiterJobView {
     remotePossible: row.remote_possible,
     requiresMobility: row.requires_mobility,
     closesAt: row.closes_at?.toISOString() ?? null,
+    startDate: row.starts_on,
+    educationLevel: row.education_level,
     skills: row.skills,
     languages: row.languages,
     missingForPublication: missingForPublication({
@@ -87,6 +89,10 @@ function view(row: RecruiterJobRow): RecruiterJobView {
     publishedAt: row.published_at?.toISOString() ?? null,
     closedAt: row.closed_at?.toISOString() ?? null,
     archivedAt: row.archived_at?.toISOString() ?? null,
+    removal:
+      row.removed_at === null || row.removal_reason === null
+        ? null
+        : { reason: row.removal_reason, removedAt: row.removed_at.toISOString() },
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -177,7 +183,13 @@ export class RecruiterJobsService {
       if (!rule.from.includes(locked.status)) {
         throw conflict([{ path: "status", code: "invalid_status" }]);
       }
+      // Offre retirée par l'administration (Lot 10) : jamais republiée.
+      if (locked.removed && rule.to === "PUBLISHED") {
+        throw conflict([{ path: "status", code: "removed_by_moderation" }]);
+      }
       if (rule.to === "PUBLISHED") {
+        // Publication et réactivation : refusées à une entreprise refusée ou restreinte (Lot 3.K).
+        await this.company.assertNotRestricted(companyId, db);
         checkPublishable(locked, locked.closes_at);
         await this.checkPublicationLimit(db, companyId);
       }
@@ -207,14 +219,16 @@ export class RecruiterJobsService {
 
   /**
    * §7.1 : sans vérification par l'administrateur, publication limitée. Plafond réglable (`recruiter_settings`) ;
-   * aucun plafond tant que la valeur n'est pas décidée (O-038). L'entreprise est verrouillée : deux publications
+   * publication refusée tant que la valeur n'est pas décidée (O-038). L'entreprise est verrouillée : deux publications
    * simultanées ne dépassent pas le plafond.
    */
   private async checkPublicationLimit(db: Queryable, companyId: string): Promise<void> {
     await this.companies.lockCompany(db, companyId);
     if ((await this.jobs.verificationStatus(db, companyId)) === "VERIFIED") return;
     const limit = await this.companies.unverifiedMaxOpenOffers(db);
-    if (limit !== null && (await this.jobs.openOffers(db, companyId)) >= limit) {
+    if (limit === null)
+      throw conflict([{ path: "company", code: "publication_limit_unconfigured" }]);
+    if ((await this.jobs.openOffers(db, companyId)) >= limit) {
       throw conflict([{ path: "company", code: "publication_limit" }]);
     }
   }

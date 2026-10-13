@@ -1,3 +1,4 @@
+import { redactText } from "../common/errors/redaction.js";
 import { createHash, randomUUID } from "node:crypto";
 import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
 import type { RecruiterIdentity } from "../auth/recruiter-identity.js";
@@ -39,6 +40,11 @@ function view(row: CompanyRow, unverifiedMax: number | null): CompanyView {
           },
     verificationStatus: row.verification_status,
     verifiedAt: row.verified_at?.toISOString() ?? null,
+    // Motif d'un refus ou d'une restriction, communiqué à l'entreprise (Lot 3.K).
+    verificationReason:
+      row.verification_status === "REJECTED" || row.verification_status === "RESTRICTED"
+        ? row.verification_reason
+        : null,
     representative: {
       firstName: row.first_name,
       lastName: row.last_name,
@@ -50,6 +56,7 @@ function view(row: CompanyRow, unverifiedMax: number | null): CompanyView {
       openOffers: row.open_offers,
       unverifiedMaxOpenOffers: row.verification_status === "VERIFIED" ? null : unverifiedMax,
     },
+    isRepresentative: row.is_representative,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -58,6 +65,12 @@ function view(row: CompanyRow, unverifiedMax: number | null): CompanyView {
 export function companyRequired(): ProblemException {
   return new ProblemException(HttpStatus.CONFLICT, ErrorCode.CONFLICT, {
     errors: [{ path: "company", code: "required" }],
+  });
+}
+
+export function companyRestricted(): ProblemException {
+  return new ProblemException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, {
+    errors: [{ path: "company", code: "restricted" }],
   });
 }
 
@@ -97,6 +110,31 @@ export class CompanyService {
     return companyId;
   }
 
+  /**
+   * Entreprise du recruteur pour une action SORTANTE (publication ou réactivation d'offre, invitation, conversation,
+   * fil des talents) : refusée ou restreinte par l'administration (Lot 3.K, §7.1, §10) → 403 `company.restricted`.
+   */
+  async requireActiveCompanyId(
+    recruiter: RecruiterIdentity,
+    db?: Queryable,
+    lock = false,
+  ): Promise<string> {
+    const companyId = await this.requireCompanyId(recruiter, db, lock);
+    await this.assertNotRestricted(companyId, db);
+    return companyId;
+  }
+
+  /** 403 `company.restricted` si l'entreprise est refusée ou restreinte. */
+  /** État de vérification de l'entreprise (PENDING, VERIFIED, REJECTED, RESTRICTED). */
+  async verificationStatus(companyId: string, db?: Queryable): Promise<string | undefined> {
+    return this.companies.verificationStatusOf(companyId, db);
+  }
+
+  async assertNotRestricted(companyId: string, db?: Queryable): Promise<void> {
+    const status = await this.companies.verificationStatusOf(companyId, db);
+    if (status === "REJECTED" || status === "RESTRICTED") throw companyRestricted();
+  }
+
   /** Création (le recruteur en devient le représentant) ; une seule entreprise par recruteur au MVP. */
   async create(recruiter: RecruiterIdentity, input: CompanyInput): Promise<CompanyView> {
     try {
@@ -118,6 +156,12 @@ export class CompanyService {
   async update(recruiter: RecruiterIdentity, input: CompanyInput): Promise<CompanyView> {
     await this.companies.transaction(async (db) => {
       const companyId = await this.requireCompanyId(recruiter, db, true);
+      // Fiche et représentant : modifiés par le représentant seulement (collègues invités : lecture).
+      if (!(await this.mustGet(recruiter)).isRepresentative) {
+        throw new ProblemException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, {
+          errors: [{ path: "company", code: "not_representative" }],
+        });
+      }
       await this.checkReferences(db, input);
       await this.companies.update(db, companyId, recruiter.userId, normalizeCompanyInput(input));
     });
@@ -233,7 +277,9 @@ function companyExists(): ProblemException {
 }
 
 function unavailable(error: unknown, logger: Logger): ProblemException {
-  logger.error(`stockage indisponible (${error instanceof Error ? error.message : "erreur"})`);
+  logger.error(
+    `stockage indisponible (${error instanceof Error ? redactText(error.message) : "erreur"})`,
+  );
   return new ProblemException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVICE_UNAVAILABLE, {
     errors: [{ path: "", code: "storage_unavailable" }],
   });

@@ -1,3 +1,4 @@
+import { redactText } from "../common/errors/redaction.js";
 import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
 import type { RecruiterIdentity } from "../auth/recruiter-identity.js";
 import { toPage } from "../candidate-jobs/pagination.js";
@@ -8,6 +9,7 @@ import { parseRange } from "../candidate-profile/candidate-video.service.js";
 import { ErrorCode } from "../common/errors/problem-details.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
 import { MEDIA_STORAGE, type MediaStorage } from "../media/media-storage.js";
+import { StreamsService } from "../media/streams/streams.service.js";
 import { CompanyService } from "./company.service.js";
 import {
   type ReceivedApplicationRow,
@@ -72,6 +74,7 @@ export class RecruiterApplicationsService {
     @Inject(CandidateSectionsRepository) private readonly sections: CandidateSectionsRepository,
     @Inject(CandidateMediaRepository) private readonly media: CandidateMediaRepository,
     @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage | null,
+    @Inject(StreamsService) private readonly streams: StreamsService,
   ) {}
 
   async listForJob(
@@ -201,6 +204,12 @@ export class RecruiterApplicationsService {
     return { bytes, mimeType: row.video_mime, size, range };
   }
 
+  /** Streaming adaptatif de la vidéo figée : liste principale HLS, mêmes droits que la vidéo. */
+  async stream(recruiter: RecruiterIdentity, applicationId: string): Promise<string> {
+    await this.readable(recruiter, applicationId);
+    return this.streams.master({ table: "applications", id: applicationId });
+  }
+
   async thumbnail(
     recruiter: RecruiterIdentity,
     applicationId: string,
@@ -250,6 +259,8 @@ export class RecruiterApplicationsService {
         width: row.video_width,
         height: row.video_height,
         mimeType: row.video_mime,
+        hasStream: row.has_stream,
+        subtitles: row.subtitles,
       },
       cv:
         row.cv_filename === null || row.cv_size_bytes === null
@@ -352,7 +363,7 @@ export class RecruiterApplicationsService {
       return await work();
     } catch (error) {
       this.logger.error(
-        `stockage indisponible (${error instanceof Error ? error.message : "erreur"})`,
+        `stockage indisponible (${error instanceof Error ? redactText(error.message) : "erreur"})`,
       );
       throw new ProblemException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVICE_UNAVAILABLE, {
         errors: [{ path: "", code: "storage_unavailable" }],

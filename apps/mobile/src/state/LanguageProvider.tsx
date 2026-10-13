@@ -8,16 +8,16 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { DevSettings, I18nManager } from "react-native";
+import { I18nManager } from "react-native";
 import { Loading } from "../components/index.ts";
 import i18n from "../i18n/index.ts";
-import { directionRequest } from "../i18n/direction.ts";
-import { DEFAULT_LANGUAGE, isRtlLanguage, type Language } from "../i18n/languages.ts";
+import { restoreLanguage, selectLanguage } from "../i18n/languageLifecycle.ts";
+import { isRtlLanguage, type Language } from "../i18n/languages.ts";
 import { loadLanguage, saveLanguage } from "../services/preferences.ts";
 
 interface LanguageContextValue {
   language: Language;
-  /** Change la langue ; si le sens d'écriture change, l'app se recharge (RTL natif, cadrage J). */
+  /** Persiste la langue ; un changement de sens peut nécessiter un redémarrage natif. */
   setLanguage: (language: Language) => Promise<void>;
   /** Le sens d'écriture affiché ne correspond pas encore à la langue : un redémarrage est nécessaire. */
   directionPending: boolean;
@@ -25,34 +25,19 @@ interface LanguageContextValue {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-/**
- * Prépare le sens d'écriture natif pour la langue. `I18nManager.isRTL` n'est relu qu'au démarrage :
- * le changement prend effet au prochain chargement du JavaScript. Renvoie `true` si un changement est en attente.
- *
- * Limite d'Expo Go (SDK 57, vérifiée dans son code natif) : Expo Go réécrit les réglages RTL de React Native
- * à partir du manifeste (`extra.supportsRTL` / `extra.forcesRTL`) à chaque chargement du projet et à chaque
- * retour au premier plan ; le RTL y suit donc la langue du téléphone, pas ce choix. Voir apps/mobile/README.md.
- */
-function prepareDirection(language: Language): boolean {
-  const request = directionRequest(I18nManager.isRTL, language);
-  if (request === null) {
-    return false;
-  }
-  I18nManager.allowRTL(request.allowRTL);
-  I18nManager.forceRTL(request.forceRTL);
-  return true;
-}
+const languageFlow = {
+  loadLanguage,
+  saveLanguage,
+  changeLanguage: (language: Language) => i18n.changeLanguage(language),
+  manager: I18nManager,
+};
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void loadLanguage().then(async (saved) => {
-      const initial = saved ?? DEFAULT_LANGUAGE;
-      await i18n.changeLanguage(initial);
-      // Au démarrage, jamais de rechargement automatique (pas de boucle) : un écart est seulement signalé.
-      prepareDirection(initial);
+    void restoreLanguage(languageFlow).then(({ language: initial }) => {
       if (!cancelled) {
         setLanguageState(initial);
       }
@@ -63,14 +48,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setLanguage = useCallback(async (next: Language) => {
-    await saveLanguage(next);
-    await i18n.changeLanguage(next);
-    setLanguageState(next);
-    if (prepareDirection(next) && __DEV__) {
-      // En développement (Expo Go), rechargement immédiat du JavaScript. En production, sans module
-      // de mise à jour, l'écran Paramètres demande de redémarrer (directionPending).
-      DevSettings.reload("Changement du sens d'écriture");
-    }
+    const selected = await selectLanguage(next, languageFlow);
+    setLanguageState(selected.language);
   }, []);
 
   const value = useMemo<LanguageContextValue | null>(

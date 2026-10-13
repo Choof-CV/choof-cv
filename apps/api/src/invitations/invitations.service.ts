@@ -9,8 +9,15 @@ import { ProblemException } from "../common/errors/problem.exception.js";
 import { CompanyService } from "../recruiter/company.service.js";
 import { RecruiterDiscoveryRepository } from "../recruiter/recruiter-discovery.repository.js";
 import {
+  interviewRoom,
+  LIVE_PROVIDER,
+  type LiveProvider,
+} from "../speed-meetings/live-provider.js";
+import type { LiveView } from "../speed-meetings/speed-meetings.schemas.js";
+import {
   type CandidateInvitationRow,
   InvitationsRepository,
+  type LiveTarget,
   type RecruiterInvitationRow,
 } from "./invitations.repository.js";
 import {
@@ -22,6 +29,7 @@ import {
   CLOSED_APPLICATION_STATUSES,
   type InfoRequestInput,
   type InterviewInvitationInput,
+  type InterviewMode,
   interviewScheduleIssue,
   type InvitationKind,
   type RecruiterInvitationsQuery,
@@ -119,15 +127,64 @@ function isUniqueViolation(error: unknown, constraint: string): boolean {
  * Invitations du recruteur vers le candidat (Lot 3.I, CDC §7.2 « inviter à postuler », §7.4 « invitation à un
  * entretien ou demande d'information »). Propriétaires TOUJOURS issus de la session : l'entreprise du recruteur
  * connecté (`company_members`) ou le candidat connecté ; aucun identifiant de compte n'est lu dans la requête.
- * Ni messagerie, ni notification : le candidat consulte ses invitations dans l'application.
+ * Notifications et messages système : déclencheurs de la base (Lot 3.J) ; blocage : aucune invitation.
  */
+
+/** Fenêtre de l'entretien vidéo privé autour de l'heure prévue. */
+export const LIVE_INTERVIEW_EARLY_MS = 15 * 60 * 1000;
+export const LIVE_INTERVIEW_LATE_MS = 2 * 60 * 60 * 1000;
+
 @Injectable()
 export class InvitationsService {
   constructor(
     @Inject(InvitationsRepository) private readonly invitations: InvitationsRepository,
     @Inject(CompanyService) private readonly company: CompanyService,
     @Inject(RecruiterDiscoveryRepository) private readonly discovery: RecruiterDiscoveryRepository,
+    @Inject(LIVE_PROVIDER) private readonly live: LiveProvider,
   ) {}
+
+  // Entretien vidéo privé (§9.3, D-064).
+
+  /** Salle de l'entretien vidéo, côté entreprise. */
+  async liveForCompany(recruiter: RecruiterIdentity, id: string): Promise<LiveView> {
+    const companyId = await this.company.requireCompanyId(recruiter);
+    const target = await this.invitations.liveTarget(id, { companyId });
+    return this.liveRoom(target, `company_${recruiter.userId}`);
+  }
+
+  /** Salle de l'entretien vidéo, côté candidat. */
+  async liveForCandidate(candidate: CandidateIdentity, id: string): Promise<LiveView> {
+    const target = await this.invitations.liveTarget(id, { candidateUserId: candidate.userId });
+    return this.liveRoom(target, `candidate_${candidate.userId}`);
+  }
+
+  /**
+   * Ouverte aux deux participants d'une invitation à un entretien vidéo **acceptée**, de 15 minutes avant l'heure
+   * prévue à 2 heures après ; jeton valable jusqu'à la fin de cette fenêtre (2 h au plus).
+   */
+  private async liveRoom(target: LiveTarget | undefined, identity: string): Promise<LiveView> {
+    if (target === undefined) throw notFound();
+    if (
+      target.kind !== "INTERVIEW" ||
+      target.interview_mode !== "VIDEO" ||
+      target.interview_at === null
+    ) {
+      throw conflict("interview", "not_video");
+    }
+    if (target.status !== "ACCEPTED") throw conflict("status", "not_accepted");
+    const now = Date.now();
+    const opensAt = target.interview_at.getTime() - LIVE_INTERVIEW_EARLY_MS;
+    const closesAt = target.interview_at.getTime() + LIVE_INTERVIEW_LATE_MS;
+    if (now < opensAt || now > closesAt) throw conflict("interview", "not_open");
+    const room = this.live.available
+      ? await this.live.join(
+          interviewRoom(target.id),
+          identity,
+          Math.floor((closesAt - now) / 1000),
+        )
+      : null;
+    return { available: this.live.available, provider: this.live.name, room };
+  }
 
   // Entreprise : envoi.
 
@@ -304,7 +361,8 @@ export class InvitationsService {
    * sérialisés, la limite quotidienne est exacte) et expiration des invitations sans objet.
    */
   private async begin(db: pg.PoolClient, recruiter: RecruiterIdentity): Promise<string> {
-    const companyId = await this.company.requireCompanyId(recruiter, db, true);
+    // Entreprise refusée ou restreinte par l'administration (Lot 3.K) : aucune invitation (403).
+    const companyId = await this.company.requireActiveCompanyId(recruiter, db, true);
     await this.invitations.expire({ companyId }, db);
     return companyId;
   }
@@ -315,7 +373,7 @@ export class InvitationsService {
     kind: Exclude<InvitationKind, "APPLY">,
     content: {
       message: string | null;
-      interview: { mode: "ON_SITE" | "PHONE"; at: string; details: string | null } | null;
+      interview: { mode: InterviewMode; at: string; details: string | null } | null;
     },
   ): Promise<RecruiterInvitationView> {
     const { companyId, id } = await this.invitations.transaction(async (db) => {
@@ -328,6 +386,10 @@ export class InvitationsService {
       if (application === undefined) throw notFound();
       if (CLOSED_APPLICATION_STATUSES.includes(application.status)) {
         throw conflict("application", "application_closed");
+      }
+      // Blocage (Lot 3.J) : plus aucune invitation entre ce candidat et cette entreprise.
+      if (await this.invitations.isBlocked(db, application.user_id, companyId)) {
+        throw conflict("application", "blocked");
       }
       if (await this.invitations.hasPendingForApplication(db, applicationId, kind)) {
         throw alreadyInvited("application");

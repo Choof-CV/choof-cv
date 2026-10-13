@@ -9,3 +9,22 @@ import { filePart } from "./filePart.ts";
 export function appendDeviceFile(form: FormData, field: string, file: PickedFile): void {
   form.append(field, filePart(file, (uri) => new File(uri).bytes()) as unknown as Blob);
 }
+
+/** Taille et morceau d'un fichier de l'appareil (envoi par morceaux, avec reprise). */
+export function deviceFileSize(uri: string): number {
+  return new File(uri).size;
+}
+
+export function readDeviceChunk(
+  uri: string,
+  position: number,
+  length: number,
+): Promise<Uint8Array> {
+  const handle = new File(uri).open();
+  try {
+    handle.offset = position;
+    return Promise.resolve(handle.readBytes(length));
+  } finally {
+    handle.close();
+  }
+}
