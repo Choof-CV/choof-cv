@@ -477,6 +477,12 @@ export function DiscoveryFeedScreen() {
             onPress={() => navigation.navigate("RecruiterSpeedMeetings")}
           />
           <IconButton
+            icon="video"
+            variant="glass"
+            label={t("liveEvents.title")}
+            onPress={() => navigation.navigate("LiveEvents")}
+          />
+          <IconButton
             icon="briefcase"
             variant="glass"
             label={t("matching.relevance.chooseOffer")}

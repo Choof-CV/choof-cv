@@ -35,6 +35,7 @@ par un lien direct. Les comptes du personnel ne peuvent pas se connecter à l'ap
 | Offres | Consulter et retirer des offres |
 | Annonces professionnelles | Consulter les annonces et publicités des entreprises |
 | Événements signalés | Speed Meetings signalés ou à retirer |
+| Directs | Événements emploi et pitchs en direct : signalements ouverts, retrait motivé |
 | Compétences proposées | Valider ou refuser les compétences saisies par les candidats |
 | Demandes de données | Exports et suppressions de comptes |
 | Référentiels | Métiers, secteurs, villes, compétences, contrats, langues… |

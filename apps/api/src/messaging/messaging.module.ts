@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
+import { LiveEventsModule } from "../live-events/live-events.module.js";
 import { CandidateProfileModule } from "../candidate-profile/candidate-profile.module.js";
 import { MediaModule } from "../media/media.module.js";
 import { RecruiterModule } from "../recruiter/recruiter.module.js";
@@ -16,7 +17,7 @@ import { MessagingService } from "./messaging.service.js";
  * pièces jointes : même stockage privé et même file de suppression que les fichiers du candidat (Lot 3.D).
  */
 @Module({
-  imports: [AuthModule, MediaModule, CandidateProfileModule, RecruiterModule],
+  imports: [AuthModule, MediaModule, CandidateProfileModule, RecruiterModule, LiveEventsModule],
   controllers: [CandidateConversationsController, RecruiterConversationsController],
   providers: [MessagingRepository, MessagingService],
   exports: [MessagingRepository],

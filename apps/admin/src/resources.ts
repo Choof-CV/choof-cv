@@ -1,4 +1,5 @@
 import {
+  adminLiveEventSchema,
   campaignViewSchema,
   adminUserSchema,
   adminUserDetailSchema,
@@ -126,6 +127,7 @@ export const RESOURCES: Resource[] = [
           "JOB_OFFER",
           "COMPANY",
           "CAMPAIGN",
+          "LIVE_EVENT",
         ],
       },
       { name: "urgency", label: "Urgence", type: "select", options: ["", "LOW", "NORMAL", "HIGH"] },
@@ -148,6 +150,24 @@ export const RESOURCES: Resource[] = [
         label: "État",
         type: "select",
         options: ["", "DRAFT", "PUBLISHED", "PAUSED", "CLOSED", "ARCHIVED"],
+      },
+    ],
+  },
+  {
+    id: "live-events",
+    title: "Directs",
+    path: "/v1/admin/live-events",
+    envelope: "liveEvent",
+    roles: both,
+    schema: adminLiveEventSchema,
+    detail: adminLiveEventSchema,
+    columns: ["title", "kind", "status", "scheduledAt", "openReports"],
+    filters: [
+      {
+        name: "status",
+        label: "État",
+        type: "select",
+        options: ["", "SCHEDULED", "LIVE", "ENDED", "CANCELLED", "REMOVED"],
       },
     ],
   },
@@ -202,6 +222,7 @@ export function allowedActions(
 ): string[] {
   switch (resource) {
     case "campaigns":
+    case "live-events":
       return item["status"] !== "REMOVED" ? ["remove"] : [];
     case "users":
       return item["id"] === selfId

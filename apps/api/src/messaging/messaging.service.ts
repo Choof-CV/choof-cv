@@ -12,6 +12,7 @@ import { ErrorCode } from "../common/errors/problem-details.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
 import type { InvitationKind, InvitationStatus } from "../invitations/invitations.schemas.js";
 import { MEDIA_STORAGE, type MediaStorage } from "../media/media-storage.js";
+import { LiveEventsRepository, type LiveViewer } from "../live-events/live-events.repository.js";
 import { CompanyService } from "../recruiter/company.service.js";
 import { RecruiterDiscoveryRepository } from "../recruiter/recruiter-discovery.repository.js";
 import { checkAttachment, type UploadedAttachment } from "./attachments.js";
@@ -193,6 +194,7 @@ export class MessagingService {
     @Inject(CandidateMediaRepository) private readonly media: CandidateMediaRepository,
     @Inject(CandidateMediaService) private readonly mediaService: CandidateMediaService,
     @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage | null,
+    @Inject(LiveEventsRepository) private readonly liveEvents: LiveEventsRepository,
   ) {}
 
   // Parties.
@@ -643,6 +645,44 @@ export class MessagingService {
             name: company.name,
             verificationStatus: company.verification_status,
           },
+        };
+      }
+      case "LIVE_EVENT": {
+        // Direct visible par l'auteur du signalement : titre, présentateur et derniers messages du chat (§9.1).
+        const viewer: LiveViewer =
+          party.side === "CANDIDATE"
+            ? { side: "CANDIDATE", userId: party.userId }
+            : {
+                side: "RECRUITER",
+                userId: party.userId,
+                companyId: party.companyId,
+                verified:
+                  (await this.company.verificationStatus(party.companyId, db)) === "VERIFIED",
+              };
+        const event = await this.liveEvents.find(viewer, input.targetId, db);
+        if (event === undefined) throw notFound();
+        const messages = (
+          await this.liveEvents.messages(event.id, { includeHidden: true }, db)
+        ).slice(-EVIDENCE_MESSAGES);
+        return {
+          capturedAt,
+          ...(event.company_id === null ? {} : { companyId: event.company_id }),
+          liveEvent: {
+            id: event.id,
+            kind: event.host_kind === "CANDIDATE" ? "PITCH" : "EVENT",
+            title: event.title,
+            description: event.description,
+            status: event.status,
+            hostUserId: event.host_user_id,
+            companyId: event.company_id,
+          },
+          messages: messages.map((m) => ({
+            id: m.id,
+            authorUserId: m.author_user_id,
+            body: m.body,
+            createdAt: m.created_at.toISOString(),
+            hidden: m.hidden_at !== null,
+          })),
         };
       }
       case "CAMPAIGN": {

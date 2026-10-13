@@ -107,6 +107,16 @@ affichages, vues, clics, inscriptions, candidatures (coût : si une facturation 
 | Décision | Présélection, entretien complémentaire, retenu, refusé, à revoir |
 | Suivi | Tableau de bord : inscrits, présents, entretiens, résultats |
 
+### 4.7 Directs : événements emploi et pitchs (§9.3)
+
+| Fonction | Fonctionnement |
+| --- | --- |
+| Événement emploi | Programmé et présenté par une entreprise **vérifiée** ; visible des candidats (hors blocage) |
+| Pitch candidat | Programmé et présenté par un candidat ; visible des **seules entreprises vérifiées** |
+| Déroulement | Démarrage par le présentateur (15 minutes avant l'heure au plus tôt) ; vidéo du présentateur pour le public ; fin du direct |
+| Questions | Le public écrit pendant le direct (une question toutes les 3 secondes au plus) ; le présentateur masque un message ou exclut son auteur |
+| Protection | Aucun enregistrement vidéo ; chat conservé pour les signalements ; signalement d'un direct ; retrait par la modération |
+
 ## 5. Matching (§8)
 
 Score explicable : compétences 30 %, métier et secteur 20 %, localisation et mobilité 15 %, expérience 15 %,

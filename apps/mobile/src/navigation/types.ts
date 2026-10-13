@@ -60,6 +60,9 @@ export type RootStackParamList = {
   /** Speed Meetings (Lot 9) : identifiant d'événement, jamais de compte ni d'entreprise. */
   SpeedMeetingDetail: { speedMeetingId: string };
   /** Entretien vidéo dans l'application (§9.3, §9.4) : Speed Meeting ou invitation à un entretien vidéo. */
+  /** Directs (§9.3) : liste et programmation, puis un direct. */
+  LiveEvents: undefined;
+  LiveEvent: { eventId: string };
   LiveCall: { source: import("../services/live/live.ts").LiveSource };
   RecruiterSpeedMeetings: undefined;
   RecruiterSpeedMeeting: { speedMeetingId: string };

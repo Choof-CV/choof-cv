@@ -176,6 +176,12 @@ export function JobsFeedScreen() {
           <View style={styles.headerActions}>
             <SpeedMeetingsButton active={mode === "speed"} onPress={() => setMode("speed")} />
             <IconButton
+              icon="video"
+              variant="tinted"
+              label={t("liveEvents.title")}
+              onPress={() => navigation.navigate("LiveEvents")}
+            />
+            <IconButton
               icon="briefcase"
               variant="tinted"
               label={t("campaigns.title")}

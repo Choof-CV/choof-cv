@@ -49,6 +49,7 @@ export const REPORT_TARGETS = [
   "JOB_OFFER",
   "COMPANY",
   "CAMPAIGN",
+  "LIVE_EVENT",
 ] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 /** Catégories PROVISOIRES (décision ouverte O-047). */

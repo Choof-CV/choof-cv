@@ -124,6 +124,11 @@ export class CompanyService {
   }
 
   /** 403 `company.restricted` si l'entreprise est refusée ou restreinte. */
+  /** État de vérification de l'entreprise (PENDING, VERIFIED, REJECTED, RESTRICTED). */
+  async verificationStatus(companyId: string, db?: Queryable): Promise<string | undefined> {
+    return this.companies.verificationStatusOf(companyId, db);
+  }
+
   async assertNotRestricted(companyId: string, db?: Queryable): Promise<void> {
     const status = await this.companies.verificationStatusOf(companyId, db);
     if (status === "REJECTED" || status === "RESTRICTED") throw companyRestricted();

@@ -48,6 +48,8 @@ import { useAccountLanguageSync } from "../screens/account/AccountSettings.tsx";
 import { UpdateRequired, useUpdateRequired } from "../screens/UpdateRequired.tsx";
 import { SettingsScreen } from "../screens/SettingsScreen.tsx";
 import { LiveCallScreen } from "../screens/live/LiveCallScreen.tsx";
+import { LiveEventScreen } from "../screens/live/LiveEventScreen.tsx";
+import { LiveEventsScreen } from "../screens/live/LiveEventsScreen.tsx";
 import { ForgotPasswordScreen } from "../screens/auth/ForgotPasswordScreen.tsx";
 import { CandidateDismissalsScreen } from "../screens/recruiter/discovery/CandidateDismissalsScreen.tsx";
 import { WelcomeScreen } from "../screens/WelcomeScreen.tsx";
@@ -339,6 +341,16 @@ export function RootNavigator() {
             />
           </>
         )}
+        <Stack.Screen
+          name="LiveEvents"
+          component={LiveEventsScreen}
+          options={{ title: t("liveEvents.title") }}
+        />
+        <Stack.Screen
+          name="LiveEvent"
+          component={LiveEventScreen}
+          options={{ title: t("liveEvents.one") }}
+        />
         <Stack.Screen
           name="LiveCall"
           component={LiveCallScreen}

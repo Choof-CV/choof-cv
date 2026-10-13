@@ -43,6 +43,7 @@ const CAMPAIGN_STREAMS = "20261022090000000_campaign_streams";
 const REQUEST_METRICS = "20261023090000000_api_request_metrics";
 const SIGNUP_ORIGIN = "20261024090000000_signup_origin";
 const VIDEO_INTERVIEWS = "20261025090000000_video_interviews";
+const LIVE_EVENTS = "20261026090000000_live_events";
 /** Toutes les migrations, dans l'ordre d'application. */
 const ALL = [
   LOT08,
@@ -77,6 +78,7 @@ const ALL = [
   REQUEST_METRICS,
   SIGNUP_ORIGIN,
   VIDEO_INTERVIEWS,
+  LIVE_EVENTS,
 ];
 const AUTH_TABLES = ["sessions", "user_consents", "users", "verification_codes"];
 const PROFILE_TABLES = [
@@ -137,6 +139,9 @@ const JOB_TABLES = [
   "technical_errors",
   "api_request_metrics",
   "api_heartbeats",
+  "live_events",
+  "live_event_messages",
+  "live_event_bans",
 ];
 // Lot 3.J : messagerie, blocage, signalement, notifications, appareils push, limites anti-spam.
 const MESSAGING_TABLES = [
@@ -276,6 +281,7 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
 
   it("rollback complet : down supprime tables, déclencheurs, index et fonctions du LOT 08", async () => {
     expect(await run("down")).toEqual([
+      LIVE_EVENTS,
       VIDEO_INTERVIEWS,
       SIGNUP_ORIGIN,
       REQUEST_METRICS,
@@ -380,12 +386,12 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
     it("down annule la dernière migration, up la réapplique, un second up ne fait rien", async () => {
       const down = cli("down");
       expect(down.status, down.stderr).toBe(0);
-      expect(down.stdout).toContain(`Annulées : ${VIDEO_INTERVIEWS}`);
+      expect(down.stdout).toContain(`Annulées : ${LIVE_EVENTS}`);
       expect(await appliedMigrations()).toEqual(ALL.slice(0, -1));
 
       const up = cli("up");
       expect(up.status, up.stderr).toBe(0);
-      expect(up.stdout).toContain(`Appliquées : ${VIDEO_INTERVIEWS}`);
+      expect(up.stdout).toContain(`Appliquées : ${LIVE_EVENTS}`);
       expect(await appliedMigrations()).toEqual(ALL);
 
       const again = cli("up");

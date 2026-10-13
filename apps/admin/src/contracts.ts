@@ -2,6 +2,7 @@
 export * from "../../api/src/admin/admin.schemas.ts";
 export * from "../../api/src/admin-platform/admin-platform.schemas.ts";
 export { adminDataRequestSchema } from "../../api/src/account/account.schemas.ts";
+export { adminLiveEventSchema } from "../../api/src/live-events/live-events.schemas.ts";
 export { weightsSchema, weightsInputSchema } from "../../api/src/matching/matching.schemas.ts";
 export { meSchema, sessionGrantedSchema } from "../../api/src/auth/auth.schemas.ts";
 export {
