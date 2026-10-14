@@ -53,7 +53,7 @@ variable ni dans le dépôt** : la variable donne le chemin d'un fichier lisible
 | Domaine | Variables |
 | --- | --- |
 | Général | `NODE_ENV=production`, `HOST`, `PORT`, `LOG_LEVEL`, `OPENAPI_ENABLED` (désactivé en production sauf besoin) |
-| Base | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD_FILE` |
+| Base | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD_FILE`, `DATABASE_SSL_MODE`, `DATABASE_SSL_CA_FILE` |
 | Stockage | `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`, `MEDIA_S3_BUCKET`, `MEDIA_S3_ACCESS_KEY_FILE`, `MEDIA_S3_SECRET_KEY_FILE` |
 | Vidéo | `VIDEO_FFMPEG_PATH` |
 | E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD_FILE`, `SMTP_FROM` |
@@ -64,6 +64,10 @@ variable ni dans le dépôt** : la variable donne le chemin d'un fichier lisible
 
 En production, l'inscription répond 503 si l'e-mail ou le SMS ne sont pas configurés (aucun code n'est écrit dans
 les journaux).
+
+### Contrôle avant préproduction
+
+Le [contrôle de préparation](PREPRODUCTION-PREPARATION.md) vérifie la configuration sans envoi de SMS/e-mail ni migration. Pour PostgreSQL hébergé, configurer `DATABASE_SSL_MODE=verify-full` et `DATABASE_SSL_CA_FILE` ; monter la même autorité PEM pour tous les processus. Le certificat et le nom du serveur sont vérifiés, sans repli en clair. Le mode local par défaut reste `disable`.
 
 ## 4. Premier déploiement
 
@@ -88,7 +92,7 @@ les journaux).
 5. **Compte administrateur**, dans l'image de l'API :
    `docker run --rm [variables DATABASE_*] -v <fichier du mot de passe du compte>:/run/secrets/staff:ro
    choofcv-api:<version> node db/staff.ts create --role ADMIN --email <adresse> --password-file /run/secrets/staff`.
-6. **Démarrer** l'API et le worker ; vérifier `GET /health` (200).
+6. **Démarrer** l'API avec `BACKGROUND_JOBS_ENABLED=false` si un worker séparé est lancé, puis le worker (`node dist/worker.js`) qui active lui-même les traitements de fond. Cela évite de lancer ces traitements sur chaque réplique HTTP. Vérifier `GET /health` (200).
 7. **Console** : `pnpm --filter @choofcv/admin build`, publier `apps/admin/dist/` derrière le proxy ; le proxy
    transmet `/v1/*` à l'API (même origine).
 8. **Contenus** : publier les textes légaux validés (G-11), la FAQ et l'aide depuis la console ; vérifier les

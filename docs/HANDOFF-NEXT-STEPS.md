@@ -3,6 +3,8 @@
 Document de reprise pour le prochain outil ou développeur. Source de vérité : CDC v1.0 (18/09/2026). État de chaque
 exigence : [DELIVERY-CHECKLIST.md](DELIVERY-CHECKLIST.md) ; décisions : [TECHNICAL-DECISIONS.md](TECHNICAL-DECISIONS.md).
 
+> Reprise du 13/10/2026 dans CHOOFCV-auth : [préparation de préproduction](PREPRODUCTION-PREPARATION.md). TLS PostgreSQL et contrôle de configuration ajoutés ; déploiement et recette restent ouverts.
+
 ## 1. État
 
 - **Code : toutes les fonctions obligatoires du CDC sont codées et testées.** Dernier commit fonctionnel : `41202e1`

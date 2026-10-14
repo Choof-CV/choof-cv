@@ -55,3 +55,47 @@ describe("loadWorkerConfig", () => {
     expect(loadWorkerConfig({})).toEqual({ nodeEnv: "development", logLevel: "info" });
   });
 });
+
+describe("PostgreSQL TLS configuration", () => {
+  const base = { DATABASE_PASSWORD_FILE: "/db-password" };
+  it("keeps local development explicitly unencrypted", () => {
+    expect(loadApiConfig(base, secret).database.ssl).toBe(false);
+  });
+  it("loads the same trust root for pg and backup tools, without disabling verification", () => {
+    const config = loadApiConfig(
+      { ...base, DATABASE_SSL_MODE: "verify-full", DATABASE_SSL_CA_FILE: "/ca.pem" },
+      (path) => (path === "/ca.pem" ? "test-ca\n" : "secret-password"),
+    );
+    expect(config.database.ssl).toMatchObject({
+      ca: "test-ca",
+      rejectUnauthorized: true,
+      minVersion: "TLSv1.2",
+    });
+    expect(config.database.sslRootCertFile).toBe("/ca.pem");
+  });
+  it("refuses unverified TLS modes and incomplete or conflicting configurations", () => {
+    for (const mode of ["require", "prefer", "no-verify"]) {
+      expect(() => loadApiConfig({ ...base, DATABASE_SSL_MODE: mode }, secret)).toThrow(
+        /DATABASE_SSL_MODE/,
+      );
+    }
+    expect(() => loadApiConfig({ ...base, DATABASE_SSL_MODE: "verify-full" }, secret)).toThrow(
+      /DATABASE_SSL_CA_FILE/,
+    );
+    expect(() => loadApiConfig({ ...base, DATABASE_SSL_CA_FILE: "/ca" }, secret)).toThrow(
+      /DATABASE_SSL_MODE/,
+    );
+  });
+  it("reports an unreadable or empty CA without leaking reader errors", () => {
+    const env = { ...base, DATABASE_SSL_MODE: "verify-full", DATABASE_SSL_CA_FILE: "/ca" };
+    expect(() =>
+      loadApiConfig(env, (path) => {
+        if (path === "/ca") throw new Error("PRIVATE-DATA");
+        return "password";
+      }),
+    ).toThrow("DATABASE_SSL_CA_FILE is not readable");
+    expect(() => loadApiConfig(env, (path) => (path === "/ca" ? " " : "password"))).toThrow(
+      /DATABASE_SSL_CA_FILE is empty/,
+    );
+  });
+});

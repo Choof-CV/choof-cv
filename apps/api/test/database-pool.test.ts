@@ -16,3 +16,17 @@ describe("pool PostgreSQL applicatif", () => {
     await pool.end();
   });
 });
+
+it("forwards the verified TLS configuration to node-postgres", async () => {
+  const ssl = { ca: "test-ca", rejectUnauthorized: true, minVersion: "TLSv1.2" } as const;
+  const pool = createDatabasePool({
+    host: "db.example.test",
+    port: 5432,
+    database: "test",
+    user: "app",
+    password: "test",
+    ssl,
+  });
+  expect(pool.options.ssl).toEqual(ssl);
+  await pool.end();
+});
