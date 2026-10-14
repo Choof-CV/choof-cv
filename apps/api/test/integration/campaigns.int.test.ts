@@ -10,7 +10,7 @@ import {
   type VerificationMessage,
 } from "../../src/auth/verification-sender.js";
 import { createTestApp, testConfig } from "../helpers.js";
-import { startPostgres, connect, connectionConfig } from "./database.js";
+import { connect, connectionConfig, migrationsSince, startPostgres } from "./database.js";
 class Sender implements VerificationSender {
   sent: VerificationMessage[] = [];
   ensureAvailable() {}
@@ -326,10 +326,11 @@ describe("professional campaigns: API and disposable PostgreSQL", () => {
     ).toEqual([]);
   });
   it("migration rollback and reapply succeeds on this disposable DB", async () => {
-    // Streaming des annonces, envoi par morceaux, sous-titres, streaming, cibles de signalement, mesure et médias des annonces (migrations suivantes) puis annonces.
+    // Annonces et toutes les migrations suivantes.
+    const count = migrationsSince("20261015090000000_professional_campaigns.sql");
     await migrate({
       direction: "down",
-      count: 8,
+      count,
       database: connectionConfig(container as StartedPostgreSqlContainer),
     });
     expect(
@@ -337,7 +338,7 @@ describe("professional campaigns: API and disposable PostgreSQL", () => {
     ).toBe(null);
     await migrate({
       direction: "up",
-      count: 8,
+      count,
       database: connectionConfig(container as StartedPostgreSqlContainer),
     });
   });

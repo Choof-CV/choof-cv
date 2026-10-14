@@ -143,7 +143,9 @@ describe("sous-titres des CV vidéo", () => {
         })
         .expect(201)
     ).body.videoCv.id as string;
-    // En traitement : durée pas encore confirmée, sous-titres refusés (état forcé : traitement de test instantané).
+    // En traitement : durée pas encore confirmée, sous-titres refusés. État forcé une fois le traitement lancé par
+    // l'envoi terminé : sinon, avec un vrai FFmpeg, il peut finir entre le forçage et la requête.
+    await app.get(CandidateVideoService).processPending(0);
     await sql().query("UPDATE video_cvs SET status = 'PROCESSING' WHERE id = $1", [videoId]);
     await subtitles({ language: "fr", cues }).expect(409);
     await app.get(CandidateVideoService).processPending(0);

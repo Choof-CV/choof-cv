@@ -10,7 +10,7 @@ import {
   type VerificationSender,
 } from "../../src/auth/verification-sender.js";
 import { createTestApp, testConfig } from "../helpers.js";
-import { connect, connectionConfig, startPostgres } from "./database.js";
+import { connect, connectionConfig, migrationsSince, startPostgres } from "./database.js";
 
 // Signalement des offres, des entreprises et des annonces par un candidat (CDC §5, §7.5, §10, §13), traité par
 // l'administration comme les autres signalements. PostgreSQL 18.6 JETABLE ; comptes et textes de TEST uniquement.
@@ -218,12 +218,13 @@ describe("signalement des offres, entreprises et annonces", () => {
 
   it("rollback de la migration puis réapplication", async () => {
     const database = connectionConfig(container as StartedPostgreSqlContainer);
-    // Migrations suivantes (streaming des annonces, envoi par morceaux, sous-titres, streaming), puis cibles.
-    await migrate({ direction: "down", count: 5, database });
+    // Cibles de signalement et toutes les migrations suivantes.
+    const count = migrationsSince("20261018090000000_report_targets.sql");
+    await migrate({ direction: "down", count, database });
     const { rows } = await sql().query<{ n: number }>(
       "SELECT count(*)::int AS n FROM reports WHERE target_type IN ('JOB_OFFER','COMPANY','CAMPAIGN')",
     );
     expect(rows[0]?.n).toBe(0);
-    await migrate({ direction: "up", count: 5, database });
+    await migrate({ direction: "up", count, database });
   });
 });

@@ -45,6 +45,7 @@ const SIGNUP_ORIGIN = "20261024090000000_signup_origin";
 const VIDEO_INTERVIEWS = "20261025090000000_video_interviews";
 const LIVE_EVENTS = "20261026090000000_live_events";
 const COMPANY_TEAM = "20261027090000000_company_team";
+const MODERATION_TYPES_FIX = "20261028090000000_moderation_object_types_fix";
 /** Toutes les migrations, dans l'ordre d'application. */
 const ALL = [
   LOT08,
@@ -81,6 +82,7 @@ const ALL = [
   VIDEO_INTERVIEWS,
   LIVE_EVENTS,
   COMPANY_TEAM,
+  MODERATION_TYPES_FIX,
 ];
 const AUTH_TABLES = ["sessions", "user_consents", "users", "verification_codes"];
 const PROFILE_TABLES = [
@@ -285,6 +287,7 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
 
   it("rollback complet : down supprime tables, déclencheurs, index et fonctions du LOT 08", async () => {
     expect(await run("down")).toEqual([
+      MODERATION_TYPES_FIX,
       COMPANY_TEAM,
       LIVE_EVENTS,
       VIDEO_INTERVIEWS,
@@ -391,12 +394,12 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
     it("down annule la dernière migration, up la réapplique, un second up ne fait rien", async () => {
       const down = cli("down");
       expect(down.status, down.stderr).toBe(0);
-      expect(down.stdout).toContain(`Annulées : ${COMPANY_TEAM}`);
+      expect(down.stdout).toContain(`Annulées : ${MODERATION_TYPES_FIX}`);
       expect(await appliedMigrations()).toEqual(ALL.slice(0, -1));
 
       const up = cli("up");
       expect(up.status, up.stderr).toBe(0);
-      expect(up.stdout).toContain(`Appliquées : ${COMPANY_TEAM}`);
+      expect(up.stdout).toContain(`Appliquées : ${MODERATION_TYPES_FIX}`);
       expect(await appliedMigrations()).toEqual(ALL);
 
       const again = cli("up");
