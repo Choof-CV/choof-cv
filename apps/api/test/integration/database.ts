@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
+import { readdirSync } from "node:fs";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import pg from "pg";
 import { expect } from "vitest";
+import { MIGRATIONS_DIR } from "../../db/migrator.js";
 import { POSTGRES_TEST_IMAGE } from "./postgres-image.js";
 
 /** Base PostgreSQL 18.6 jetable (Testcontainers) : isolée, détruite à la fin de chaque fichier de test. */
@@ -27,6 +29,14 @@ export async function connect(container: StartedPostgreSqlContainer): Promise<pg
   const client = new pg.Client(connectionConfig(container));
   await client.connect();
   return client;
+}
+
+/**
+ * Nombre de migrations à annuler pour revenir avant `name` (incluse), quelles que soient les migrations ajoutées
+ * depuis : évite un compte écrit en dur qui devient faux à chaque nouvelle migration.
+ */
+export function migrationsSince(name: string): number {
+  return readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith(".sql") && file >= name).length;
 }
 
 /** Vérifie qu'une requête échoue avec le code SQLSTATE attendu et, si donnée, la contrainte nommée. */
