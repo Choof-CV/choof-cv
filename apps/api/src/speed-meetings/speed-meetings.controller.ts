@@ -348,6 +348,14 @@ export class CandidateSpeedMeetingsController {
     return this.meetings.setAlertsConsent(candidate, input.enabled);
   }
 
+  /** Compteur du bouton « en direct » du fil : Speed Meetings en cours qui correspondent au candidat. */
+  @Get("speed-meetings/live-count")
+  @Header("Cache-Control", NO_STORE)
+  @ok(z.object({ live: z.int() }), "Speed Meetings en direct correspondant au profil du candidat")
+  async liveCount(@CurrentCandidate() candidate: CandidateIdentity): Promise<{ live: number }> {
+    return this.meetings.candidateLiveCount(candidate);
+  }
+
   @Get("speed-meetings")
   @Header("Cache-Control", NO_STORE)
   @apply([

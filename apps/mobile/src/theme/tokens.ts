@@ -33,6 +33,15 @@ export const colors = {
   errorTint: "#FDECEB",
   info: "#0A0A0A",
   infoTint: "#F2F2F2",
+  /** Point « en direct » (signal coloré compris partout comme « en cours »). */
+  live: "#E5484D",
+  /**
+   * Accent des Speed Meetings (choix d'Omar du 17/10/2026) : SEULE couleur de l'interface hors erreurs, réservée à
+   * ce qui concerne les Speed Meetings (boutons, pastilles, entrée du fil). 4,8:1 avec du texte blanc.
+   */
+  speedMeeting: "#D92D20",
+  speedMeetingPressed: "#B42318",
+  speedMeetingTint: "#FDECEA",
   /** Fond des surfaces vidéo et voile posé sur la vidéo. */
   video: "#0A0A0A",
   overlay: "rgba(0, 0, 0, 0.6)",

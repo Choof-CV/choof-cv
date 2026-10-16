@@ -645,6 +645,11 @@ export class SpeedMeetingsService {
     return { enabled };
   }
 
+  /** Nombre de Speed Meetings en direct qui correspondent au candidat (0 sans profil). */
+  async candidateLiveCount(candidate: CandidateIdentity): Promise<{ live: number }> {
+    return { live: await this.meetings.candidateLiveCount(candidate.userId) };
+  }
+
   async candidateList(
     candidate: CandidateIdentity,
     query: CandidateListQuery,

@@ -2,7 +2,8 @@
 // Les vidéos sont de VRAIES vidéos verticales (30 à 90 s, 9:16) fournies par l'utilisateur, filmées avec l'accord
 // des personnes. Un candidat de démonstration est créé par vidéo ; profil et CV vidéo passent par l'API démarrée.
 //
-//   node --env-file=<.env> db/recette/demo-feed.ts seed --videos <dossier> [--api <url>]  → crée et publie
+//   node --env-file=<.env> db/recette/demo-feed.ts seed --videos <dossier> [--api <url>] [--public]  → crée et publie
+//     (--public : aussi dans le fil public sans compte, si les personnes filmées l'ont accepté)
 //   node --env-file=<.env> db/recette/demo-feed.ts status                                  → état
 //   node --env-file=<.env> db/recette/demo-feed.ts cleanup                                 → supprime tout
 //
@@ -18,7 +19,7 @@ import { loadApiConfig } from "../../src/config/app-config.ts";
 import { cleanupDemoFeed, demoStatus, seedDemoFeed } from "./demo-feed-seed.ts";
 
 const USAGE =
-  "Usage: node db/recette/demo-feed.ts <seed --videos <dossier> [--api <url>] | status | cleanup>";
+  "Usage: node db/recette/demo-feed.ts <seed --videos <dossier> [--api <url>] [--public] | status | cleanup>";
 /** Seule base autorisée : la base de développement locale. */
 const DEV_DATABASE = "choofcv_dev";
 const CREDENTIALS_FILE = join(homedir(), ".choofcv", "recette", "demo-feed-comptes.txt");
@@ -49,6 +50,7 @@ async function main(args: string[]): Promise<number> {
           api: option("api") ?? "http://127.0.0.1:3000",
           videosDir,
           password,
+          publicListing: rest.includes("--public"),
         });
         if (report.published.length > 0) {
           mkdirSync(join(homedir(), ".choofcv", "recette"), { recursive: true, mode: 0o700 });
