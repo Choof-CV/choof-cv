@@ -20,6 +20,7 @@ import {
   Icon,
   IconButton,
   Loading,
+  Logo,
   Scrim,
   useToast,
 } from "../../components/index.ts";
@@ -266,9 +267,12 @@ export function GuestTalentsScreen({ navigation }: Props) {
         style={[styles.header, { paddingTop: insets.top + spacing.sm }]}
         pointerEvents="box-none"
       >
-        <AppText variant="h1" tone="inverse" accessibilityRole="header">
-          {t("guestTalents.title")}
-        </AppText>
+        <View style={styles.brand}>
+          <Logo size={36} />
+          <AppText variant="h1" tone="inverse" accessibilityRole="header">
+            {t("guestTalents.title")}
+          </AppText>
+        </View>
         <View style={styles.headerActions}>
           <Button
             label={LANGUAGE_ENDONYMS[otherLanguage]}
@@ -325,6 +329,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
+  brand: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   headerActions: { flexDirection: "row", gap: spacing.xs },
   caption: { position: "absolute", bottom: 0, start: spacing.md, end: 70, gap: spacing.xs },
   side: { position: "absolute", end: spacing.md, gap: spacing.sm },

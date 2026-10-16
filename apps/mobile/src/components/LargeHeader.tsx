@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
+import { Logo } from "./Logo.tsx";
 
 export interface LargeHeaderProps {
   title: string;
@@ -10,6 +11,8 @@ export interface LargeHeaderProps {
   eyebrow?: string;
   /** Actions à droite (boutons à pictogramme). */
   right?: ReactNode;
+  /** Actions sur leur propre ligne, au-dessus du titre (beaucoup de boutons : le titre garde toute la largeur). */
+  actionsAbove?: boolean;
   /** Laisse la place de la barre d'état (en-tête en haut d'un onglet sans barre de navigation). */
   safeTop?: boolean;
   /** Placé dans un `Screen` (marges intérieures) : l'en-tête s'étend jusqu'aux bords. */
@@ -21,6 +24,7 @@ export function LargeHeader({
   title,
   eyebrow,
   right,
+  actionsAbove = false,
   safeTop = true,
   bleed = false,
 }: LargeHeaderProps) {
@@ -29,11 +33,15 @@ export function LargeHeader({
     <View
       style={[
         styles.header,
+        actionsAbove && styles.headerStacked,
         { paddingTop: (safeTop ? insets.top : 0) + spacing.ms },
         bleed && styles.bleed,
       ]}
     >
-      <View style={styles.titles}>
+      {actionsAbove && right !== undefined ? (
+        <View style={[styles.right, styles.rightAbove]}>{right}</View>
+      ) : null}
+      <View style={actionsAbove ? null : styles.titles}>
         {eyebrow === undefined ? null : (
           <AppText variant="bodySmall" tone="muted" style={styles.eyebrow}>
             {eyebrow}
@@ -50,36 +58,39 @@ export function LargeHeader({
           {title}
         </AppText>
       </View>
-      {right === undefined ? null : <View style={styles.right}>{right}</View>}
+      {right === undefined || actionsAbove ? null : <View style={styles.right}>{right}</View>}
     </View>
   );
 }
 
-/** Wordmark provisoire « CHOOF CV » (aucun logo officiel n'est inventé ; logo à fournir par Choof CV). */
+/** Logo de Choof CV suivi du nom « CHOOF CV ». */
 export function Wordmark({ size = 22, inverse = false }: { size?: number; inverse?: boolean }) {
   return (
-    <AppText
-      accessibilityRole="header"
-      style={[
-        styles.wordmark,
-        {
-          fontSize: size,
-          lineHeight: Math.round(size * 1.15),
-          color: inverse ? colors.onPrimary : colors.text,
-        },
-      ]}
-    >
-      CHOOF
+    <View style={styles.brand}>
+      <Logo size={Math.round(size * 1.6)} />
       <AppText
+        accessibilityRole="header"
         style={[
           styles.wordmark,
-          { fontSize: size, color: inverse ? colors.onPrimary : colors.primary },
+          {
+            fontSize: size,
+            lineHeight: Math.round(size * 1.15),
+            color: inverse ? colors.onPrimary : colors.text,
+          },
         ]}
       >
-        {" "}
-        CV
+        CHOOF
+        <AppText
+          style={[
+            styles.wordmark,
+            { fontSize: size, color: inverse ? colors.onPrimary : colors.primary },
+          ]}
+        >
+          {" "}
+          CV
+        </AppText>
       </AppText>
-    </AppText>
+    </View>
   );
 }
 
@@ -116,6 +127,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.ml,
     paddingBottom: spacing.md,
   },
+  headerStacked: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
   bleed: {
     marginHorizontal: -spacing.ml,
     marginTop: -spacing.md,
@@ -131,8 +146,17 @@ const styles = StyleSheet.create({
   right: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: spacing.ms,
     paddingBottom: 2,
+  },
+  rightAbove: {
+    justifyContent: "flex-end",
+    paddingBottom: 0,
+  },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
   },
   wordmark: {
     fontWeight: "800",

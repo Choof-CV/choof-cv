@@ -10,9 +10,11 @@ export interface IconButtonProps {
   /** Libellé lu par les lecteurs d'écran (obligatoire : le bouton n'a pas de texte visible). */
   label: string;
   onPress: () => void;
-  /** plain : sans fond ; tinted : fond clair bordé ; glass : sur vidéo. */
-  variant?: "plain" | "tinted" | "glass";
-  size?: 44 | 36;
+  /** plain : sans fond ; tinted : fond clair bordé ; glass : sur vidéo ; solid : tuile pleine (entrée Speed Meeting). */
+  variant?: "plain" | "tinted" | "glass" | "solid";
+  size?: 48 | 44 | 36;
+  /** Taille du pictogramme (par défaut 28 pour un bouton de 48, 22 pour 44, 18 pour 36). */
+  iconSize?: number;
   /** Actif (ex. favori enregistré, filtre « enregistrées » affiché). */
   active?: boolean;
   /** Pastille de nombre (ex. offres enregistrées, filtres actifs). */
@@ -30,6 +32,7 @@ export function IconButton({
   onPress,
   variant = "plain",
   size = 44,
+  iconSize,
   active = false,
   count,
   flipRtl = false,
@@ -38,13 +41,15 @@ export function IconButton({
 }: IconButtonProps) {
   const accent = useAccent();
   const color =
-    accent === "speedMeeting"
-      ? colors.speedMeeting
-      : variant === "glass"
-        ? colors.onPrimary
-        : active
-          ? colors.primary
-          : colors.text;
+    variant === "solid"
+      ? colors.onPrimary
+      : accent === "speedMeeting"
+        ? colors.speedMeeting
+        : variant === "glass"
+          ? colors.onPrimary
+          : active
+            ? colors.primary
+            : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -63,6 +68,17 @@ export function IconButton({
         variant === "tinted" && styles.tinted,
         variant === "tinted" && active && styles.tintedActive,
         variant === "glass" && styles.glass,
+        variant === "solid" && [
+          styles.solid,
+          {
+            backgroundColor:
+              accent === "speedMeeting"
+                ? active
+                  ? colors.speedMeetingPressed
+                  : colors.speedMeeting
+                : colors.primary,
+          },
+        ],
         pressed && styles.pressed,
         disabled && styles.disabled,
         style,
@@ -70,7 +86,7 @@ export function IconButton({
     >
       <Icon
         name={icon}
-        size={size === 36 ? 18 : 22}
+        size={iconSize ?? (size === 48 ? 28 : size === 36 ? 18 : 22)}
         color={color}
         filled={active && icon === "bookmark"}
         flipRtl={flipRtl}
@@ -103,6 +119,10 @@ const styles = StyleSheet.create({
   tintedActive: {
     backgroundColor: colors.primaryTint,
     borderColor: colors.primary,
+  },
+  // Tuile arrondie (carré aux coins doux) : se distingue des boutons ronds voisins.
+  solid: {
+    borderRadius: radius.md,
   },
   glass: {
     backgroundColor: "rgba(11, 13, 20, 0.36)",

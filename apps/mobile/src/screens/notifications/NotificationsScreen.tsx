@@ -29,7 +29,7 @@ const ICONS: Record<AppNotification["type"], IconName> = {
   COMPANY_VERIFICATION: "building",
   VIDEO_CV_MODERATION: "video",
   REPORT_HANDLED: "flag",
-  SPEED_MEETING: "calendar",
+  SPEED_MEETING: "speedMeeting",
   ANNOUNCEMENT: "info",
   JOB_OFFER_REMOVED: "ban",
   SKILL_PROPOSAL: "tag",
@@ -209,7 +209,7 @@ export function NotificationsScreen({ navigation }: Props) {
             <View style={[styles.icon, !item.read && styles.iconUnread]}>
               <Icon
                 name={ICONS[item.type]}
-                size={20}
+                size={item.type === "SPEED_MEETING" ? 24 : 20}
                 color={item.type === "SPEED_MEETING" ? colors.speedMeeting : colors.primary}
               />
             </View>

@@ -11,6 +11,7 @@ import {
   Checkbox,
   Icon,
   Input,
+  Logo,
   Screen,
   TextLink,
   type IconName,
@@ -218,6 +219,7 @@ export function RegisterScreen({ navigation, route }: Props) {
 
       {step === 1 ? (
         <View style={styles.step}>
+          <Logo size={56} />
           <AppText variant="h1" accessibilityRole="header">
             {t("auth.register.roleTitle")}
           </AppText>

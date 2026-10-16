@@ -3,7 +3,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { AppText, Button, Input, Screen, TextLink } from "../../components/index.ts";
+import { AppText, Button, Input, Logo, Screen, TextLink } from "../../components/index.ts";
 import { spacing } from "../../theme/tokens.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
 import { authApi, describeAuthError, type AuthErrorView } from "../../services/auth/index.ts";
@@ -66,6 +66,7 @@ export function LoginScreen({ navigation }: Props) {
       }
     >
       <View style={styles.head}>
+        <Logo size={56} />
         <AppText variant="h1" accessibilityRole="header">
           {t("auth.login.title")}
         </AppText>
