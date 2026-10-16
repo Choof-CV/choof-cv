@@ -234,8 +234,17 @@ export function allowedActions(
             : [];
     case "companies":
       return ["verify", "reject", "restrict"];
-    case "video-cvs":
-      return item["status"] === "PUBLISHED" ? ["approve", "refuse"] : [];
+    case "video-cvs": {
+      // Fil public sans compte : retrait motivé (même avant un partage), ou levée d'un retrait.
+      const listing = item["publicListing"] as { blockedReason: string | null } | undefined;
+      const publicFeed =
+        listing === undefined
+          ? []
+          : listing.blockedReason === null
+            ? ["public-listing/remove"]
+            : ["public-listing/restore"];
+      return [...(item["status"] === "PUBLISHED" ? ["approve", "refuse"] : []), ...publicFeed];
+    }
     case "reports":
       return item["status"] === "OPEN"
         ? ["review", "resolve", "dismiss"]

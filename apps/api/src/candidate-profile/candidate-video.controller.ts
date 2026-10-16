@@ -34,6 +34,7 @@ import { PROBLEM_DETAILS_REF, zodToOpenApi } from "../openapi/openapi.js";
 import { CandidateVideoService, type UploadedVideoCv } from "./candidate-video.service.js";
 import { VideoUploadsService } from "./video-uploads.service.js";
 import {
+  publicListingInputSchema,
   type VideoCvSettings,
   videoCvMetadataSchema,
   videoCvSubtitlesSchema,
@@ -270,6 +271,27 @@ export class CandidateVideoController {
     body: z.output<typeof videoCvSubtitlesSchema>,
   ): Promise<{ videoCv: VideoCvView }> {
     return { videoCv: await this.videos.updateSubtitles(candidate, id, body) };
+  }
+
+  /**
+   * PUT : partage dans le fil public visible sans compte (opt-in, révocable). Activer exige l'accord sur le texte
+   * d'explication en vigueur (`textVersion`) ; désactiver retire la vidéo du fil immédiatement.
+   */
+  @Put(":id/public-listing")
+  @ApiBody({ schema: zodToOpenApi(publicListingInputSchema) })
+  @item(HttpStatus.OK, "Choix de partage public enregistré")
+  @problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED : corps invalide")
+  @notFound
+  @conflict(
+    "statut ne permettant pas le partage (invalid_status) ; retiré par la modération (public_listing_blocked) ; texte d'explication périmé (text_version_outdated)",
+  )
+  async updatePublicListing(
+    @CurrentCandidate() candidate: CandidateIdentity,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(publicListingInputSchema))
+    body: z.output<typeof publicListingInputSchema>,
+  ): Promise<{ videoCv: VideoCvView }> {
+    return { videoCv: await this.videos.updatePublicListing(candidate, id, body) };
   }
 
   @Post(":id/publish")

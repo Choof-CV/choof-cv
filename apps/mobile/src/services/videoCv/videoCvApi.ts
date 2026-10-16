@@ -9,7 +9,12 @@ import {
 } from "./responses.ts";
 import type { UploadSession } from "./resumableUpload.ts";
 import type { Subtitles } from "./subtitles.ts";
-import type { VideoCv, VideoCvMetadataInput, VideoCvSettings } from "./types.ts";
+import {
+  PUBLIC_LISTING_TEXT_VERSION,
+  type VideoCv,
+  type VideoCvMetadataInput,
+  type VideoCvSettings,
+} from "./types.ts";
 
 /** Délai d'envoi d'une vidéo (100 Mo au plus) sur un réseau mobile moyen. */
 export const VIDEO_UPLOAD_TIMEOUT_MS = 10 * 60_000;
@@ -139,6 +144,19 @@ export function createVideoCvApi(client: ApiClient, appendPart: AppendPart) {
       subtitles: Subtitles,
     ): Promise<ApiResult<{ videoCv: VideoCv }>> =>
       one(client.put(`${base}/${id(videoCvId)}/subtitles`, subtitles, { token })),
+    /** Fil public sans compte : activer exige l'accord sur le texte affiché (sa version) ; désactiver le retire. */
+    updatePublicListing: (
+      token: string,
+      videoCvId: string,
+      enabled: boolean,
+    ): Promise<ApiResult<{ videoCv: VideoCv }>> =>
+      one(
+        client.put(
+          `${base}/${id(videoCvId)}/public-listing`,
+          enabled ? { enabled, textVersion: PUBLIC_LISTING_TEXT_VERSION } : { enabled },
+          { token },
+        ),
+      ),
     publish: (token: string, videoCvId: string): Promise<ApiResult<{ videoCv: VideoCv }>> =>
       one(client.post(`${base}/${id(videoCvId)}/publish`, undefined, { token })),
     archive: (token: string, videoCvId: string): Promise<ApiResult<{ videoCv: VideoCv }>> =>

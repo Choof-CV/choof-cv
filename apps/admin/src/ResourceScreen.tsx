@@ -34,6 +34,8 @@ const actionLabels: Record<string, string> = {
   restrict: "Restreindre",
   approve: "Approuver",
   refuse: "Refuser et retirer du fil",
+  "public-listing/remove": "Retirer du fil public",
+  "public-listing/restore": "Lever le retrait du fil public",
   review: "Prendre en charge",
   resolve: "Clore avec décision",
   dismiss: "Classer sans suite",
@@ -42,7 +44,16 @@ const actionLabels: Record<string, string> = {
   erase: "Effacer définitivement / reprendre l’effacement",
 };
 
-export function PrivateVideo({ id }: { id: string }) {
+/** Média privé lu avec la session (vidéo ou image), jamais par une URL publique. */
+export function PrivateMedia({
+  path,
+  kind,
+  label,
+}: {
+  path: string;
+  kind: "video" | "image";
+  label: string;
+}) {
   const { api, session } = useAdmin();
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
@@ -52,11 +63,7 @@ export function PrivateVideo({ id }: { id: string }) {
     setUrl("");
     setError("");
     void api
-      .media(
-        `/v1/admin/video-cvs/${encodeURIComponent(id)}/video`,
-        session.token,
-        controller.signal,
-      )
+      .media(path, session.token, controller.signal)
       .then((blob) => {
         if (controller.signal.aborted) return;
         objectUrl = URL.createObjectURL(blob);
@@ -69,19 +76,60 @@ export function PrivateVideo({ id }: { id: string }) {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [api, session.token, id]);
+  }, [api, session.token, path]);
   if (error) return <ErrorState message={error} />;
-  return url ? (
+  if (!url) return <p role="status">Chargement du média privé…</p>;
+  return kind === "video" ? (
     <video
       className="moderation-video"
       src={url}
       controls
       preload="metadata"
       playsInline
-      aria-label="CV vidéo à modérer"
+      aria-label={label}
     />
   ) : (
-    <p role="status">Chargement de la vidéo privée…</p>
+    <img className="moderation-video" src={url} alt={label} />
+  );
+}
+
+export function PrivateVideo({ id }: { id: string }) {
+  return (
+    <PrivateMedia
+      path={`/v1/admin/video-cvs/${encodeURIComponent(id)}/video`}
+      kind="video"
+      label="CV vidéo à modérer"
+    />
+  );
+}
+
+/** Médias d'une annonce à modérer (§7.5, §10) : vidéo traitée et image, quand l'annonce en a. */
+export function CampaignMedia({ campaign }: { campaign: Row }) {
+  const id = encodeURIComponent(String(campaign["id"]));
+  const media = campaign["media"] as
+    { image: unknown; video: { status: string } | null } | undefined;
+  if (!media || (media.image === null && media.video === null))
+    return <p className="muted">Annonce sans image ni vidéo.</p>;
+  return (
+    <>
+      {media.video?.status === "READY" && (
+        <PrivateMedia
+          path={`/v1/admin/campaigns/${id}/media/video`}
+          kind="video"
+          label="Vidéo de l’annonce à modérer"
+        />
+      )}
+      {media.video && media.video.status !== "READY" && (
+        <p className="muted">Vidéo de l’annonce : {media.video.status}</p>
+      )}
+      {media.image !== null && (
+        <PrivateMedia
+          path={`/v1/admin/campaigns/${id}/media/image`}
+          kind="image"
+          label="Image de l’annonce à modérer"
+        />
+      )}
+    </>
   );
 }
 function Consents({ id }: { id: string }) {
@@ -235,7 +283,9 @@ export function ResourceScreen({
       });
       return;
     }
-    const required = !["verify", "approve", "reactivate"].includes(action);
+    const required = !["verify", "approve", "reactivate", "public-listing/restore"].includes(
+      action,
+    );
     const fields: Field[] =
       action === "review"
         ? []
@@ -415,6 +465,7 @@ export function ResourceScreen({
               {detail && (
                 <>
                   {resource.id === "video-cvs" && <PrivateVideo id={String(detail["id"])} />}
+                  {resource.id === "campaigns" && <CampaignMedia campaign={detail} />}
                   {resource.id === "video-cvs" && <SubtitlesText value={detail["subtitles"]} />}
                   <Details value={detail} />
                   <div className="actions">
@@ -422,7 +473,14 @@ export function ResourceScreen({
                       <button
                         key={a}
                         className={
-                          ["suspend", "reject", "restrict", "refuse", "remove"].includes(a)
+                          [
+                            "suspend",
+                            "reject",
+                            "restrict",
+                            "refuse",
+                            "remove",
+                            "public-listing/remove",
+                          ].includes(a)
                             ? "danger"
                             : ""
                         }

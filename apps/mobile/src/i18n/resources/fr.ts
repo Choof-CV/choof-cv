@@ -55,7 +55,7 @@ export const fr = {
     results:
       "Affichages : {{impressions}} · Lectures : {{views}} · Clics : {{clicks}} · Candidatures : {{applications}} · Inscriptions : {{registrations}}",
     unique:
-      "Comptes uniques par événement. Conversions après clic vers cette offre ou cet événement.",
+      "Comptes uniques par événement. Lecture : vidéo regardée au moins 2 s, image affichée au moins 1 s, ou texte ouvert pour une annonce sans média. Conversions après clic vers cette offre ou cet événement.",
     noBilling: "Cette mention signale le contenu sponsorisé. Aucun paiement n’est activé.",
     endDate: "Date de fin",
     endTime: "Heure de fin",
@@ -592,7 +592,31 @@ export const fr = {
       unexpected: "Une erreur inattendue est survenue : réessayez.",
     },
   },
+  guestTalents: {
+    title: "Talents",
+    loading: "Chargement des vidéos…",
+    empty: "Aucune vidéo pour le moment",
+    emptyHint: "Les candidats qui choisissent de partager leur CV vidéo apparaîtront ici.",
+    join: "Rejoindre Choof CV",
+    swipe: "Glissez vers le haut pour la vidéo suivante",
+    availableNow: "Disponible tout de suite",
+    report: "Signaler cette vidéo",
+    reportNeedsAccount: "Connectez-vous pour signaler une vidéo.",
+  },
   videoCv: {
+    publicListing: {
+      title: "Fil public",
+      explanation:
+        "Si vous l'acceptez, votre CV vidéo apparaît dans le fil public de Choof CV, visible par toute personne qui ouvre l'application, même sans compte : votre prénom, votre titre, votre métier, votre ville, votre disponibilité, vos compétences, la vidéo et ses sous-titres. Votre nom de famille, votre photo et vos coordonnées ne sont jamais affichés. Vous pouvez retirer votre vidéo du fil à tout moment : elle disparaît aussitôt.",
+      checkbox: "Afficher ma vidéo dans le fil public",
+      offerTitle: "Afficher votre vidéo dans le fil public ?",
+      later: "Plus tard",
+      accept: "Oui, l'afficher",
+      enabled: "Votre vidéo est affichée dans le fil public.",
+      disabled: "Votre vidéo est retirée du fil public.",
+      blocked: "La modération a retiré cette vidéo du fil public : {{reason}}",
+      afterPublication: "Elle apparaîtra dans le fil public dès sa publication.",
+    },
     uploadingProgress: "Envoi de la vidéo… {{percent}} %",
     uploadResumable: "Déjà envoyé : {{percent}} %. « Renvoyer » reprend à cet endroit.",
     uploadRestored: "Envoi interrompu retrouvé : vous pouvez le reprendre là où il s'est arrêté.",
@@ -733,6 +757,9 @@ export const fr = {
       deleteTitle: "Supprimer ce CV vidéo ?",
     },
     errors: {
+      publicListingBlocked: "La modération a retiré cette vidéo du fil public.",
+      publicListingOutdated:
+        "Le texte d'explication a changé : mettez l'application à jour, puis réessayez.",
       searchFailed: "Recherche impossible. Modifiez la recherche pour réessayer.",
       permissionDenied:
         "Accès à l'appareil photo refusé : autorisez-le dans les réglages, ou importez une vidéo.",
@@ -1531,6 +1558,8 @@ export const fr = {
         RESTRICTED: "Votre entreprise a été restreinte par l'administration",
       },
       VIDEO_CV_MODERATION: "Votre CV vidéo a été refusé par la modération",
+      VIDEO_CV_PUBLIC_LISTING_REMOVED:
+        "Votre CV vidéo a été retiré du fil public par la modération",
       SPEED_MEETING: {
         ALERT: "Recrutement urgent : {{title}}",
         INVITATION: "Invitation au Speed Meeting « {{title}} »",

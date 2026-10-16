@@ -146,6 +146,10 @@ function videoView(row: VideoRow): AdminVideoView {
     openReports: row.open_reports,
     refusalReason: row.refusal_reason,
     moderationReason: row.moderation_reason,
+    publicListing: {
+      enabled: row.public_listing,
+      blockedReason: row.public_listing_blocked_reason,
+    },
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -403,6 +407,54 @@ export class AdminService {
         moderatorRole: staff.role,
       });
       await this.repository.notifyCandidate(db, id, video.user_id);
+    });
+    return this.video(id);
+  }
+
+  /**
+   * Retrait du fil public visible sans compte (motif obligatoire, journalisé, candidat notifié) : la vidéo reste
+   * publiée pour les recruteurs ; le candidat ne peut plus la partager publiquement tant que le retrait dure.
+   */
+  async removeFromPublicFeed(
+    staff: Staff,
+    id: string,
+    reason: string,
+  ): Promise<AdminVideoDetailView> {
+    await this.repository.transaction(async (db) => {
+      const video = await this.repository.lockVideo(db, id);
+      if (video === undefined) throw notFound();
+      await this.repository.setPublicListingBlock(db, id, reason);
+      await this.repository.record(db, {
+        objectType: "VIDEO_CV",
+        objectId: id,
+        decision: "RESTRICT",
+        reason,
+        moderatorUserId: staff.userId,
+        moderatorRole: staff.role,
+      });
+      await this.repository.notifyCandidate(db, id, video.user_id, "PUBLIC_LISTING_REMOVED");
+    });
+    return this.video(id);
+  }
+
+  /** Levée du retrait : le candidat peut de nouveau choisir de partager la vidéo (jamais réactivée d'office). */
+  async restorePublicFeed(
+    staff: Staff,
+    id: string,
+    reason: string | null,
+  ): Promise<AdminVideoDetailView> {
+    await this.repository.transaction(async (db) => {
+      const video = await this.repository.lockVideo(db, id);
+      if (video === undefined) throw notFound();
+      await this.repository.setPublicListingBlock(db, id, null);
+      await this.repository.record(db, {
+        objectType: "VIDEO_CV",
+        objectId: id,
+        decision: "REINSTATE",
+        reason,
+        moderatorUserId: staff.userId,
+        moderatorRole: staff.role,
+      });
     });
     return this.video(id);
   }

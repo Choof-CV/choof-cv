@@ -125,7 +125,9 @@ export function NotificationsScreen({ navigation }: Props) {
           `notifications.items.COMPANY_VERIFICATION.${item.status === "VERIFIED" || item.status === "REJECTED" ? item.status : "RESTRICTED"}`,
         );
       case "VIDEO_CV_MODERATION":
-        return t("notifications.items.VIDEO_CV_MODERATION");
+        return item.status === "PUBLIC_LISTING_REMOVED"
+          ? t("notifications.items.VIDEO_CV_PUBLIC_LISTING_REMOVED")
+          : t("notifications.items.VIDEO_CV_MODERATION");
       case "REPORT_HANDLED":
         return t(
           `notifications.items.REPORT_HANDLED.${item.status === "RESOLVED" ? "RESOLVED" : "DISMISSED"}`,

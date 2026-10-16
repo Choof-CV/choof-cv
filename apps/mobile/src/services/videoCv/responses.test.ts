@@ -217,6 +217,39 @@ describe("CV vidéo : erreurs d'envoi", () => {
     assert.equal(uploadReceived(before, { ...sent, id: "autre" }, VIDEO_CV.id), false);
   });
 
+  it("fil public : partage optionnel et contrôlé ; retrait par la modération et texte périmé expliqués", () => {
+    const listing = {
+      enabled: true,
+      consentedAt: "2026-10-15T10:00:00Z",
+      textVersion: "2026-10-15",
+      blockedReason: null,
+    };
+    assert.equal(isVideoCv({ ...VIDEO_CV, publicListing: listing }), true);
+    // API antérieure, sans fil public : la vidéo reste lisible.
+    assert.equal(isVideoCv(VIDEO_CV), true);
+    assert.equal(isVideoCv({ ...VIDEO_CV, publicListing: { ...listing, enabled: "oui" } }), false);
+    assert.equal(isVideoCv({ ...VIDEO_CV, publicListing: null }), false);
+    const conflict = (code: string): ApiError => ({
+      kind: "http",
+      status: 409,
+      problem: {
+        type: "urn:x",
+        title: "x",
+        status: 409,
+        code: "CONFLICT",
+        errors: [{ path: "enabled", code }],
+      },
+    });
+    assert.equal(
+      describeVideoCvError(conflict("public_listing_blocked")).key,
+      "videoCv.errors.publicListingBlocked",
+    );
+    assert.equal(
+      describeVideoCvError(conflict("text_version_outdated")).key,
+      "videoCv.errors.publicListingOutdated",
+    );
+  });
+
   it("API indisponible : stockage (503) ou service (500, 502, 504)", () => {
     const status = (code: number): ApiError => ({ kind: "http", status: code });
     assert.equal(describeVideoCvError(status(503)).key, "videoCv.errors.storageUnavailable");

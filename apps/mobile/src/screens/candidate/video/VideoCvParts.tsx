@@ -2,7 +2,7 @@ import { useEvent } from "expo";
 import type { Subtitles } from "../../../services/videoCv/subtitles.ts";
 import { SubtitleOverlay, usePlaybackPosition } from "./SubtitleOverlay.tsx";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -61,24 +61,41 @@ export function VideoGuide({ settings }: { settings: VideoCvSettings }) {
 }
 
 /** Lecteur vertical (9:16) : vidéo locale (aperçu) ou vidéo privée lue avec la session. */
+/** Durée de lecture à partir de laquelle une vidéo d'annonce compte comme « vue » (§7.5). */
+export const WATCHED_SECONDS = 2;
+
 export function VideoPlayer({
   uri,
   token,
   subtitles,
+  onWatched,
 }: {
   uri: string;
   token?: string;
   /** Sous-titres affichés par-dessus la vidéo (§6.3). */
   subtitles?: Subtitles | null;
+  /** Appelé une fois, quand la vidéo a été lue au moins `WATCHED_SECONDS` (vue réelle, §7.5). */
+  onWatched?: () => void;
 }) {
   const { t } = useTranslation();
   const player = useVideoPlayer(
     token === undefined ? { uri } : { uri, headers: { Authorization: `Bearer ${token}` } },
     (instance) => {
       instance.loop = false;
+      instance.timeUpdateEventInterval = 0.5;
     },
   );
   const { status } = useEvent(player, "statusChange", { status: player.status });
+  const watched = useRef(false);
+  useEffect(() => {
+    if (onWatched === undefined) return;
+    const subscription = player.addListener("timeUpdate", ({ currentTime }) => {
+      if (watched.current || currentTime < WATCHED_SECONDS) return;
+      watched.current = true;
+      onWatched();
+    });
+    return () => subscription.remove();
+  }, [player, onWatched]);
   const positionMs = usePlaybackPosition(player, (subtitles?.cues.length ?? 0) > 0);
   return (
     <View style={styles.stage}>

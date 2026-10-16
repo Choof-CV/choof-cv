@@ -107,6 +107,8 @@ export interface VideoRow {
   open_reports: number;
   refusal_reason: "PROCESSING_FAILED" | "MODERATION" | null;
   moderation_reason: string | null;
+  public_listing: boolean;
+  public_listing_blocked_reason: string | null;
   subtitles: VideoCvSubtitles | null;
   created_at: Date;
 }
@@ -164,7 +166,8 @@ const VIDEO_SELECT = (
 ) => `SELECT v.id, v.status, v.title, v.user_id, p.first_name, p.last_name,
     v.duration_ms, v.video_key, v.video_mime, v.video_size_bytes, v.thumbnail_key, v.thumbnail_mime,
     v.published_at, v.reviewed_at, ${PENDING_REVIEW("v")} AS pending_review, ${OPEN_REPORTS("v")} AS open_reports,
-    v.refusal_reason, v.moderation_reason, v.subtitles, v.created_at${extra}
+    v.refusal_reason, v.moderation_reason, v.public_listing, v.public_listing_blocked_reason, v.subtitles,
+    v.created_at${extra}
   FROM video_cvs v JOIN candidate_profiles p ON p.user_id = v.user_id`;
 
 /**
@@ -515,11 +518,30 @@ export class AdminRepository {
     );
   }
 
-  async notifyCandidate(db: Queryable, videoCvId: string, userId: string): Promise<void> {
+  /**
+   * Retrait du fil public par la modération (§10) : la vidéo n'y apparaît plus et le candidat ne peut pas l'y
+   * remettre ; elle reste publiée pour les recruteurs. `null` : retrait levé (le candidat peut de nouveau choisir).
+   */
+  async setPublicListingBlock(db: Queryable, id: string, reason: string | null): Promise<void> {
+    await db.query(
+      reason === null
+        ? "UPDATE video_cvs SET public_listing_blocked_at = NULL, public_listing_blocked_reason = NULL WHERE id = $1"
+        : `UPDATE video_cvs SET public_listing = false, public_listing_blocked_at = now(),
+             public_listing_blocked_reason = $2 WHERE id = $1`,
+      reason === null ? [id] : [id, reason],
+    );
+  }
+
+  async notifyCandidate(
+    db: Queryable,
+    videoCvId: string,
+    userId: string,
+    status: "REFUSED" | "PUBLIC_LISTING_REMOVED" = "REFUSED",
+  ): Promise<void> {
     await db.query(
       `INSERT INTO notifications (user_id, type, video_cv_id, data) VALUES ($1, 'VIDEO_CV_MODERATION', $2,
-         jsonb_build_object('status', 'REFUSED'))`,
-      [userId, videoCvId],
+         jsonb_build_object('status', $3::text))`,
+      [userId, videoCvId, status],
     );
   }
 }

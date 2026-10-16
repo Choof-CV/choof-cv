@@ -37,11 +37,13 @@ import {
   type VideoCvMedia,
   type VideoCvRow,
 } from "./candidate-video.repository.js";
-import type {
-  VideoCvMetadata,
-  VideoCvSettings,
-  VideoCvSubtitles,
-  VideoCvView,
+import {
+  PUBLIC_LISTING_TEXT_VERSION,
+  type PublicListingInput,
+  type VideoCvMetadata,
+  type VideoCvSettings,
+  type VideoCvSubtitles,
+  type VideoCvView,
 } from "./candidate-video.schemas.js";
 
 /** Fichiers reçus : la vidéo et sa miniature (générée par l'appareil). */
@@ -86,6 +88,12 @@ function view(row: VideoCvRow): VideoCvView {
     refusalReason: row.refusal_reason,
     // Motif d'un refus par la modération (Lot 3.K), communiqué au candidat.
     moderationReason: row.moderation_reason,
+    publicListing: {
+      enabled: row.public_listing,
+      consentedAt: row.public_listing_consented_at?.toISOString() ?? null,
+      textVersion: row.public_listing_text_version,
+      blockedReason: row.public_listing_blocked_reason,
+    },
     missingForPublication: missingForPublication(row),
     processedAt: row.processed_at?.toISOString() ?? null,
     publishedAt: row.published_at?.toISOString() ?? null,
@@ -280,6 +288,40 @@ export class CandidateVideoService implements OnApplicationBootstrap, OnApplicat
         metadata.occupationId,
         metadata.skillIds,
       );
+    });
+    return this.get(candidate, id);
+  }
+
+  /**
+   * Partage dans le fil public visible sans compte (opt-in, révocable à tout moment). Activation : brouillon ou
+   * vidéo publiée, accord donné sur le texte d'explication en vigueur, jamais après un retrait par la modération.
+   * La vidéo n'apparaît dans le fil que publiée, avec un profil visible et un compte actif (contrôle de lecture).
+   */
+  async updatePublicListing(
+    candidate: CandidateIdentity,
+    id: string,
+    input: PublicListingInput,
+  ): Promise<VideoCvView> {
+    await this.profiles.transaction(async (db) => {
+      const locked = ownedByCandidate(
+        await this.videos.lock(db, candidate.userId, id),
+        candidate,
+        ownerOf,
+      );
+      if (!input.enabled) {
+        await this.videos.setPublicListing(db, candidate.userId, id, null);
+        return;
+      }
+      requireStatus(locked.status, ["DRAFT", "PUBLISHED"]);
+      if (locked.public_listing_blocked_reason !== null) {
+        throw conflict([{ path: "enabled", code: "public_listing_blocked" }]);
+      }
+      if (input.textVersion !== PUBLIC_LISTING_TEXT_VERSION) {
+        throw conflict([{ path: "textVersion", code: "text_version_outdated" }]);
+      }
+      await this.videos.setPublicListing(db, candidate.userId, id, {
+        textVersion: PUBLIC_LISTING_TEXT_VERSION,
+      });
     });
     return this.get(candidate, id);
   }

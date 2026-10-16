@@ -20,6 +20,8 @@ export type RootStackParamList = {
   RecruiterCampaigns: undefined;
   CandidateCampaigns: { companyId?: string } | undefined;
   CampaignEditor: { campaignId?: string };
+  /** Accueil sans compte : fil public des CV vidéo (opt-in des candidats). */
+  GuestTalents: undefined;
   Welcome: undefined;
   Login: undefined;
   /** Inscription : rôle déjà choisi sur l'accueil (facultatif, modifiable à l'étape 1). */

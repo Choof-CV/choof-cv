@@ -212,6 +212,8 @@ export const adminVideoSchema = z.object({
   openReports: z.int(),
   refusalReason: z.enum(["PROCESSING_FAILED", "MODERATION"]).nullable(),
   moderationReason: z.string().nullable(),
+  /** Fil public sans compte : partagée par le candidat (opt-in) ; `blockedReason` : retirée par la modération. */
+  publicListing: z.object({ enabled: z.boolean(), blockedReason: z.string().nullable() }),
   createdAt: z.string(),
 });
 export type AdminVideoView = z.infer<typeof adminVideoSchema>;

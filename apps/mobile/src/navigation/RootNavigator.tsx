@@ -54,6 +54,7 @@ import { TeamScreen } from "../screens/recruiter/team/TeamScreen.tsx";
 import { TeamShareScreen } from "../screens/recruiter/team/TeamShareScreen.tsx";
 import { ForgotPasswordScreen } from "../screens/auth/ForgotPasswordScreen.tsx";
 import { CandidateDismissalsScreen } from "../screens/recruiter/discovery/CandidateDismissalsScreen.tsx";
+import { GuestTalentsScreen } from "../screens/talents/GuestTalentsScreen.tsx";
 import { WelcomeScreen } from "../screens/WelcomeScreen.tsx";
 import { sessionAccess } from "../services/auth/session.ts";
 import { useSession } from "../state/SessionProvider.tsx";
@@ -315,6 +316,12 @@ export function RootNavigator() {
           )
         ) : (
           <>
+            {/* Premier écran sans compte : le fil public, comme TikTok (demande de Choof CV du 08/10/2026). */}
+            <Stack.Screen
+              name="GuestTalents"
+              component={GuestTalentsScreen}
+              options={{ headerShown: false, title: t("guestTalents.title") }}
+            />
             <Stack.Screen
               name="Welcome"
               component={WelcomeScreen}

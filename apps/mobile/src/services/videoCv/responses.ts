@@ -8,6 +8,16 @@ import { VIDEO_CV_STATUSES, type VideoCv, type VideoCvSettings } from "./types.t
 
 const MISSING = ["title", "occupation", "skills"] as const;
 
+function isPublicListing(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value["enabled"] === "boolean" &&
+    isNullableText(value["consentedAt"]) &&
+    isNullableText(value["textVersion"]) &&
+    isNullableText(value["blockedReason"])
+  );
+}
+
 export function isVideoCv(value: unknown): value is VideoCv {
   if (!isRecord(value)) return false;
   const thumbnail = value["thumbnail"];
@@ -34,6 +44,7 @@ export function isVideoCv(value: unknown): value is VideoCv {
       value["refusalReason"] === "PROCESSING_FAILED" ||
       value["refusalReason"] === "MODERATION") &&
     isNullableText(value["moderationReason"]) &&
+    (value["publicListing"] === undefined || isPublicListing(value["publicListing"])) &&
     isListOf(value["missingForPublication"], (item): item is (typeof MISSING)[number] =>
       isOneOf(MISSING, item),
     ) &&

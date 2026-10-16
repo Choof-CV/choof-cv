@@ -49,6 +49,7 @@ candidat ; le profil se complète progressivement.
 | Informations | Titre, compétences, catégorie métier |
 | Sous-titres | Saisie manuelle ou correction, en français ou en arabe ; affichés sur la vidéo (sous-titres automatiques : évolution) |
 | Statuts | Brouillon, en traitement, publié, refusé (avec motif), archivé |
+| Fil public (D-067) | **Au choix du candidat** (case non cochée par défaut, proposée après la publication) : la vidéo apparaît dans le fil visible sans compte, avec le prénom, le titre, le métier, la ville, la disponibilité et les compétences de la vidéo ; jamais le nom de famille, la photo, les coordonnées ni le CV PDF. Retrait à tout moment, immédiat ; retiré aussi quand la vidéo est remplacée |
 
 ### 3.3 Offres et candidatures (§6.4)
 
@@ -57,6 +58,17 @@ candidat ; le profil se complète progressivement.
 - Enregistrer une offre ; postuler avec le profil, le CV vidéo choisi et le CV PDF éventuel.
 - Suivi : envoyée, consultée, présélectionnée, entretien, retenue, refusée, retirée ; retrait possible.
 - Invitations reçues (postuler, entretien, demande d'information) : accepter ou refuser.
+
+### 3.4 Accueil sans compte : fil public (D-067)
+
+Sans compte, l'application s'ouvre sur le fil public : les CV vidéo partagés publiquement défilent en plein écran,
+une vidéo par geste vertical (format TikTok, §5). Le visiteur peut regarder, mettre en pause, activer le son, lire
+les sous-titres et changer de langue. Signaler, enregistrer, contacter ou voir le profil complet demandent un
+compte (recruteur vérifié pour les actions de recrutement). Une vidéo disparaît du fil dès que le candidat retire le
+partage, masque son profil, ou que son compte est suspendu, ou que la modération la retire.
+
+> Ajout au périmètre du CDC demandé par Choof CV le 08/10/2026 : mise en ligne après l'accord écrit de Hiba et sa
+> mention dans la politique de confidentialité.
 
 ## 4. Espace entreprise
 

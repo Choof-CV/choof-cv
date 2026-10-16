@@ -3,7 +3,7 @@ import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from "@react-navigation/native-stack";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, RefreshControl, View, type ViewToken } from "react-native";
 import { AppText, Avatar, Badge, Button, Card, useToast } from "../../components/index.ts";
@@ -42,6 +42,15 @@ function CampaignCard({
     [busy, setBusy] = useState(false),
     [metrics, setMetrics] = useState<Metrics | null>(null),
     [reporting, setReporting] = useState(false);
+  // « Vue » (§7.5) : lecture réelle, une fois par carte (l'API compte un candidat une seule fois) : vidéo lue au
+  // moins 2 s, image affichée au moins 1 s, ou texte ouvert pour une annonce sans média.
+  const viewed = useRef(false);
+  const markViewed = useCallback(() => {
+    if (recruiter || viewed.current) return;
+    viewed.current = true;
+    void campaignsApi.event(token, item.id, "VIEW");
+  }, [recruiter, token, item.id]);
+  const hasMedia = item.media.image !== null || item.media.video?.status === "READY";
   const fail = (error: Parameters<typeof describeJobsError>[0]) => {
     const e = describeJobsError(error);
     if (e.sessionExpired) onSessionExpired();
@@ -100,6 +109,7 @@ function CampaignCard({
         campaign={item}
         scope={recruiter ? "recruiter" : "candidate"}
         token={token}
+        onViewed={markViewed}
       />
       <Badge label={t(item.sponsored ? "campaigns.sponsored" : "campaigns.professional")} />
       <AppText variant="h2">{item.title}</AppText>
@@ -110,7 +120,7 @@ function CampaignCard({
         label={t("campaigns.more")}
         onPress={() => {
           setExpanded(true);
-          if (!recruiter) void campaignsApi.event(token, item.id, "VIEW");
+          if (!hasMedia) markViewed();
         }}
       />
       <AppText variant="caption">
