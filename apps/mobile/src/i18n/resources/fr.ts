@@ -55,7 +55,7 @@ export const fr = {
     results:
       "Affichages : {{impressions}} · Lectures : {{views}} · Clics : {{clicks}} · Candidatures : {{applications}} · Inscriptions : {{registrations}}",
     unique:
-      "Comptes uniques par événement. Conversions après clic vers cette offre ou cet événement.",
+      "Comptes uniques par événement. Lecture : vidéo regardée au moins 2 s, image affichée au moins 1 s, ou texte ouvert pour une annonce sans média. Conversions après clic vers cette offre ou cet événement.",
     noBilling: "Cette mention signale le contenu sponsorisé. Aucun paiement n’est activé.",
     endDate: "Date de fin",
     endTime: "Heure de fin",

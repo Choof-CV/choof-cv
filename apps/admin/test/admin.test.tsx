@@ -8,6 +8,7 @@ import { settingPayload } from "../src/Settings.tsx";
 import { referentialPayload } from "../src/Referentials.tsx";
 import { routeFromHash } from "../src/App.tsx";
 import { localDate } from "../src/Content.tsx";
+import { CampaignMedia } from "../src/ResourceScreen.tsx";
 
 // Synthetic test-only responses. No application fallback/seed or production data.
 const id = "11111111-1111-4111-8111-111111111111";
@@ -118,6 +119,21 @@ describe("authorization, contracts and state constraints", () => {
     expect(allowedActions("users", { id, role: "RECRUITER", status: "ACTIVE" }, id)).toEqual([]);
     expect(allowedActions("users", { id, role: "ADMIN", status: "ACTIVE" }, "other")).toEqual([]);
     expect(allowedActions("video-cvs", { status: "REFUSED" }, id)).toEqual([]);
+    // Fil public sans compte (D-067) : retrait motivé tant qu'il n'est pas retiré, sinon levée du retrait.
+    expect(
+      allowedActions(
+        "video-cvs",
+        { status: "PUBLISHED", publicListing: { blockedReason: null } },
+        id,
+      ),
+    ).toEqual(["approve", "refuse", "public-listing/remove"]);
+    expect(
+      allowedActions(
+        "video-cvs",
+        { status: "REFUSED", publicListing: { blockedReason: "Motif" } },
+        id,
+      ),
+    ).toEqual(["public-listing/restore"]);
     expect(allowedActions("reports", { status: "RESOLVED" }, id)).toEqual([]);
     expect(allowedActions("data-requests", { kind: "EXPORT", status: "COMPLETED" }, id)).toEqual(
       [],
@@ -186,6 +202,12 @@ describe("authorization, contracts and state constraints", () => {
   });
 });
 describe("accessible and safe rendering", () => {
+  it("campaign moderation states plainly when an announcement has no media", () => {
+    const html = renderToStaticMarkup(
+      <CampaignMedia campaign={{ id, media: { image: null, video: null } }} />,
+    );
+    expect(html).toContain("Annonce sans image ni vidéo.");
+  });
   it("labels form fields and preserves false/zero values", () => {
     const html = renderToStaticMarkup(
       <Fields

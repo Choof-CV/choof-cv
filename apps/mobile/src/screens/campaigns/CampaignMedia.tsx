@@ -1,6 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { PrivateSource } from "../usePrivateSource.tsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, StyleSheet, View } from "react-native";
 import { AppText, Button, Loading } from "../../components/index.ts";
@@ -35,24 +35,39 @@ async function pickCampaignImage(): Promise<PickOutcome> {
   );
 }
 
-/** Médias d'une annonce (§7.5) : vidéo verticale traitée, sinon image ; rien si l'annonce n'en a pas. */
+/** Durée d'affichage d'une image d'annonce à partir de laquelle elle compte comme « vue » (§7.5). */
+const IMAGE_VIEW_MS = 1000;
+
+/**
+ * Médias d'une annonce (§7.5) : vidéo verticale traitée, sinon image ; rien si l'annonce n'en a pas. `onViewed` :
+ * vue réelle, une fois (vidéo lue au moins 2 s, ou image affichée au moins 1 s).
+ */
 export function CampaignMediaView({
   campaign,
   scope,
   token,
+  onViewed,
 }: {
   campaign: Campaign;
   scope: "recruiter" | "candidate";
   token: string;
+  onViewed?: () => void;
 }) {
   const { t } = useTranslation();
   const { image, video } = campaign.media;
+  const imageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (imageTimer.current !== null) clearTimeout(imageTimer.current);
+    },
+    [],
+  );
   const videoUrl = campaignsApi.playbackUrl(campaign, scope);
   const imageUrl = campaignsApi.mediaUrl(campaign, scope, "image");
   return (
     <View style={styles.block}>
       {video?.status === "READY" && videoUrl !== null ? (
-        <VideoPlayer uri={videoUrl} token={token} />
+        <VideoPlayer uri={videoUrl} token={token} onWatched={onViewed} />
       ) : null}
       {video?.status !== "READY" && image !== null && imageUrl !== null ? (
         <PrivateSource url={imageUrl} token={token}>
@@ -65,6 +80,10 @@ export function CampaignMediaView({
               ]}
               resizeMode="cover"
               accessibilityLabel={t("campaigns.media.image")}
+              onLoad={() => {
+                if (onViewed === undefined || imageTimer.current !== null) return;
+                imageTimer.current = setTimeout(onViewed, IMAGE_VIEW_MS);
+              }}
             />
           )}
         </PrivateSource>
