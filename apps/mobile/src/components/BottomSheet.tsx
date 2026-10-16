@@ -114,8 +114,8 @@ const styles = StyleSheet.create({
     end: 0,
     bottom: 0,
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopStartRadius: radius.xl,
+    borderTopEndRadius: radius.xl,
     ...shadow.float,
   },
   handle: {
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 5,
     borderRadius: radius.pill,
-    backgroundColor: "#D6D2CA",
+    backgroundColor: colors.borderStrong,
     marginTop: spacing.sm,
   },
   head: {

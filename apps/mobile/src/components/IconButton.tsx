@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { haptic } from "../services/haptics.ts";
 import { colors, radius } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -42,7 +43,11 @@ export function IconButton({
       accessibilityState={{ selected: active, disabled }}
       disabled={disabled}
       hitSlop={size === 36 ? 4 : 0}
-      onPress={onPress}
+      onPress={() => {
+        // Enregistrer (favori) : léger retour tactile, comme sur les grandes applications vidéo.
+        if (icon === "bookmark") haptic("tap");
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.base,
         { width: size, height: size },

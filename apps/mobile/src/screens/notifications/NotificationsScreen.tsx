@@ -12,7 +12,7 @@ import {
   notificationTarget,
 } from "../../services/notifications/index.ts";
 import { useNotificationCounts } from "../../state/NotificationsProvider.tsx";
-import { colors, radius, spacing } from "../../theme/tokens.ts";
+import { colors, radius, shadow, spacing } from "../../theme/tokens.ts";
 import { ListFooter, ListStatus, usePagedList } from "../candidate/jobs/JobParts.tsx";
 import { timeLabel, useMessagingSession } from "../messaging/MessagingParts.tsx";
 
@@ -206,7 +206,7 @@ export function NotificationsScreen({ navigation }: Props) {
               pressed && styles.pressed,
             ]}
           >
-            <View style={styles.icon}>
+            <View style={[styles.icon, !item.read && styles.iconUnread]}>
               <Icon name={ICONS[item.type]} size={20} color={colors.primary} />
             </View>
             <View style={styles.flex}>
@@ -291,8 +291,9 @@ const styles = StyleSheet.create({
     gap: spacing.ms,
     marginHorizontal: spacing.ml,
     marginBottom: spacing.sm,
-    padding: spacing.ms,
-    borderRadius: radius.md,
+    padding: 14,
+    borderRadius: radius.lg,
+    ...shadow.soft,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -304,13 +305,17 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
   },
+  // Pastille grise sur une notification lue, blanche sur une notification non lue (fond teinté).
   icon: {
     width: 40,
     height: 40,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceMuted,
     alignItems: "center",
     justifyContent: "center",
+  },
+  iconUnread: {
+    backgroundColor: colors.surface,
   },
   dot: {
     width: 10,

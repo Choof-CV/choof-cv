@@ -67,7 +67,7 @@ export function EmptyState({
   return (
     <View style={styles.container}>
       <StateIcon name={icon} tone={inverse ? "inverse" : "neutral"} />
-      <AppText variant="h3" tone={inverse ? "inverse" : "default"} style={styles.center}>
+      <AppText variant="h2" tone={inverse ? "inverse" : "default"} style={styles.center}>
         {title}
       </AppText>
       {message === undefined ? null : (
@@ -82,7 +82,8 @@ export function EmptyState({
       {actionLabel === undefined || onAction === undefined ? null : (
         <Button
           label={actionLabel}
-          variant={inverse ? "light" : "secondary"}
+          // État vide : l'action proposée est la suite logique, donc le bouton principal.
+          variant={inverse ? "light" : "primary"}
           size="md"
           onPress={onAction}
           style={styles.action}
@@ -100,7 +101,7 @@ function StateIcon({ name, tone }: { name: IconName; tone: "error" | "neutral" |
   }[tone];
   return (
     <View style={[styles.icon, { backgroundColor: look.backgroundColor }]}>
-      <Icon name={name} size={28} color={look.color} />
+      <Icon name={name} size={30} color={look.color} strokeWidth={1.75} />
     </View>
   );
 }
@@ -113,16 +114,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   icon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.sm,
   },
   center: {
     textAlign: "center",
-    maxWidth: 300,
+    maxWidth: 320,
   },
   inverseMuted: {
     opacity: 0.78,

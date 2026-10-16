@@ -10,7 +10,7 @@ import type {
   RegistrationStatus,
   SpeedMeetingStatus,
 } from "../../services/speedMeetings/index.ts";
-import { colors, radius, spacing } from "../../theme/tokens.ts";
+import { colors, radius, shadow, spacing } from "../../theme/tokens.ts";
 import { FactChip } from "../candidate/jobs/JobParts.tsx";
 
 // Éléments d'affichage partagés du Speed Meeting (Lot 9, CDC §9.4).
@@ -117,7 +117,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    ...shadow.soft,
     padding: spacing.md,
     gap: spacing.xs,
   },

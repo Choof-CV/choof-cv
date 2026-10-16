@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   visibilityPressed: {
-    backgroundColor: "#E6E6E6",
+    backgroundColor: colors.primaryTintStrong,
   },
   visibilityText: {
     fontSize: 13,
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    padding: spacing.md,
+    padding: spacing.ml,
   },
   completionTitle: {
     fontSize: 16,
@@ -603,8 +603,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.ms,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.ms,
+    paddingHorizontal: spacing.ml,
+    paddingVertical: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
@@ -626,15 +626,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.ms,
-    padding: 14,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
     borderColor: colors.border,
   },
+  // Choix retenu : contour noir net (même langage que les tuiles de l'accueil).
   optionSelected: {
     borderColor: colors.primary,
-    borderWidth: 1.5,
-    backgroundColor: colors.primaryTint,
   },
   pressed: {
     opacity: 0.85,

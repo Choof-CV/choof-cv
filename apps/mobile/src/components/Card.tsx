@@ -1,6 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, radius, spacing } from "../theme/tokens.ts";
+import {
+  LayoutAnimation,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import { colors, radius, shadow, spacing } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 
@@ -21,7 +28,10 @@ export interface CardProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Carte du design system : bordure fine plutôt qu'ombre ; peut se replier (sections du profil). */
+/**
+ * Carte du design system : bordure fine et ombre très douce, coins arrondis, marges généreuses ; peut se replier
+ * (sections du profil).
+ */
 export function Card({
   title,
   titleAside,
@@ -42,7 +52,11 @@ export function Card({
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           accessibilityLabel={count === undefined ? title : `${title} (${count})`}
-          onPress={() => setOpen(!open)}
+          onPress={() => {
+            // Ouverture et fermeture fluides plutôt qu'un saut brusque du contenu.
+            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+            setOpen(!open);
+          }}
           style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
         >
           {icon === undefined ? null : (
@@ -74,7 +88,7 @@ export function Card({
   }
 
   return (
-    <View style={[styles.card, padded && styles.padded, style]}>
+    <View style={[styles.card, padded ? styles.padded : styles.clip, style]}>
       {title === undefined ? null : (
         <View style={[styles.header, !padded && styles.headerPadded]}>
           {icon === undefined ? null : (
@@ -97,13 +111,17 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderRadius: radius.lg,
     gap: spacing.ms,
-    overflow: "hidden",
+    ...shadow.soft,
   },
   padded: {
-    padding: spacing.md,
+    padding: spacing.ml,
+  },
+  // Contenu pleine largeur (liste, grille, image) : coupé aux coins arrondis (l'ombre douce disparaît alors sur iOS).
+  clip: {
+    overflow: "hidden",
   },
   header: {
     flexDirection: "row",
@@ -111,8 +129,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   headerPadded: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
+    paddingHorizontal: spacing.ml,
+    paddingTop: spacing.ml,
   },
   title: {
     flex: 1,
@@ -121,16 +139,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.ms,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
+    paddingHorizontal: spacing.ml,
+    paddingVertical: spacing.md,
+    borderRadius: radius.lg,
   },
   pressed: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceMuted,
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
     backgroundColor: colors.surfaceMuted,
     alignItems: "center",
     justifyContent: "center",
@@ -150,8 +169,8 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "180deg" }],
   },
   body: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.ml,
+    paddingBottom: spacing.ml,
     gap: spacing.ms,
   },
 });

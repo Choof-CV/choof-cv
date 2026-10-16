@@ -211,8 +211,8 @@ const styles = StyleSheet.create({
   block: { gap: spacing.sm },
   cue: {
     gap: spacing.xs,
-    padding: spacing.sm,
-    borderRadius: radius.md,
+    padding: spacing.ms,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
   },

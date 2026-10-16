@@ -11,7 +11,7 @@ import {
   LIST_POLL_MS,
 } from "../../services/messaging/index.ts";
 import { useNotificationCounts } from "../../state/NotificationsProvider.tsx";
-import { colors, radius, spacing } from "../../theme/tokens.ts";
+import { colors, radius, shadow, spacing } from "../../theme/tokens.ts";
 import { ListFooter, ListStatus, usePagedList } from "../candidate/jobs/JobParts.tsx";
 import { NotificationsBell } from "../notifications/NotificationsBell.tsx";
 import { counterpartName, timeLabel, useMessagingSession } from "./MessagingParts.tsx";
@@ -181,8 +181,9 @@ const styles = StyleSheet.create({
     gap: spacing.ms,
     marginHorizontal: spacing.ml,
     marginBottom: spacing.sm,
-    padding: spacing.ms,
-    borderRadius: radius.md,
+    padding: 14,
+    borderRadius: radius.lg,
+    ...shadow.soft,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,

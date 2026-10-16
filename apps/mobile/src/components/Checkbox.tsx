@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { colors, radius, spacing } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
 import { Icon } from "./Icon.tsx";
+import { haptic } from "../services/haptics.ts";
 
 export interface CheckboxProps {
   label: string;
@@ -29,7 +30,10 @@ export function Checkbox({
       accessibilityLabel={label}
       accessibilityState={{ checked, disabled }}
       disabled={disabled}
-      onPress={() => onChange(!checked)}
+      onPress={() => {
+        haptic("select");
+        onChange(!checked);
+      }}
       style={({ pressed }) => [
         styles.row,
         card && styles.card,

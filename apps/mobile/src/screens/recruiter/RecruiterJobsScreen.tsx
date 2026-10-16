@@ -28,7 +28,7 @@ import {
   type RecruiterErrorKey,
   type RecruiterJob,
 } from "../../services/recruiter/index.ts";
-import { colors, radius, spacing } from "../../theme/tokens.ts";
+import { colors, radius, shadow, spacing } from "../../theme/tokens.ts";
 import {
   ListFooter,
   ListStatus,
@@ -275,7 +275,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    ...shadow.soft,
     padding: spacing.md,
     gap: spacing.ms,
   },
