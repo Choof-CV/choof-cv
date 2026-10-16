@@ -76,7 +76,7 @@ export function InviteToSpeedMeeting({ videoCvId }: { videoCvId: string }) {
         <Button
           label={t("speedMeetings.invite.button")}
           variant="secondary"
-          icon="calendar"
+          icon="speedMeeting"
           onPress={() => void show()}
         />
         <BottomSheet

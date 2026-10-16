@@ -10,8 +10,8 @@ import { useLiveSpeedMeetings } from "./useLiveSpeedMeetings.ts";
 /**
  * Entrée des Speed Meetings, en haut du fil. Au moins un Speed Meeting EN DIRECT pour la personne (candidat : qui
  * correspond à son profil et à ses critères ; recruteur : de son entreprise) → pastille « ● 3 en direct » avec un
- * point qui pulse (demande de Choof CV du 17/10/2026). Sinon : pictogramme, avec le nombre de notifications non
- * lues des Speed Meetings.
+ * point qui pulse (demande de Choof CV du 17/10/2026). Sinon : tuile rouge avec l'icône Speed Meeting (choisie par
+ * Choof CV le 16/10/2026), avec le nombre de notifications non lues des Speed Meetings.
  */
 export function SpeedMeetingsButton({
   onPress,
@@ -51,8 +51,8 @@ export function SpeedMeetingsButton({
           {t("speedMeetings.liveNow", { count: liveCountLabel(live) })}
         </AppText>
         <Icon
-          name="calendar"
-          size={16}
+          name="speedMeeting"
+          size={22}
           color={solid ? colors.onPrimary : colors.speedMeeting}
           strokeWidth={2}
         />
@@ -63,8 +63,10 @@ export function SpeedMeetingsButton({
   return (
     <SpeedMeetingAccent>
       <IconButton
-        icon="calendar"
-        variant={variant}
+        icon="speedMeeting"
+        variant="solid"
+        size={48}
+        iconSize={30}
         active={active}
         label={
           unread > 0
@@ -113,7 +115,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 40,
+    minHeight: 48,
     paddingHorizontal: spacing.ms,
     borderRadius: radius.pill,
   },

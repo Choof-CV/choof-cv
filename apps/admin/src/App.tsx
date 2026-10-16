@@ -3,6 +3,7 @@ import { createAdminApi } from "./api.ts";
 import type { StaffSession } from "./contracts.ts";
 import { AdminContext, useAdmin } from "./context.tsx";
 import { Dashboard } from "./Dashboard.tsx";
+import { Logo } from "./Logo.tsx";
 import { ResourceScreen } from "./ResourceScreen.tsx";
 import { Referentials } from "./Referentials.tsx";
 import { Content } from "./Content.tsx";
@@ -120,6 +121,7 @@ export function App() {
       <main className="login-page">
         <section className="login-card">
           <p className="brand">
+            <Logo size={44} />
             CHOOF<span>CV</span>
           </p>
           <p className="eyebrow">Console d’administration</p>
@@ -187,6 +189,7 @@ export function App() {
       <div className="app-shell">
         <aside className={`sidebar ${menu ? "expanded" : ""}`} id="navigation">
           <a className="brand" href="#/dashboard">
+            <Logo />
             CHOOF<span>CV</span>
           </a>
           <p className="sidebar-caption">ADMINISTRATION</p>

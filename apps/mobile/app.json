@@ -7,6 +7,7 @@
     "orientation": "portrait",
     "platforms": ["ios", "android"],
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
     "extra": {
       "supportsRTL": true,
       "eas": {
@@ -22,7 +23,13 @@
           "microphonePermission": "CHOOF CV utilise le micro pour le son de votre CV vidéo et de vos entretiens vidéo."
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#000000"
+        }
+      ],
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc"
     ],
@@ -34,6 +41,10 @@
     "android": {
       "package": "ma.choofcv.app",
       "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      },
       "permissions": ["android.permission.RECORD_AUDIO"],
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
     },

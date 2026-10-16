@@ -477,12 +477,14 @@ export function DiscoveryFeedScreen() {
             onPress={() => navigation.navigate("RecruiterSpeedMeetings")}
           />
           <IconButton
+            size={48}
             icon="video"
             variant="glass"
             label={t("liveEvents.title")}
             onPress={() => navigation.navigate("LiveEvents")}
           />
           <IconButton
+            size={48}
             icon="briefcase"
             variant="glass"
             label={t("matching.relevance.chooseOffer")}
@@ -490,12 +492,14 @@ export function DiscoveryFeedScreen() {
             onPress={() => void openOffers()}
           />
           <IconButton
+            size={48}
             icon="search"
             variant="glass"
             label={t("discovery.searchLabel")}
             onPress={() => setSearchOpen(true)}
           />
           <IconButton
+            size={48}
             icon="sliders"
             variant="glass"
             label={t("jobs.filters.toggle")}
@@ -506,12 +510,14 @@ export function DiscoveryFeedScreen() {
             }}
           />
           <IconButton
+            size={48}
             icon="bookmark"
             variant="glass"
             label={t("discovery.favorites")}
             onPress={() => navigation.navigate("RecruiterCandidateFavorites")}
           />
           <IconButton
+            size={48}
             icon="send"
             variant="glass"
             label={t("invitations.sentLink")}
@@ -830,7 +836,7 @@ const styles = StyleSheet.create({
   topActions: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 6,
+    gap: spacing.ms,
   },
   subtitle: {
     opacity: 0.8,

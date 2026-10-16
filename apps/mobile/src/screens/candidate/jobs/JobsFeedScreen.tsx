@@ -172,18 +172,21 @@ export function JobsFeedScreen() {
       <LargeHeader
         eyebrow={t("jobs.eyebrow")}
         title={t("navigation.tabs.jobs")}
+        actionsAbove
         right={
           <View style={styles.headerActions}>
             <SpeedMeetingsButton active={mode === "speed"} onPress={() => setMode("speed")} />
             <IconButton
               icon="video"
               variant="tinted"
+              size={48}
               label={t("liveEvents.title")}
               onPress={() => navigation.navigate("LiveEvents")}
             />
             <IconButton
               icon="briefcase"
               variant="tinted"
+              size={48}
               label={t("campaigns.title")}
               onPress={() => navigation.navigate("CandidateCampaigns")}
             />
@@ -191,6 +194,7 @@ export function JobsFeedScreen() {
             <IconButton
               icon="bookmark"
               variant="tinted"
+              size={48}
               label={t("jobs.favoritesLink")}
               onPress={() => navigation.navigate("Favorites")}
             />
@@ -404,7 +408,8 @@ const styles = StyleSheet.create({
   },
   headerActions: {
     flexDirection: "row",
-    gap: spacing.sm,
+    // Espace entre les boutons d'en-tête (demande de Choof CV du 16/10/2026).
+    gap: spacing.ms,
   },
   search: {
     paddingHorizontal: spacing.ml,

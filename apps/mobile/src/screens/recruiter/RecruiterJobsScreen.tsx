@@ -15,10 +15,10 @@ import {
   LargeHeader,
   Loading,
   type BadgeTone,
-  IconButton,
 } from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
 import { BannerStrip } from "../account/BannerStrip.tsx";
+import { SpeedMeetingsButton } from "../speedMeetings/SpeedMeetingsButton.tsx";
 import {
   describeRecruiterError,
   JOB_OFFER_STATUSES,
@@ -95,12 +95,7 @@ export function RecruiterJobsScreen({ mode }: { mode: "jobs" | "applications" })
   const createButton =
     mode === "jobs" && company.status === "ready" ? (
       <View style={styles.headerActions}>
-        <IconButton
-          icon="calendar"
-          variant="tinted"
-          label={t("speedMeetings.recruiter.title")}
-          onPress={() => navigation.navigate("RecruiterSpeedMeetings")}
-        />
+        <SpeedMeetingsButton onPress={() => navigation.navigate("RecruiterSpeedMeetings")} />
         <Button
           label={t("recruiter.jobs.createShort")}
           size="sm"
@@ -251,7 +246,7 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: spacing.ms,
   },
   screen: {
     flex: 1,

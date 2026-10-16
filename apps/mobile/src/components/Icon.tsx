@@ -164,6 +164,20 @@ const ICONS = {
   ],
   image: [{ rect: [3, 4, 18, 16, 2] }, { circle: [9, 10, 2] }, { d: "m21 16-5-5-9 9" }],
   logOut: [{ d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" }],
+  // Speed Meeting (icône choisie par Choof CV le 16/10/2026) : deux personnes face à face, bulle de discussion au
+  // centre et deux flèches qui tournent (les entretiens s'enchaînent). Têtes pleines : anneau + point central.
+  speedMeeting: [
+    { d: "M6 6.5A8 8 0 0 1 18 6.5M17.94 4.1 18 6.5l-2.37-.36" },
+    { d: "M15.5 17.5A6 6 0 0 1 8.5 17.5M9.09 19.83 8.5 17.5l2.39-.18" },
+    {
+      d: "M9.1 8h5.8a1.6 1.6 0 0 1 1.6 1.6v1.8a1.6 1.6 0 0 1-1.6 1.6h-4.1l-1.7 1.4V13a1.6 1.6 0 0 1-1.6-1.6V9.6A1.6 1.6 0 0 1 9.1 8z",
+    },
+    { d: "M10 10.5h.01M12 10.5h.01M14 10.5h.01" },
+    { circle: [4, 13, 1.6] },
+    { circle: [20, 13, 1.6] },
+    { d: "M4 13h.01M20 13h.01" },
+    { d: "M.9 21a3.1 3.1 0 0 1 6.2 0M16.9 21a3.1 3.1 0 0 1 6.2 0" },
+  ],
 } as const satisfies Record<string, readonly Shape[]>;
 
 export type IconName = keyof typeof ICONS;

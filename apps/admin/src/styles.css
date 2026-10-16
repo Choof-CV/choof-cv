@@ -141,8 +141,16 @@ textarea {
   font-weight: 850;
   text-decoration: none;
   letter-spacing: -1px;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   margin: 0 12px 8px;
+}
+.brand .logo {
+  flex: none;
+  /* Tuile noire lisible sur le fond sombre de la barre latérale. */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  border-radius: 19%;
 }
 .brand span {
   color: #b8c0ff;

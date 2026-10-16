@@ -14,6 +14,7 @@ export function NotificationsBell({ variant = "tinted" }: { variant?: "tinted" |
     <IconButton
       icon="bell"
       variant={variant}
+      size={48}
       label={t("notifications.bell")}
       count={counts.unread > 0 ? counts.unread : undefined}
       onPress={() => navigation.navigate("Notifications")}
