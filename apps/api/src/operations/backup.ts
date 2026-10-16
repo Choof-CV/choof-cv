@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import pg from "pg";
 import type { DatabaseConfig } from "../config/app-config.js";
+import { pgToolEnvironment } from "../database/pg-tool-environment.js";
 import { type MediaStorage, STORAGE_KEY_PATTERN } from "../media/media-storage.js";
 
 /**
@@ -114,14 +115,7 @@ async function runPgTool(
   tools: PgTools,
 ): Promise<void> {
   const child = spawn(tools.wrapper ?? tool, tools.wrapper === undefined ? args : [tool, ...args], {
-    env: {
-      ...process.env,
-      PGHOST: database.host,
-      PGPORT: String(database.port),
-      PGUSER: database.user,
-      PGPASSWORD: database.password,
-      PGDATABASE: database.database,
-    },
+    env: pgToolEnvironment(database),
     stdio: [
       io.stdinFrom === undefined ? "ignore" : "pipe",
       io.stdoutTo === undefined ? "ignore" : "pipe",

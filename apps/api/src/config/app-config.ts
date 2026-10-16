@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { checkServerIdentity, type PeerCertificate } from "node:tls";
 import { z } from "zod";
 import type { ApnsConfig, FcmConfig, NativePushConfig } from "../notifications/native-push.js";
 import type { LiveKitConfig } from "../speed-meetings/live-provider.js";
@@ -29,6 +30,8 @@ const apiSchema = commonSchema.extend({
   DATABASE_USER: z.string().min(1).default("choofcv_dev"),
   // Le mot de passe n'est jamais passé en clair : seul le chemin d'un fichier hors dépôt est accepté.
   DATABASE_PASSWORD_FILE: z.string().min(1),
+  DATABASE_SSL_MODE: z.enum(["disable", "verify-full"]).default("disable"),
+  DATABASE_SSL_CA_FILE: z.string().min(1).optional(),
   // Stockage des fichiers privés (Lot 3.D : photo, CV PDF), compatible S3. Facultatif : sans
   // MEDIA_S3_ENDPOINT, l'API démarre et les routes de fichiers répondent 503. Clés lues depuis des fichiers.
   MEDIA_S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
@@ -97,6 +100,17 @@ export interface DatabaseConfig {
   database: string;
   user: string;
   password: string;
+  /** TLS vérifié, ou false explicite pour le développement local. */
+  ssl?:
+    | false
+    | {
+        rejectUnauthorized: true;
+        ca: string;
+        minVersion: "TLSv1.2";
+        checkServerIdentity?: (hostname: string, cert: PeerCertificate) => Error | undefined;
+      };
+  /** Même autorité de confiance pour les outils pg_dump/pg_restore. */
+  sslRootCertFile?: string;
 }
 
 export interface SmtpConfig {
@@ -185,6 +199,7 @@ export function loadApiConfig(
   if (password === "") {
     throw new ConfigError("DATABASE_PASSWORD_FILE is empty (see .env.example)");
   }
+  const databaseTls = loadDatabaseTls(values, readSecret);
   const media = loadMediaConfig(values, readSecret);
   const smtp = loadSmtpConfig(values, readSecret);
   const twilio = loadTwilioConfig(values, readSecret);
@@ -213,6 +228,7 @@ export function loadApiConfig(
       database: values.DATABASE_NAME,
       user: values.DATABASE_USER,
       password,
+      ...databaseTls,
     },
     ...(media === undefined ? {} : { media }),
     ...(smtp === undefined ? {} : { smtp }),
@@ -413,5 +429,34 @@ function loadMediaConfig(
     bucket,
     accessKeyId: secret("MEDIA_S3_ACCESS_KEY_FILE", MEDIA_S3_ACCESS_KEY_FILE),
     secretAccessKey: secret("MEDIA_S3_SECRET_KEY_FILE", MEDIA_S3_SECRET_KEY_FILE),
+  };
+}
+
+/** Aucun mode TLS sans vérification ni repli en clair. */
+function loadDatabaseTls(
+  values: z.output<typeof apiSchema>,
+  readSecret: (path: string) => string,
+): Pick<DatabaseConfig, "ssl" | "sslRootCertFile"> {
+  const file = values.DATABASE_SSL_CA_FILE;
+  if (values.DATABASE_SSL_MODE === "disable") {
+    if (file !== undefined)
+      throw new ConfigError(
+        "DATABASE_SSL_CA_FILE requires DATABASE_SSL_MODE=verify-full (see .env.example)",
+      );
+    return { ssl: false };
+  }
+  if (file === undefined)
+    throw new ConfigError(
+      "DATABASE_SSL_CA_FILE is required with DATABASE_SSL_MODE=verify-full (see .env.example)",
+    );
+  const ca = readSecretFile(readSecret, "DATABASE_SSL_CA_FILE", file);
+  return {
+    ssl: {
+      rejectUnauthorized: true,
+      ca,
+      minVersion: "TLSv1.2",
+      checkServerIdentity: (_hostname, cert) => checkServerIdentity(values.DATABASE_HOST, cert),
+    },
+    sslRootCertFile: file,
   };
 }
