@@ -189,6 +189,7 @@ Procédure prévue, non exécutée :
 1. Commiter l'état mesuré sur `poc/feed-perf`. `git status --porcelain -- apps/feed-poc` doit être vide ; `runs/`, `media/`, `android/`, `ios/` et `.expo/` sont ignorés.
 2. Dans le même shell :
    - `EXPO_PUBLIC_FEED_POC_GIT_SHA=$(git rev-parse HEAD)` (SHA complet, 40 caractères) ;
+   - `EXPO_PUBLIC_APP_MODE=feed-poc`, pour sélectionner le POC au lieu du parcours métier de recette ;
    - `EXPO_NO_DOTENV=1`, pour qu'aucun fichier `.env` n'injecte de valeur ;
    - `EXPO_NO_TELEMETRY=1`.
 3. Construire avec le cache du bundler vidé (le SHA est inliné au moment de la transformation du bundle).

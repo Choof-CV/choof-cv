@@ -1,9 +1,41 @@
 # CHOOF CV
 
+Partage interne des profils et invitations des recruteurs dans une même entreprise : [TEAM-SHARING.md](docs/TEAM-SHARING.md).
+
+Annonces entreprise avec image ou vidéo, aperçu, fil candidat et modération : [CAMPAIGNS-MEDIA.md](docs/CAMPAIGNS-MEDIA.md).
+
 Application mobile de recrutement par CV vidéo — monorepo du projet.
 
-> **État : LOT 01 — socle technique.** Le dépôt ne contient encore aucune application ni logique métier.
+> **État : API, comptes vérifiés, profils de base, Speed Meetings PostgreSQL et parcours mobile de recette.** Le MVP complet du CDC reste en cours ; le fil de CV vidéo est encore un POC.
 > Cadrage : [`docs/`](docs/) — périmètre, décisions et roadmap.
+
+### Espace recruteur web
+
+`pnpm dev:recruiter-web` compile et sert l’espace recruteur sur <http://127.0.0.1:4173>, connecté à l’API locale. Même compte que sur mobile, navigation adaptée à l’ordinateur, français/arabe, offres, candidatures, messages, équipe et Speed Meetings. Configuration et recette : [RECRUITER-WEB.md](docs/RECRUITER-WEB.md).
+
+### Tester les Speed Meetings et le recrutement urgent
+
+```bash
+pnpm demo:speed-meetings
+```
+
+Ouvrir <http://127.0.0.1:3100/speed-meeting-demo> et choisir un compte fictif. Deux fenêtres permettent de tester recruteur et candidat : création, invitation, inscription, attente, entretien vidéo WebRTC et décision. Français/arabe et RTL sont disponibles. La démonstration utilise un fichier local persistant, sans Docker ni compte fournisseur ; elle est désactivée dans l'API normale et interdite en production.
+
+Guide, recette et limites de livraison : [`docs/SPEED-MEETINGS.md`](docs/SPEED-MEETINGS.md).
+
+### Comptes inscrits et stockage PostgreSQL
+
+Le module d'identité peut être activé avec `AUTH_ENABLED=true` et les variables de `.env.example`. Il fournit inscription e-mail avec code, connexion/récupération, profils de base, validation entreprise par admin et Speed Meetings persistés dans le schéma `choofcv_v1`.
+
+Sous Windows, garder `pnpm dev:keepalive` ouvert, puis lancer `pnpm dev:identity` dans un second terminal. Application : <http://127.0.0.1:3000/recruitment> ; codes de test dans Mailpit : <http://127.0.0.1:8025>. Cette livraison est une recette locale, avec fournisseur e-mail de production encore à approuver.
+
+Configuration, accès admin et recette : [`docs/IDENTITY-POSTGRES.md`](docs/IDENTITY-POSTGRES.md).
+
+### Parcours mobile connecté
+
+Le design original de Claude a été retrouvé dans `CHOOFCV-auth/apps/mobile` et restauré dans `apps/mobile` : accueil, inscription en trois étapes, documents, OTP et navigation FR/AR. `pnpm --filter @choofcv/feed-poc start` ouvre cette application depuis le point d'entrée habituel ; `pnpm dev:mobile` lance directement le projet original restauré. Voir [`docs/DESIGN-RESTORATION.md`](docs/DESIGN-RESTORATION.md) pour la compatibilité API et les limites des écrans métier.
+
+Le client minimal des comptes/profils/Speed Meetings demeure accessible avec `EXPO_PUBLIC_APP_MODE=recipe` : [`docs/MOBILE-RECRUITMENT.md`](docs/MOBILE-RECRUITMENT.md). Pour retrouver le POC de mesure, définir `EXPO_PUBLIC_APP_MODE=feed-poc` avant de lancer ou construire.
 
 ## Prérequis
 
@@ -60,7 +92,7 @@ Environnement local (WSL2, Docker Engine, secrets hors dépôt, services) et API
 ```text
 .
 ├── .github/workflows/ci.yml   # CI : qualité, secrets, intégration PostgreSQL, image Docker de l'API
-├── apps/api/                  # API NestJS et worker (LOT 03 : squelette, sans logique métier)
+├── apps/api/                  # API NestJS, worker et démonstration locale Speed Meeting
 ├── packages/config/           # tsconfig strict, ESLint et Prettier partagés
 ├── scripts/                   # outillage du dépôt (licences, services locaux)
 ├── docs/                      # cadrage, décisions, roadmap, inventaire des licences, runbook

@@ -173,7 +173,7 @@ Toutes les exigences du §11 sont **MVP** : accès sécurisé, hachage robuste, 
 |---|---|---|
 | Applications Android et iOS | MVP | |
 | Console d'administration responsive | MVP | |
-| Espace recruteur web | AMB (A5) | « Recommandé » (§12.1) ; proposition de départ du CDC §19 : « Web responsive et accès mobile — à arbitrer » |
+| Espace recruteur web | MVP (A5 demandé le 13/10/2026) | Version locale réalisée à la demande de l’utilisateur ; recommandé au §12.1. Voir [RECRUITER-WEB.md](RECRUITER-WEB.md) pour la recette restant à faire avec Hiba. |
 | API documentée, base documentée, vidéo, recherche, notifications, temps réel, mesure | MVP | |
 | Performance, reprise d'upload, FR/AR + RTL, tests automatisés, préproduction | MVP | Liste des versions OS : O-009 |
 | Propriété et réversibilité (§12.3) | MVP | |
@@ -220,7 +220,7 @@ Inscription et consentements ; profil candidat complet avec visibilité du profi
 |---|---|---|
 | Annonces professionnelles non payantes + statistiques simples | A1 | Inclure |
 | Entretien vidéo privé planifié dans l'app | A2 | Inclure |
-| Espace recruteur web | A5 | Aucune proposition tranchée (voir A5) |
+| Espace recruteur web | A5 | Réalisé à la demande de l’utilisateur le 13/10/2026 ; recette Hiba distincte. |
 
 ### 3.3 Post-MVP (ne pas développer, ne pas préparer par des tables/champs)
 Multi-collaborateurs et rôles d'entreprise ; partage en équipe (sauf arbitrage A4 contraire) ; matching IA ; abonnements, facturation ; sponsorisation payante, mention « sponsorisé », ciblage publicitaire, campagnes et leur coût ; recommandations prédictives et automatisations avancées ; badges, vérification renforcée ; partenaires et écoles ; multilingue étendu (anglais compris) et international ; analyse vidéo automatique ; sous-titres automatiques ; formats publicitaires avancés ; lives un-vers-plusieurs (sauf arbitrage A3 contraire).
@@ -237,7 +237,7 @@ Statut de tous les arbitrages : **PROPOSITION — DÉCISION OUVERTE** (aucun n'e
 | A2 | **Entretien vidéo privé** hors Speed Meeting | §9.3 cite les entretiens privés ; §7.4 exige l'invitation à un entretien ; §4 ne liste que « Speed Meetings et recrutements urgents » | **Inclure** au MVP (réutilise la brique vidéo 1:1 du Speed Meeting). Sans validation : l'invitation à entretien existe avec modalité présentiel/téléphone uniquement | +1 lot (LOT 31) | LOT 31 |
 | A3 | **Lives un-vers-plusieurs** (pitchs candidats, événements emploi) | §9.3 les cite ; §4 ne les liste pas | **Post-MVP** | Élevé (diffusion, modération en direct, coût) | — |
 | A4 | **Partager dans l'équipe** (§7.2) | Suppose plusieurs collaborateurs, post-MVP (§4, §7.1) | **Post-MVP** | Dépend du multi-collaborateurs | — |
-| A5 | **Espace recruteur web** | §12.1 « recommandé » ; §19 proposition de départ « Web responsive et accès mobile », statut « à arbitrer » | **Pas de proposition tranchée** : option (a) mobile seul au MVP, web ensuite ; option (b) web recruteur responsive au MVP, conformément à la proposition de départ du §19. L'API le permet dans les deux cas | Option (b) : +2 à 4 lots non planifiés à ce jour | LOT 22 (fil) et suivants côté recruteur |
+| A5 | **Espace recruteur web** | §12.1 « recommandé » ; §19 « à arbitrer » | **Option (b) réalisée à la demande de l’utilisateur le 13/10/2026**, sans préjuger de la recette Hiba. Voir [RECRUITER-WEB.md](RECRUITER-WEB.md). | Écrans métier mutualisés avec le mobile, navigation et adaptations navigateur | §12.1 |
 | A6 | **Sous-titres manuels** | §6.3 « souhaitable » | **Post-MVP** | Faible à moyen | — |
 | A7 | **Modération avant ou après publication** (source autoritaire) | §10 exige file, motif, retrait, journal, sans préciser le moment | **Avant publication** (pré-modération) | Charge et délai de publication (organisation : O-011) | LOT 17 |
 | A8 | **Coût de campagne** (§7.5) | « si une facturation est activée » | **Post-MVP** | — | — |

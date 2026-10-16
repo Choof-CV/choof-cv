@@ -29,3 +29,12 @@ pnpm-debug.log*
 Thumbs.db
 .idea/
 .vscode/
+# Local Speed Meeting demo state (fictional accounts only).
+**/.local/
+.pnpm-store/
+# Generated native projects and provider configuration (prebuild from app.config.ts).
+apps/mobile/android/
+apps/mobile/ios/
+google-services.json
+GoogleService-Info.plist
+*.p8

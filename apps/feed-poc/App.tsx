@@ -1,14 +1,36 @@
-// Application du POC feed (LOT 05, branche poc/feed-perf uniquement) : un seul écran, aucune navigation.
-// Le mode (libre, run mesuré, erreur) dépend de l'URL de lancement (src/metrics/runConfig.ts).
+// Accueil de référence à l'ouverture ; le POC reste disponible dans son mode dédié.
 import { useEffect, useState } from "react";
-import { Linking, Platform, StatusBar, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Linking, Platform, StatusBar, StyleSheet, Text, View } from "react-native";
 import { BUILD_VERSIONS, resolveLaunch, type Launch } from "./src/metrics/runConfig";
 import { FeedScreen } from "./src/feed/FeedScreen";
+import { RecruitmentApp } from "./src/recruitment/RecruitmentApp";
+import { WelcomeScreen, type AccountEntry } from "./src/recruitment/WelcomeScreen";
+import OriginalMobileApp from "../mobile/App";
 
 /** SHA Git intégré au bundle au moment du build (variable EXPO_PUBLIC_, inlinée par Expo). */
 const BUILD_GIT_SHA = process.env.EXPO_PUBLIC_FEED_POC_GIT_SHA ?? null;
 
 export default function App() {
+  if (process.env.EXPO_PUBLIC_APP_MODE === "feed-poc") return <FeedPocApp />;
+  if (process.env.EXPO_PUBLIC_APP_MODE === "recipe") return <RecipeApp />;
+  return <OriginalMobileApp />;
+}
+
+function RecipeApp() {
+  const [entry, setEntry] = useState<AccountEntry | null>(null);
+  useEffect(() => {
+    if (!entry) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setEntry(null);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [entry]);
+  if (entry) return <RecruitmentApp entry={entry} onBack={() => setEntry(null)} />;
+  return <WelcomeScreen onContinue={setEntry} />;
+}
+
+function FeedPocApp() {
   const [launch, setLaunch] = useState<Launch | null>(null);
 
   useEffect(() => {

@@ -1,0 +1,114 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  I18nManager,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
+import { colors, radius, spacing, typography } from "../theme/tokens.ts";
+import { Icon } from "./Icon.tsx";
+
+export interface SearchBarProps extends Pick<
+  TextInputProps,
+  "autoFocus" | "onSubmitEditing" | "maxLength" | "onFocus" | "onBlur"
+> {
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+  /** Libellé lu par les lecteurs d'écran. */
+  label: string;
+  /** Sur fond vidéo sombre (fil Talents). */
+  dark?: boolean;
+}
+
+/** Champ de recherche : pictogramme, effacement en un geste, focus visible. */
+export function SearchBar({
+  value,
+  onChangeText,
+  placeholder,
+  label,
+  dark = false,
+  onFocus,
+  onBlur,
+  ...props
+}: SearchBarProps) {
+  const { t, i18n } = useTranslation();
+  const rtl = Platform.OS === "web" ? i18n.language === "ar" : I18nManager.isRTL;
+  const [focused, setFocused] = useState(false);
+  const iconColor = dark ? "rgba(255, 255, 255, 0.75)" : colors.textTertiary;
+  return (
+    <View style={[styles.bar, dark && styles.dark, focused && !dark && styles.focused]}>
+      <Icon name="search" size={20} color={iconColor} />
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={dark ? "rgba(255, 255, 255, 0.55)" : colors.textTertiary}
+        returnKeyType="search"
+        autoCorrect={false}
+        autoCapitalize="none"
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        style={[styles.input, dark && styles.inputDark, { textAlign: rtl ? "right" : "left" }]}
+        {...props}
+      />
+      {value === "" ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("common.clearSearch")}
+          hitSlop={spacing.sm}
+          onPress={() => onChangeText("")}
+          style={styles.clear}
+        >
+          <Icon name="x" size={18} color={iconColor} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    height: 48,
+    paddingStart: 14,
+    paddingEnd: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  focused: {
+    borderColor: colors.primary,
+    borderWidth: 1.5,
+  },
+  dark: {
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    borderColor: "rgba(255, 255, 255, 0.2)",
+  },
+  input: {
+    flex: 1,
+    height: "100%",
+    fontSize: typography.body.fontSize,
+    color: colors.text,
+  },
+  inputDark: {
+    color: colors.onPrimary,
+  },
+  clear: {
+    padding: spacing.xs,
+  },
+});

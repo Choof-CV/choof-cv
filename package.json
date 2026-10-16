@@ -25,7 +25,16 @@
     "licenses:check": "node scripts/licenses.mjs check",
     "licenses:inventory": "node scripts/licenses.mjs inventory",
     "dev:up": "node scripts/dev-services.mjs up",
-    "dev:down": "node scripts/dev-services.mjs down"
+    "dev:down": "node scripts/dev-services.mjs down",
+    "demo:speed-meetings": "pnpm --filter @choofcv/api demo:speed-meetings",
+    "dev:identity": "pnpm --filter @choofcv/api dev:identity",
+    "dev:keepalive": "node scripts/dev-keepalive.mjs",
+    "dev:mobile": "pnpm --filter @choofcv/mobile start",
+    "build:recruiter-web": "pnpm --filter @choofcv/mobile web:build",
+    "dev:recruiter-web": "pnpm build:recruiter-web && pnpm --filter @choofcv/mobile web:serve",
+    "dev:admin": "pnpm --filter @choofcv/admin dev",
+    "build:admin": "pnpm --filter @choofcv/admin build",
+    "preview:admin": "pnpm --filter @choofcv/admin preview"
   },
   "devDependencies": {
     "@choofcv/config": "workspace:*",

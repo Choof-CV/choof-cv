@@ -30,6 +30,9 @@ WORKDIR /app
 COPY --from=runtime-deps /repo/node_modules ./node_modules
 COPY --from=runtime-deps /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /repo/apps/api/dist ./apps/api/dist
+COPY apps/api/migrations ./apps/api/migrations
+COPY apps/api/restored-migrations ./apps/api/restored-migrations
+COPY apps/api/public ./apps/api/public
 COPY apps/api/package.json ./apps/api/package.json
 WORKDIR /app/apps/api
 USER node

@@ -9,6 +9,8 @@
     "node": ">=24.12.0 <25"
   },
   "scripts": {
+    "start": "expo start",
+    "bundle:mobile": "expo export --platform android --platform ios",
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tools.json",
     "test": "node --test \"tools/*.test.mjs\" \"src/**/*.test.ts\""

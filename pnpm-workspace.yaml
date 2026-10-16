@@ -4,6 +4,10 @@ packages:
 
 # Reproductibilité : versions exactes et moteur Node imposé.
 saveExact: true
+overrides:
+  # Keep the existing navigation API; newer elements requires native >=7.5.
+  "@react-navigation/elements": "2.9.43"
+  "react-dom": "19.2.3"
 engineStrict: true
 
 # Sécurité de la chaîne d'approvisionnement : une version publiée depuis moins de 24 h

@@ -1,5 +1,6 @@
 import { STATUS_CODES } from "node:http";
 import { z } from "zod";
+import { ErrorCode as RestoredErrorCodes } from "../../restored/common/errors/problem-details.js";
 
 /** Type de média des erreurs HTTP (RFC 9457). */
 export const PROBLEM_CONTENT_TYPE = "application/problem+json";
@@ -9,6 +10,7 @@ export const PROBLEM_CONTENT_TYPE = "application/problem+json";
  * Ajouter un code est compatible ; en renommer ou en supprimer un est une rupture de contrat.
  */
 export const ErrorCode = {
+  ...RestoredErrorCodes,
   BAD_REQUEST: "BAD_REQUEST",
   VALIDATION_FAILED: "VALIDATION_FAILED",
   UNAUTHORIZED: "UNAUTHORIZED",

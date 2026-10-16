@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Application mobile — Expo / React Native (base Expo + base stricte du dépôt)",
+  "extends": ["expo/tsconfig.base", "../../packages/config/tsconfig.base.json"],
+  "compilerOptions": {
+    "strict": true,
+    // Imports relatifs avec extension : les modules purs (src/i18n, src/services/api) sont testés
+    // directement par Node (suppression des types), comme pour le POC LOT 05.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["index.ts", "App.tsx", "src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["src/**/*.test.ts"]
+}

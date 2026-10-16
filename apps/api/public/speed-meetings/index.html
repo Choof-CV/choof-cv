@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CHOOF CV · Speed Meetings</title>
+    <link rel="stylesheet" href="/speed-meeting-demo/style.css" />
+    <script src="/speed-meeting-demo/app.js" type="module"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/speed-meeting-demo"
+        >CHOOF<span>CV</span><small>Le talent, en direct.</small></a
+      >
+      <div class="identity">
+        <span class="demo">Démo · comptes fictifs</span
+        ><label class="sr-only" for="account">Compte de test</label
+        ><select id="account"></select
+        ><button id="logout" class="quiet">Déconnexion</button
+        ><button id="language" class="quiet" lang="ar">العربية</button>
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow" id="eyebrow">RENCONTREZ VOTRE PROCHAINE ÉQUIPE</p>
+          <h1 id="hero-title">Un échange court.<br />Une vraie opportunité.</h1>
+          <p id="hero-copy">
+            Organisez vos Speed Meetings et rencontrez les candidats disponibles pour vos
+            recrutements urgents.
+          </p>
+        </div>
+        <div class="hero-mark" aria-hidden="true">↗<span>EN DIRECT</span></div>
+      </section>
+      <div id="feedback" role="status" aria-live="polite" hidden></div>
+      <nav class="tabs" aria-label="Navigation">
+        <button id="meetings-tab" class="selected">Speed Meetings</button
+        ><button id="notices-tab">Notifications <span id="unread">0</span></button
+        ><button id="new-meeting" class="primary">+ Créer un événement</button>
+      </nav>
+      <section id="meetings-view">
+        <div class="section-heading">
+          <h2 id="list-title">Vos rencontres</h2>
+          <span id="meeting-count"></span>
+        </div>
+        <div id="meetings" class="cards"></div>
+        <section id="detail" hidden></section>
+      </section>
+      <section id="notifications" hidden></section>
+      <section id="create-panel" hidden>
+        <div class="section-heading">
+          <h2 id="create-title">Nouvelle rencontre</h2>
+          <button id="close-create" class="quiet">✕</button>
+        </div>
+        <form id="create-form">
+          <div class="form-grid">
+            <label
+              ><span data-t="title">Poste à pourvoir</span
+              ><input
+                name="title"
+                required
+                minlength="3"
+                maxlength="120"
+                placeholder="Conseiller commercial"
+            /></label>
+            <label
+              ><span data-t="company">Entreprise</span
+              ><input
+                name="company"
+                required
+                minlength="2"
+                maxlength="120"
+                value="CHOOF · Entreprise démo"
+            /></label>
+            <label
+              ><span data-t="city">Ville</span
+              ><input name="city" required minlength="2" maxlength="80" value="Casablanca"
+            /></label>
+            <label
+              ><span data-t="mode">Format</span
+              ><select name="mode">
+                <option value="remote">À distance · vidéo</option>
+                <option value="in_person">Présentiel</option>
+              </select></label
+            >
+            <label
+              ><span data-t="starts">Début</span
+              ><input name="startsAt" type="datetime-local" required
+            /></label>
+            <label
+              ><span data-t="ends">Fin</span><input name="endsAt" type="datetime-local" required
+            /></label>
+            <label
+              ><span data-t="duration">Minutes par entretien</span
+              ><input name="durationMinutes" type="number" min="1" max="60" value="5" required
+            /></label>
+            <label
+              ><span data-t="capacity">Nombre de places</span
+              ><input name="capacity" type="number" min="1" max="100" value="2" required
+            /></label>
+            <label
+              ><span data-t="access">Accès</span
+              ><select name="access">
+                <option value="public">Ouvert sur inscription</option>
+                <option value="invitation">Sur invitation uniquement</option>
+              </select></label
+            >
+            <label
+              ><span data-t="targetCity">Ville ciblée (facultatif)</span
+              ><input name="targetCity" maxlength="80" placeholder="Toutes les villes"
+            /></label>
+            <label
+              ><span data-t="skills">Compétences requises, séparées par virgules</span
+              ><input name="skills" placeholder="vente" maxlength="1000"
+            /></label>
+            <label
+              ><span data-t="location">Adresse (obligatoire en présentiel)</span
+              ><input name="location" maxlength="200"
+            /></label>
+            <label class="full"
+              ><span data-t="description">Présentation de la rencontre</span
+              ><textarea name="description" maxlength="2000" rows="3"></textarea>
+            </label>
+            <label class="checkbox full"
+              ><input name="urgent" type="checkbox" checked /><span data-t="urgentCheck"
+                >Recrutement urgent · alerter les candidats éligibles ayant donné leur
+                consentement</span
+              ></label
+            >
+          </div>
+          <p id="timing-hint" class="muted">
+            Prévoir assez de temps pour toutes les places. Les horaires affichés suivent votre
+            fuseau local.
+          </p>
+          <button type="submit" class="primary" id="publish">Publier la rencontre</button>
+        </form>
+      </section>
+    </main>
+    <dialog id="call-dialog">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" id="call-label">ENTRETIEN EN DIRECT</p>
+          <h2 id="call-title"></h2>
+        </div>
+        <span id="timer">00:00</span>
+      </div>
+      <p id="call-status" role="status"></p>
+      <div class="videos">
+        <video id="remote-video" autoplay playsinline></video
+        ><video id="local-video" autoplay playsinline muted></video>
+      </div>
+      <div class="call-controls">
+        <button id="microphone">Micro</button><button id="camera">Caméra</button
+        ><button id="leave-call" class="danger">Quitter l'appel</button>
+      </div>
+      <p id="call-hint" class="muted">
+        L'appel n'est pas enregistré. Autorisez la caméra et le micro. Utilisez deux onglets ou
+        fenêtres avec des comptes différents.
+      </p>
+    </dialog>
+  </body>
+</html>

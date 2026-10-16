@@ -71,6 +71,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       requestId: typeof request.id === "string" ? request.id : undefined,
       extensions,
     });
+    if (status === 429 && typeof extensions.retryAfterSeconds === "number") {
+      response.setHeader("Retry-After", String(extensions.retryAfterSeconds));
+    }
     response.status(status).type(PROBLEM_CONTENT_TYPE).json(body);
   }
 }

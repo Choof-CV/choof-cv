@@ -144,7 +144,7 @@
 | Magasin clé-valeur / licence Redis | **O-027** | Ce document |
 | Entretien vidéo privé | **A2** | MVP-SCOPE |
 | Annonces / publicité | **A1** | MVP-SCOPE |
-| Espace recruteur web | **A5** | MVP-SCOPE |
+| Espace recruteur web | **A5 : réalisation demandée le 13/10/2026** | [RECRUITER-WEB.md](RECRUITER-WEB.md) — recette Hiba à effectuer |
 | Âge minimal | **A10** | MVP-SCOPE |
 | Visibilité des coordonnées | **A12** | MVP-SCOPE |
 | Hébergement production | O-001 | Ce document |
