@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { haptic } from "../services/haptics.ts";
+import { useAccent } from "./Accent.tsx";
 import { colors, radius } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -35,7 +36,15 @@ export function IconButton({
   disabled = false,
   style,
 }: IconButtonProps) {
-  const color = variant === "glass" ? colors.onPrimary : active ? colors.primary : colors.text;
+  const accent = useAccent();
+  const color =
+    accent === "speedMeeting"
+      ? colors.speedMeeting
+      : variant === "glass"
+        ? colors.onPrimary
+        : active
+          ? colors.primary
+          : colors.text;
   return (
     <Pressable
       accessibilityRole="button"

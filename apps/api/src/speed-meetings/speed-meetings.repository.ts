@@ -864,6 +864,20 @@ export class SpeedMeetingsRepository {
    * Fil des événements du candidat (`$1`) : à venir et visibles (§9.4 « Diffusion »), les plus proches d'abord ;
    * ou ses inscriptions (`mine`), les plus récentes d'abord. Lit `limit + 1` lignes.
    */
+  /**
+   * Speed Meetings EN DIRECT visibles par le candidat et correspondant à son profil (mêmes critères que
+   * l'inscription : métier, région ou mobilité, expérience, compétences, disponibilité). Compteur du bouton
+   * « en direct » du fil (demande de Choof CV du 17/10/2026).
+   */
+  async candidateLiveCount(userId: string): Promise<number> {
+    const { rows } = await this.pool.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM speed_meetings m JOIN candidate_profiles cp ON cp.user_id = $1
+       WHERE ${VISIBLE_TO_CANDIDATE("m", "$1")} AND m.status = 'LIVE' AND ${ELIGIBLE("m", "cp")}`,
+      [userId],
+    );
+    return rows[0]?.n ?? 0;
+  }
+
   async candidateList(
     userId: string,
     query: { companyId?: string; mine: boolean; cursor?: Cursor; limit: number },

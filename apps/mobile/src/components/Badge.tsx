@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, radius, spacing } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
+import { useAccent } from "./Accent.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 
 export type BadgeTone =
@@ -37,8 +38,16 @@ export interface BadgeProps {
 }
 
 /** Badge de statut : couleur ET libellé (le sens ne repose jamais sur la seule couleur). */
+/** Accent Speed Meeting : les pastilles d'accent (ex. « Recrutement urgent ») passent en rouge. */
+const SPEED_MEETING_TONES: Partial<Record<BadgeTone, { background: string; color: string }>> = {
+  accentSolid: { background: colors.speedMeeting, color: colors.onPrimary },
+  accent: { background: colors.speedMeetingTint, color: colors.speedMeeting },
+  primary: { background: colors.speedMeetingTint, color: colors.speedMeeting },
+};
+
 export function Badge({ label, tone = "neutral", dot = true, icon, style }: BadgeProps) {
-  const look = TONES[tone];
+  const accent = useAccent();
+  const look = (accent === "speedMeeting" ? SPEED_MEETING_TONES[tone] : undefined) ?? TONES[tone];
   return (
     <View style={[styles.badge, { backgroundColor: look.background }, style]}>
       {icon !== undefined ? (

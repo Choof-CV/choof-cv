@@ -3,6 +3,7 @@ import { colors, radius, spacing } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
 import { Icon } from "./Icon.tsx";
 import { haptic } from "../services/haptics.ts";
+import { useAccent } from "./Accent.tsx";
 
 export interface CheckboxProps {
   label: string;
@@ -24,6 +25,7 @@ export function Checkbox({
   card = false,
   disabled = false,
 }: CheckboxProps) {
+  const accent = useAccent();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -43,7 +45,14 @@ export function Checkbox({
         disabled && styles.disabled,
       ]}
     >
-      <View style={[styles.box, checked && styles.checked, invalid && !checked && styles.invalid]}>
+      <View
+        style={[
+          styles.box,
+          checked && styles.checked,
+          checked && accent === "speedMeeting" && styles.checkedSpeedMeeting,
+          invalid && !checked && styles.invalid,
+        ]}
+      >
         {checked ? <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} /> : null}
       </View>
       <AppText variant={card ? "label" : "body"} style={styles.label}>
@@ -91,6 +100,10 @@ const styles = StyleSheet.create({
   checked: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
+  },
+  checkedSpeedMeeting: {
+    backgroundColor: colors.speedMeeting,
+    borderColor: colors.speedMeeting,
   },
   invalid: {
     borderColor: colors.error,

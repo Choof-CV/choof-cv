@@ -2,9 +2,11 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { colors, radius } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
 import { haptic } from "../services/haptics.ts";
+import { type Accent, useAccent } from "./Accent.tsx";
 
 export interface SegmentedControlProps<T extends string> {
-  options: readonly { value: T; label: string; lang?: string }[];
+  /** `accent` : option des Speed Meetings, en rouge quand elle est choisie (même hors zone Speed Meeting). */
+  options: readonly { value: T; label: string; lang?: string; accent?: Accent }[];
   value: T;
   onChange: (value: T) => void;
   /** Libellé du groupe pour les lecteurs d'écran. */
@@ -20,6 +22,7 @@ export function SegmentedControl<T extends string>({
   label,
   compact = false,
 }: SegmentedControlProps<T>) {
+  const zone = useAccent();
   return (
     <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((option) => {
@@ -34,7 +37,12 @@ export function SegmentedControl<T extends string>({
               if (!selected) haptic("select");
               onChange(option.value);
             }}
-            style={[styles.item, compact && styles.itemCompact, selected && styles.selected]}
+            style={[
+              styles.item,
+              compact && styles.itemCompact,
+              selected && styles.selected,
+              selected && (option.accent ?? zone) === "speedMeeting" && styles.selectedSpeedMeeting,
+            ]}
           >
             <AppText
               variant="label"
@@ -74,6 +82,9 @@ const styles = StyleSheet.create({
   // Choix actif : pastille noire, texte blanc (lecture immédiate, en noir et blanc).
   selected: {
     backgroundColor: colors.primary,
+  },
+  selectedSpeedMeeting: {
+    backgroundColor: colors.speedMeeting,
   },
   textCompact: {
     fontSize: 13,

@@ -1813,6 +1813,8 @@ export const fr = {
     failed: "Connexion à l'entretien impossible. Vérifiez votre connexion, puis réessayez.",
   },
   speedMeetings: {
+    liveNow: "{{count}} en direct",
+    liveNowA11y: "{{count}} Speed Meetings en direct pour vous. Ouvrir les Speed Meetings",
     urgent: "Recrutement urgent",
     status: {
       DRAFT: "Brouillon",

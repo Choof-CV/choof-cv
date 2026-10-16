@@ -13,6 +13,7 @@ export {
   type AvatarProps,
   type MonogramProps,
 } from "./Avatar.tsx";
+export { SpeedMeetingAccent, useAccent, type Accent } from "./Accent.tsx";
 export { Badge, Tag, TagList, type BadgeProps, type BadgeTone, type TagKind } from "./Badge.tsx";
 export { BottomSheet, type BottomSheetProps } from "./BottomSheet.tsx";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button.tsx";

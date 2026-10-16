@@ -82,6 +82,15 @@ export function createSpeedMeetingsApi(client: ApiClient) {
         await client.get(`${candidate}/speed-meeting-alerts`, { token }),
         isConsentResponse,
       ),
+    /** Speed Meetings en direct qui correspondent au profil du candidat (bouton « en direct » du fil). */
+    liveCount: async (token: string): Promise<ApiResult<{ live: number }>> =>
+      expectShape(
+        await client.get(`${candidate}/speed-meetings/live-count`, { token }),
+        (value: unknown): value is { live: number } =>
+          typeof value === "object" &&
+          value !== null &&
+          typeof (value as { live?: unknown }).live === "number",
+      ),
     setConsent: async (token: string, enabled: boolean): Promise<ApiResult<{ enabled: boolean }>> =>
       expectShape(
         await client.put(`${candidate}/speed-meeting-alerts`, { enabled }, { token }),
@@ -92,10 +101,11 @@ export function createSpeedMeetingsApi(client: ApiClient) {
     list: async (
       token: string,
       cursor?: string | null,
+      status?: "LIVE",
     ): Promise<ApiResult<Page<RecruiterSpeedMeeting>>> =>
       expectShape(
         await client.get(
-          `${recruiter}${query({ cursor: cursor ?? undefined, limit: PAGE_SIZE })}`,
+          `${recruiter}${query({ status, cursor: cursor ?? undefined, limit: PAGE_SIZE })}`,
           { token },
         ),
         isRecruiterMeetingsPage,

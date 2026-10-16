@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
-import { AppText, Badge, type BadgeTone } from "../../components/index.ts";
+import { AppText, Badge, type BadgeTone, SpeedMeetingAccent } from "../../components/index.ts";
 import type { Language } from "../../i18n/languages.ts";
 import { formatCalendarDate } from "../../services/jobs/index.ts";
 import { referentialLabel } from "../../services/referentials/index.ts";
@@ -72,43 +72,45 @@ export function SpeedMeetingCard({
 }) {
   const { t } = useTranslation();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t("speedMeetings.card.open", { title: meeting.title })}
-      onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-    >
-      <View style={styles.badges}>
-        {meeting.urgent ? (
-          <Badge label={t("speedMeetings.urgent")} tone="accentSolid" icon="bell" />
-        ) : null}
-        <Badge
-          label={t(`speedMeetings.status.${meeting.status}`)}
-          tone={MEETING_STATUS_TONES[meeting.status]}
-        />
-      </View>
-      {company === undefined ? null : (
-        <AppText variant="label" tone="muted">
-          {company}
-        </AppText>
-      )}
-      <AppText variant="h3">{meeting.title}</AppText>
-      <View style={styles.facts}>
-        <FactChip icon="calendar" label={scheduleText(meeting)} />
-        <FactChip
-          icon={meeting.mode === "REMOTE" ? "video" : "mapPin"}
-          label={`${t(`speedMeetings.mode.${meeting.mode}`)} · ${referentialLabel(meeting.city, language)}`}
-        />
-        <FactChip
-          icon="user"
-          label={t("speedMeetings.card.places", {
-            left: meeting.placesLeft,
-            total: meeting.places,
-          })}
-        />
-      </View>
-      {children}
-    </Pressable>
+    <SpeedMeetingAccent>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("speedMeetings.card.open", { title: meeting.title })}
+        onPress={onPress}
+        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      >
+        <View style={styles.badges}>
+          {meeting.urgent ? (
+            <Badge label={t("speedMeetings.urgent")} tone="accentSolid" icon="bell" />
+          ) : null}
+          <Badge
+            label={t(`speedMeetings.status.${meeting.status}`)}
+            tone={MEETING_STATUS_TONES[meeting.status]}
+          />
+        </View>
+        {company === undefined ? null : (
+          <AppText variant="label" tone="muted">
+            {company}
+          </AppText>
+        )}
+        <AppText variant="h3">{meeting.title}</AppText>
+        <View style={styles.facts}>
+          <FactChip icon="calendar" label={scheduleText(meeting)} />
+          <FactChip
+            icon={meeting.mode === "REMOTE" ? "video" : "mapPin"}
+            label={`${t(`speedMeetings.mode.${meeting.mode}`)} · ${referentialLabel(meeting.city, language)}`}
+          />
+          <FactChip
+            icon="user"
+            label={t("speedMeetings.card.places", {
+              left: meeting.placesLeft,
+              total: meeting.places,
+            })}
+          />
+        </View>
+        {children}
+      </Pressable>
+    </SpeedMeetingAccent>
   );
 }
 

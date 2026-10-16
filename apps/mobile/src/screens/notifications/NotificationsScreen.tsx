@@ -207,7 +207,11 @@ export function NotificationsScreen({ navigation }: Props) {
             ]}
           >
             <View style={[styles.icon, !item.read && styles.iconUnread]}>
-              <Icon name={ICONS[item.type]} size={20} color={colors.primary} />
+              <Icon
+                name={ICONS[item.type]}
+                size={20}
+                color={item.type === "SPEED_MEETING" ? colors.speedMeeting : colors.primary}
+              />
             </View>
             <View style={styles.flex}>
               <AppText variant={item.read ? "bodySmall" : "label"}>{textOf(item)}</AppText>

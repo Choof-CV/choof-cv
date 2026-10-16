@@ -159,7 +159,7 @@ export function JobsFeedScreen() {
         options={[
           { value: "recommended", label: t("matching.feed.recommended") },
           { value: "all", label: t("matching.feed.all") },
-          { value: "speed", label: t("speedMeetings.feed.segment") },
+          { value: "speed", label: t("speedMeetings.feed.segment"), accent: "speedMeeting" },
         ]}
         value={mode}
         onChange={setMode}

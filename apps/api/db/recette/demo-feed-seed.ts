@@ -42,6 +42,11 @@ export interface SeedOptions {
   afterUpload?: () => Promise<void>;
   /** Durée maximale du traitement d'une vidéo (encodage réel : jusqu'à quelques minutes). */
   processingTimeoutMs?: number;
+  /**
+   * Partage aussi chaque vidéo dans le fil public visible sans compte (D-067). Uniquement quand les personnes
+   * filmées ont accepté que leur vidéo de démonstration soit montrée publiquement.
+   */
+  publicListing?: boolean;
   log?: (line: string) => void;
 }
 
@@ -73,6 +78,13 @@ export function readDemoEntries(videosDir: string): DemoEntry[] {
     .sort()
     .map((file) => ({ file }));
 }
+
+/**
+ * Version du texte d'explication du fil public (src/candidate-profile/candidate-video.schemas.ts,
+ * PUBLIC_LISTING_TEXT_VERSION) : recopiée, car ce script est exécuté directement par Node sans les imports `.js` du
+ * serveur. Une version périmée est refusée par l'API (409 text_version_outdated), jamais acceptée en silence.
+ */
+export const PUBLIC_LISTING_TEXT_VERSION = "2026-10-15";
 
 /** Crée un candidat de démonstration par vidéo et publie son CV vidéo ; rapport par fichier. */
 export async function seedDemoFeed(db: pg.Client, options: SeedOptions): Promise<SeedReport> {
@@ -140,6 +152,12 @@ export async function seedDemoFeed(db: pg.Client, options: SeedOptions): Promise
         skillIds: refs.skillIds,
       });
       await call("POST", `/v1/candidate/video-cvs/${videoCvId}/publish`);
+      if (options.publicListing === true) {
+        await call("PUT", `/v1/candidate/video-cvs/${videoCvId}/public-listing`, {
+          enabled: true,
+          textVersion: PUBLIC_LISTING_TEXT_VERSION,
+        });
+      }
       report.published.push({ file: entry.file, email, videoCvId });
       log(`publiée : ${entry.file} (${email})`);
     } catch (error) {

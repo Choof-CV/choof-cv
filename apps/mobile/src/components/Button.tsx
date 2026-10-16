@@ -7,6 +7,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { haptic } from "../services/haptics.ts";
+import { useAccent } from "./Accent.tsx";
 import { colors, radius, spacing } from "../theme/tokens.ts";
 import { AppText, type TextTone } from "./AppText.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -82,6 +83,30 @@ const VARIANTS: Record<
   },
 };
 
+/**
+ * Accent Speed Meeting (zone `SpeedMeetingAccent`) : action principale rouge, secondaire à contour rouge, tertiaire
+ * en texte rouge. Les autres variantes (danger, glass, light) gardent leur sens.
+ */
+const SPEED_MEETING: Partial<
+  Record<ButtonVariant, { box: ViewStyle; pressed: ViewStyle; color: string }>
+> = {
+  primary: {
+    box: { backgroundColor: colors.speedMeeting },
+    pressed: { backgroundColor: colors.speedMeetingPressed },
+    color: colors.onPrimary,
+  },
+  secondary: {
+    box: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.speedMeeting },
+    pressed: { backgroundColor: colors.speedMeetingTint },
+    color: colors.speedMeeting,
+  },
+  tertiary: {
+    box: { backgroundColor: "transparent" },
+    pressed: { backgroundColor: colors.speedMeetingTint },
+    color: colors.speedMeeting,
+  },
+};
+
 /** Variantes d'action principale : confirmées par un léger retour tactile. */
 const HAPTIC: ReadonlySet<ButtonVariant> = new Set(["primary", "dangerSolid"]);
 
@@ -106,7 +131,9 @@ export function Button({
   style,
 }: ButtonProps) {
   const inactive = disabled || loading;
-  const look = VARIANTS[variant];
+  const accent = useAccent();
+  const accented = accent === "speedMeeting" ? SPEED_MEETING[variant] : undefined;
+  const look = accented === undefined ? VARIANTS[variant] : { ...VARIANTS[variant], ...accented };
   // Désactivé (hors chargement) : couleurs grises propres, pour toutes les variantes pleines.
   const greyed = disabled && !loading && SOLID.has(variant);
   const contentColor = greyed ? colors.disabledText : look.color;
@@ -143,7 +170,12 @@ export function Button({
           <AppText
             variant={size === "lg" ? "button" : "label"}
             tone={look.text}
-            style={[styles.label, size === "md" && styles.labelMd, greyed && styles.disabledText]}
+            style={[
+              styles.label,
+              size === "md" && styles.labelMd,
+              accented !== undefined && { color: accented.color },
+              greyed && styles.disabledText,
+            ]}
             numberOfLines={2}
           >
             {label}

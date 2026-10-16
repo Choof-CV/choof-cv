@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
-import { AppText, BottomSheet, Button, Card, Loading, useToast } from "../../components/index.ts";
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  Card,
+  Loading,
+  useToast,
+  SpeedMeetingAccent,
+} from "../../components/index.ts";
 import {
   describeSpeedMeetingError,
   markSpeedMeetingsChanged,
@@ -63,36 +71,38 @@ export function InviteToSpeedMeeting({ videoCvId }: { videoCvId: string }) {
   };
 
   return (
-    <Card>
-      <Button
-        label={t("speedMeetings.invite.button")}
-        variant="secondary"
-        icon="calendar"
-        onPress={() => void show()}
-      />
-      <BottomSheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        title={t("speedMeetings.invite.title")}
-      >
-        {meetings === null ? (
-          <Loading label={t("speedMeetings.feed.loading")} />
-        ) : meetings.length === 0 ? (
-          <AppText tone="muted">{t("speedMeetings.invite.none")}</AppText>
-        ) : (
-          meetings.map((meeting) => (
-            <Button
-              key={meeting.id}
-              label={`${meeting.title} · ${scheduleText(meeting)}`}
-              variant="secondary"
-              loading={busy === meeting.id}
-              onPress={() => void invite(meeting)}
-              style={styles.option}
-            />
-          ))
-        )}
-      </BottomSheet>
-    </Card>
+    <SpeedMeetingAccent>
+      <Card>
+        <Button
+          label={t("speedMeetings.invite.button")}
+          variant="secondary"
+          icon="calendar"
+          onPress={() => void show()}
+        />
+        <BottomSheet
+          visible={open}
+          onClose={() => setOpen(false)}
+          title={t("speedMeetings.invite.title")}
+        >
+          {meetings === null ? (
+            <Loading label={t("speedMeetings.feed.loading")} />
+          ) : meetings.length === 0 ? (
+            <AppText tone="muted">{t("speedMeetings.invite.none")}</AppText>
+          ) : (
+            meetings.map((meeting) => (
+              <Button
+                key={meeting.id}
+                label={`${meeting.title} · ${scheduleText(meeting)}`}
+                variant="secondary"
+                loading={busy === meeting.id}
+                onPress={() => void invite(meeting)}
+                style={styles.option}
+              />
+            ))
+          )}
+        </BottomSheet>
+      </Card>
+    </SpeedMeetingAccent>
   );
 }
 

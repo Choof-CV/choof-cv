@@ -13,10 +13,17 @@ import {
   createNativeStackNavigator,
   type NativeStackNavigationOptions,
 } from "@react-navigation/native-stack";
-import { useEffect, useRef } from "react";
+import { type ComponentType, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { I18nManager, StatusBar, StyleSheet, View } from "react-native";
-import { Button, ErrorState, Loading, useNavigationFont, useToast } from "../components/index.ts";
+import {
+  Button,
+  ErrorState,
+  Loading,
+  SpeedMeetingAccent,
+  useNavigationFont,
+  useToast,
+} from "../components/index.ts";
 import { LoginScreen } from "../screens/auth/LoginScreen.tsx";
 import { RegisterScreen } from "../screens/auth/RegisterScreen.tsx";
 import { VerifyScreen } from "../screens/auth/VerifyScreen.tsx";
@@ -75,6 +82,21 @@ const navigationTheme: Theme = {
     border: colors.border,
   },
 };
+
+/** Écrans des Speed Meetings : accent rouge (choix d'Omar du 17/10/2026), le reste de l'application en noir et blanc. */
+function speedMeetingAccent<P extends object>(Screen: ComponentType<P>): ComponentType<P> {
+  return function AccentedScreen(props: P) {
+    return (
+      <SpeedMeetingAccent>
+        <Screen {...props} />
+      </SpeedMeetingAccent>
+    );
+  };
+}
+const AccentedSpeedMeetingDetailScreen = speedMeetingAccent(SpeedMeetingDetailScreen);
+const AccentedRecruiterSpeedMeetingsScreen = speedMeetingAccent(RecruiterSpeedMeetingsScreen);
+const AccentedRecruiterSpeedMeetingScreen = speedMeetingAccent(RecruiterSpeedMeetingScreen);
+const AccentedSpeedMeetingEditorScreen = speedMeetingAccent(SpeedMeetingEditorScreen);
 
 /** En-têtes natifs de la refonte : fond clair sans ombre, titre centré, bouton retour sans libellé. */
 const screenOptions: NativeStackNavigationOptions = {
@@ -213,7 +235,7 @@ export function RootNavigator() {
               />
               <Stack.Screen
                 name="SpeedMeetingDetail"
-                component={SpeedMeetingDetailScreen}
+                component={AccentedSpeedMeetingDetailScreen}
                 options={{ title: t("navigation.speedMeeting") }}
               />
               <Stack.Screen
@@ -306,17 +328,17 @@ export function RootNavigator() {
               />
               <Stack.Screen
                 name="RecruiterSpeedMeetings"
-                component={RecruiterSpeedMeetingsScreen}
+                component={AccentedRecruiterSpeedMeetingsScreen}
                 options={{ title: t("navigation.speedMeetings") }}
               />
               <Stack.Screen
                 name="RecruiterSpeedMeeting"
-                component={RecruiterSpeedMeetingScreen}
+                component={AccentedRecruiterSpeedMeetingScreen}
                 options={{ title: t("navigation.speedMeeting") }}
               />
               <Stack.Screen
                 name="SpeedMeetingEditor"
-                component={SpeedMeetingEditorScreen}
+                component={AccentedSpeedMeetingEditorScreen}
                 options={{ title: t("navigation.speedMeetingEditor") }}
               />
             </>

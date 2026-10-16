@@ -3,7 +3,14 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
-import { Badge, Card, Checkbox, SegmentedControl, useToast } from "../../components/index.ts";
+import {
+  Badge,
+  Card,
+  Checkbox,
+  SegmentedControl,
+  useToast,
+  SpeedMeetingAccent,
+} from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
 import {
   type CandidateSpeedMeeting,
@@ -90,34 +97,38 @@ export function CandidateSpeedMeetingsFeed({ header }: { header: ReactElement })
       ListHeaderComponent={
         <View>
           {header}
-          <View style={styles.pad}>
-            <SegmentedControl
-              label={t("speedMeetings.feed.label")}
-              compact
-              options={[
-                { value: "upcoming", label: t("speedMeetings.feed.upcoming") },
-                { value: "mine", label: t("speedMeetings.feed.mine") },
-              ]}
-              value={mine ? "mine" : "upcoming"}
-              onChange={(value) => setMine(value === "mine")}
-            />
-            {consent === null ? null : (
-              <Card>
-                <Checkbox
-                  label={t("speedMeetings.consent.label")}
-                  checked={consent}
-                  onChange={(enabled) => void toggleConsent(enabled)}
-                />
-              </Card>
-            )}
-            <ListStatus
-              state={state}
-              loadingLabel={t("speedMeetings.feed.loading")}
-              emptyLabel={mine ? t("speedMeetings.feed.emptyMine") : t("speedMeetings.feed.empty")}
-              emptyMessage={mine ? undefined : t("speedMeetings.feed.emptyHint")}
-              onRetry={() => void reload()}
-            />
-          </View>
+          <SpeedMeetingAccent>
+            <View style={styles.pad}>
+              <SegmentedControl
+                label={t("speedMeetings.feed.label")}
+                compact
+                options={[
+                  { value: "upcoming", label: t("speedMeetings.feed.upcoming") },
+                  { value: "mine", label: t("speedMeetings.feed.mine") },
+                ]}
+                value={mine ? "mine" : "upcoming"}
+                onChange={(value) => setMine(value === "mine")}
+              />
+              {consent === null ? null : (
+                <Card>
+                  <Checkbox
+                    label={t("speedMeetings.consent.label")}
+                    checked={consent}
+                    onChange={(enabled) => void toggleConsent(enabled)}
+                  />
+                </Card>
+              )}
+              <ListStatus
+                state={state}
+                loadingLabel={t("speedMeetings.feed.loading")}
+                emptyLabel={
+                  mine ? t("speedMeetings.feed.emptyMine") : t("speedMeetings.feed.empty")
+                }
+                emptyMessage={mine ? undefined : t("speedMeetings.feed.emptyHint")}
+                onRetry={() => void reload()}
+              />
+            </View>
+          </SpeedMeetingAccent>
         </View>
       }
       ListFooterComponent={<ListFooter state={state} onRetry={() => void loadMore()} />}

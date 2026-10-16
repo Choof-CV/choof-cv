@@ -828,6 +828,22 @@ describe("Speed Meeting et recrutement urgent (API + PostgreSQL + S3)", () => {
           }
         ).status,
       ).toBe("LIVE");
+      // Bouton « en direct » du fil : seulement les Speed Meetings en cours qui correspondent au candidat.
+      const live = async (who: Candidate) =>
+        (await call(who, "get", "candidate/speed-meetings/live-count", 200))["live"] as number;
+      // Sans critère de métier : ouvert à tous les candidats joignables.
+      expect(await live("alice")).toBe(1);
+      expect(await live("dan")).toBe(1);
+      expect(await live("eve")).toBe(0); // a bloqué l'entreprise
+      // Restreint à une famille de métiers : hors du domaine du candidat, il ne compte plus.
+      await sql().query("UPDATE speed_meetings SET occupation_id = $2 WHERE id = $1", [
+        meeting,
+        ref["TEST_FAM"],
+      ]);
+      expect(await live("alice")).toBe(1);
+      expect(await live("dan")).toBe(0); // autre métier
+      await sql().query("UPDATE speed_meetings SET occupation_id = NULL WHERE id = $1", [meeting]);
+      await call("recruiterA", "get", "candidate/speed-meetings/live-count", 403);
       expect((await act("bob", meeting, "check-in")).registration?.queue).toEqual({
         position: 1,
         present: 1,
