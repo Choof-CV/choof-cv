@@ -8,6 +8,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   ErrorState,
   Icon,
   Loading,
@@ -57,6 +58,8 @@ type Message = {
     | "videoCv.archived"
     | "videoCv.subtitles.saved"
     | "videoCv.subtitles.cleared"
+    | "videoCv.publicListing.enabled"
+    | "videoCv.publicListing.disabled"
     | "videoCv.deleted";
   ok: boolean;
   /** Après un envoi échoué : la suite possible (renvoyer, plus tard, autre vidéo, se reconnecter). */
@@ -374,6 +377,37 @@ export function VideoCvCard({
       await reload(true);
     });
 
+  /**
+   * Fil public visible sans compte (opt-in) : proposé juste après la publication, jamais coché d'office ; le
+   * candidat peut aussi le régler à tout moment dans la fiche de sa vidéo.
+   */
+  const setPublicListing = (videoCvId: string, enabled: boolean) =>
+    act(
+      () => videoCvApi.updatePublicListing(token, videoCvId, enabled),
+      enabled ? "videoCv.publicListing.enabled" : "videoCv.publicListing.disabled",
+    );
+  const offerPublicListing = (videoCvId: string) =>
+    Alert.alert(t("videoCv.publicListing.offerTitle"), t("videoCv.publicListing.explanation"), [
+      { text: t("videoCv.publicListing.later"), style: "cancel" },
+      {
+        text: t("videoCv.publicListing.accept"),
+        onPress: () => void setPublicListing(videoCvId, true),
+      },
+    ]);
+  const publishAndOffer = (videoCvId: string) => {
+    let published: VideoCv | null = null;
+    void act(async () => {
+      const result = await videoCvApi.publish(token, videoCvId);
+      if (result.ok) published = result.data.videoCv;
+      return result;
+    }, "videoCv.published").then(() => {
+      const listing = (published as VideoCv | null)?.publicListing;
+      if (listing !== undefined && !listing.enabled && listing.blockedReason === null) {
+        offerPublicListing(videoCvId);
+      }
+    });
+  };
+
   const confirm = (title: string, onConfirm: () => void) =>
     Alert.alert(title, t("videoCv.confirm.message"), [
       { text: t("sections.cancel"), style: "cancel" },
@@ -571,6 +605,33 @@ ${t("videoCv.moderationReason", { reason: current.moderationReason })}`
             }
           />
         ) : null}
+        {current.publicListing !== undefined && ["DRAFT", "PUBLISHED"].includes(current.status) ? (
+          <View style={styles.block}>
+            <AppText variant="label">{t("videoCv.publicListing.title")}</AppText>
+            <AppText variant="caption" tone="muted">
+              {t("videoCv.publicListing.explanation")}
+            </AppText>
+            {current.publicListing.blockedReason === null ? (
+              <Checkbox
+                label={t("videoCv.publicListing.checkbox")}
+                checked={current.publicListing.enabled}
+                disabled={busy !== null}
+                onChange={(checked) => void setPublicListing(current.id, checked)}
+              />
+            ) : (
+              <AppText variant="caption" tone="danger">
+                {t("videoCv.publicListing.blocked", {
+                  reason: current.publicListing.blockedReason,
+                })}
+              </AppText>
+            )}
+            {current.publicListing.enabled && current.status === "DRAFT" ? (
+              <AppText variant="caption" tone="muted">
+                {t("videoCv.publicListing.afterPublication")}
+              </AppText>
+            ) : null}
+          </View>
+        ) : null}
         {current.status === "DRAFT" && current.missingForPublication.length > 0 ? (
           <AppText variant="caption" tone="muted">
             {t("videoCv.missing", {
@@ -587,9 +648,7 @@ ${t("videoCv.moderationReason", { reason: current.moderationReason })}`
               icon="check"
               size="md"
               disabled={!actions.canPublish || busy !== null}
-              onPress={() =>
-                void act(() => videoCvApi.publish(token, current.id), "videoCv.published")
-              }
+              onPress={() => publishAndOffer(current.id)}
             />
           ) : null}
           {actions.canArchive ? (

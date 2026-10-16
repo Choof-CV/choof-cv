@@ -20,6 +20,8 @@ const apiSchema = commonSchema.extend({
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   BACKGROUND_JOBS_ENABLED: z.enum(["true", "false"]).optional(),
   OPENAPI_ENABLED: z.enum(["true", "false"]).optional(),
+  /** Relais HTTP (reverse proxy) devant l'API : nombre de sauts à croire pour l'adresse du client (0 : aucun). */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   VIDEO_FFMPEG_PATH: z.string().min(1).optional(),
   DATABASE_HOST: z.string().min(1).default("127.0.0.1"),
   DATABASE_PORT: z.coerce.number().int().min(1).max(65_535).default(5432),
@@ -138,6 +140,11 @@ export interface ApiConfig extends WorkerConfig {
   live?: LiveKitConfig;
   /** False on HTTP replicas when a dedicated worker owns background processing. */
   backgroundJobsEnabled?: boolean;
+  /**
+   * Sauts de relais HTTP crus pour l'adresse du client (`X-Forwarded-For`) ; 0 : adresse de la connexion. Sert aux
+   * limites par adresse (fil public, erreurs de l'application) ; à régler derrière un reverse proxy.
+   */
+  trustProxyHops?: number;
 }
 
 export class ConfigError extends Error {
@@ -191,6 +198,7 @@ export function loadApiConfig(
       ? {}
       : { videoFfmpegPath: values.VIDEO_FFMPEG_PATH }),
     port: values.PORT,
+    ...(values.TRUST_PROXY_HOPS === 0 ? {} : { trustProxyHops: values.TRUST_PROXY_HOPS }),
     ...(values.BACKGROUND_JOBS_ENABLED === undefined
       ? {}
       : { backgroundJobsEnabled: values.BACKGROUND_JOBS_ENABLED === "true" }),

@@ -34,6 +34,8 @@ const actionLabels: Record<string, string> = {
   restrict: "Restreindre",
   approve: "Approuver",
   refuse: "Refuser et retirer du fil",
+  "public-listing/remove": "Retirer du fil public",
+  "public-listing/restore": "Lever le retrait du fil public",
   review: "Prendre en charge",
   resolve: "Clore avec décision",
   dismiss: "Classer sans suite",
@@ -235,7 +237,9 @@ export function ResourceScreen({
       });
       return;
     }
-    const required = !["verify", "approve", "reactivate"].includes(action);
+    const required = !["verify", "approve", "reactivate", "public-listing/restore"].includes(
+      action,
+    );
     const fields: Field[] =
       action === "review"
         ? []
@@ -422,7 +426,14 @@ export function ResourceScreen({
                       <button
                         key={a}
                         className={
-                          ["suspend", "reject", "restrict", "refuse", "remove"].includes(a)
+                          [
+                            "suspend",
+                            "reject",
+                            "restrict",
+                            "refuse",
+                            "remove",
+                            "public-listing/remove",
+                          ].includes(a)
                             ? "danger"
                             : ""
                         }

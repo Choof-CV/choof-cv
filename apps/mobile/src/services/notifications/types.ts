@@ -41,6 +41,8 @@ export const DECISION_STATUSES = [
   "REJECTED",
   "RESTRICTED",
   "REFUSED",
+  // CV vidéo retiré du fil public par la modération.
+  "PUBLIC_LISTING_REMOVED",
   "RESOLVED",
   "DISMISSED",
 ] as const;

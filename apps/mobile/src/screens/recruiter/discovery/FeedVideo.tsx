@@ -9,7 +9,8 @@ import type { Subtitles } from "../../../services/videoCv/subtitles.ts";
 import { SubtitleOverlay, usePlaybackPosition } from "../../candidate/video/SubtitleOverlay.tsx";
 
 /**
- * Vidéo verticale plein écran du fil recruteur, lue avec la session. `state` : « play » (à l'écran), « preload »
+ * Vidéo verticale plein écran du fil recruteur, lue avec la session (`token`), ou du fil public sans compte
+ * (`token` nul : aucun en-tête d'autorisation). `state` : « play » (à l'écran), « preload »
  * (suivante : chargée, en pause), « idle » (aucun chargement). Pause et son pilotés par le fil (§7.2
  * « lecture, pause, son ») ; la progression de la vidéo à l'écran est remontée au fil.
  */
@@ -24,7 +25,7 @@ export function FeedVideo({
   subtitles,
 }: {
   uri: string;
-  token: string;
+  token: string | null;
   state: "play" | "preload" | "idle";
   paused: boolean;
   muted: boolean;
@@ -38,7 +39,12 @@ export function FeedVideo({
   const retrying = useRef(false);
   const retryGeneration = useRef(0);
   const [retryFailed, setRetryFailed] = useState(false);
-  const source = state === "idle" ? null : { uri, headers: { Authorization: `Bearer ${token}` } };
+  const source =
+    state === "idle"
+      ? null
+      : token === null
+        ? { uri }
+        : { uri, headers: { Authorization: `Bearer ${token}` } };
   const player = useVideoPlayer(source, (instance) => {
     instance.loop = true;
     instance.timeUpdateEventInterval = 0.25;

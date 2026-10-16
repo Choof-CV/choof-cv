@@ -28,6 +28,10 @@ export interface VideoCvRow {
   subtitles: VideoCvSubtitles | null;
   refusal_reason: "PROCESSING_FAILED" | "MODERATION" | null;
   moderation_reason: string | null;
+  public_listing: boolean;
+  public_listing_consented_at: Date | null;
+  public_listing_text_version: string | null;
+  public_listing_blocked_reason: string | null;
   processing_attempts: number;
   processed_at: Date | null;
   published_at: Date | null;
@@ -72,7 +76,8 @@ const SELECT = `SELECT v.id, v.user_id, v.status, v.title,
     v.video_key, v.video_mime, v.video_size_bytes, v.duration_ms, v.width, v.height,
     v.thumbnail_key, v.thumbnail_mime, v.thumbnail_width, v.thumbnail_height,
     (v.stream_key IS NOT NULL) AS has_stream, v.subtitles,
-    v.refusal_reason, v.moderation_reason, v.processing_attempts, v.processed_at, v.published_at,
+    v.refusal_reason, v.moderation_reason, v.public_listing, v.public_listing_consented_at,
+    v.public_listing_text_version, v.public_listing_blocked_reason, v.processing_attempts, v.processed_at, v.published_at,
     v.archived_at,
     v.created_at, v.updated_at
   FROM video_cvs v LEFT JOIN occupations o ON o.id = v.occupation_id`;
@@ -120,17 +125,36 @@ export class CandidateVideoRepository {
     ownerUserId: string,
     id: string,
   ): Promise<
-    | (Pick<VideoCvRow, "user_id" | "status" | "title" | "width" | "height" | "duration_ms"> & {
+    | (Pick<
+        VideoCvRow,
+        | "user_id"
+        | "status"
+        | "title"
+        | "width"
+        | "height"
+        | "duration_ms"
+        | "public_listing_blocked_reason"
+      > & {
         occupation_id: string | null;
       })
     | undefined
   > {
     const { rows } = await db.query<
-      Pick<VideoCvRow, "user_id" | "status" | "title" | "width" | "height" | "duration_ms"> & {
+      Pick<
+        VideoCvRow,
+        | "user_id"
+        | "status"
+        | "title"
+        | "width"
+        | "height"
+        | "duration_ms"
+        | "public_listing_blocked_reason"
+      > & {
         occupation_id: string | null;
       }
     >(
-      "SELECT user_id, status, title, occupation_id, width, height, duration_ms FROM video_cvs WHERE id = $1 AND user_id = $2 FOR UPDATE",
+      `SELECT user_id, status, title, occupation_id, width, height, duration_ms, public_listing_blocked_reason
+       FROM video_cvs WHERE id = $1 AND user_id = $2 FOR UPDATE`,
       [id, ownerUserId],
     );
     return rows[0];
@@ -161,7 +185,7 @@ export class CandidateVideoRepository {
          duration_ms = $7, width = $8, height = $9, thumbnail_key = $10, thumbnail_mime = $11,
          thumbnail_size_bytes = $12, thumbnail_width = $13, thumbnail_height = $14,
          stream_key = $15, stream_size_bytes = $16, stream_sha256 = $17, stream_renditions = $18,
-         subtitles = NULL,
+         subtitles = NULL, public_listing = false,
          status = 'PROCESSING', refusal_reason = NULL, processing_attempts = 0,
          processed_at = NULL, published_at = NULL
        WHERE id = $1 AND user_id = $2`,
@@ -189,6 +213,30 @@ export class CandidateVideoRepository {
       ownerUserId,
       subtitles === null ? null : JSON.stringify(subtitles),
     ]);
+  }
+
+  /**
+   * Partage dans le fil public (opt-in) : activation datée et rattachée à la version du texte affiché ; la
+   * désactivation conserve la date du dernier consentement (traçabilité). Jamais activé si la modération l'a retiré.
+   */
+  async setPublicListing(
+    db: Queryable,
+    ownerUserId: string,
+    id: string,
+    consent: { textVersion: string } | null,
+  ): Promise<void> {
+    if (consent === null) {
+      await db.query("UPDATE video_cvs SET public_listing = false WHERE id = $1 AND user_id = $2", [
+        id,
+        ownerUserId,
+      ]);
+      return;
+    }
+    await db.query(
+      `UPDATE video_cvs SET public_listing = true, public_listing_consented_at = now(),
+         public_listing_text_version = $3 WHERE id = $1 AND user_id = $2`,
+      [id, ownerUserId, consent.textVersion],
+    );
   }
 
   async updateMetadata(

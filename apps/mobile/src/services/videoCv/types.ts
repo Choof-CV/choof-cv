@@ -42,6 +42,11 @@ export interface VideoCv {
   refusalReason: "PROCESSING_FAILED" | "MODERATION" | null;
   /** Motif écrit par la modération (refus MODERATION). */
   moderationReason: string | null;
+  /**
+   * Partage dans le fil public visible sans compte (opt-in, révocable) ; `blockedReason` : retrait par la
+   * modération. Absent : API antérieure (pas de fil public).
+   */
+  publicListing?: PublicListing;
   missingForPublication: ("title" | "occupation" | "skills")[];
   processedAt: string | null;
   publishedAt: string | null;
@@ -49,6 +54,19 @@ export interface VideoCv {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface PublicListing {
+  enabled: boolean;
+  consentedAt: string | null;
+  textVersion: string | null;
+  blockedReason: string | null;
+}
+
+/**
+ * Version du texte d'explication du fil public affiché avant l'accord du candidat (`videoCv.publicListing.explanation`).
+ * Identique à l'API (PUBLIC_LISTING_TEXT_VERSION) ; à changer avec le texte.
+ */
+export const PUBLIC_LISTING_TEXT_VERSION = "2026-10-15";
 
 /** Paramètres réglables par l'administration (durées) et limite de taille. */
 export interface VideoCvSettings {

@@ -381,6 +381,39 @@ export class AdminVideoCvsController {
     return { videoCv: await this.service.approveVideo(staffOf(session), id, body.reason) };
   }
 
+  @Post(":id/public-listing/remove")
+  @HttpCode(HttpStatus.OK)
+  @reasonBody
+  @ok(
+    z.object({ videoCv: adminVideoDetailSchema }),
+    "Retirée du fil public (reste visible des recruteurs) ; candidat notifié",
+  )
+  @invalid
+  @missing
+  async removeFromPublicFeed(
+    @CurrentSession() session: AuthenticatedSession,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(reasonInputSchema)) body: z.output<typeof reasonInputSchema>,
+  ): Promise<{ videoCv: AdminVideoDetailView }> {
+    return { videoCv: await this.service.removeFromPublicFeed(staffOf(session), id, body.reason) };
+  }
+
+  @Post(":id/public-listing/restore")
+  @HttpCode(HttpStatus.OK)
+  @optionalBody
+  @ok(
+    z.object({ videoCv: adminVideoDetailSchema }),
+    "Retrait levé : le candidat peut de nouveau choisir le partage public",
+  )
+  @missing
+  async restorePublicFeed(
+    @CurrentSession() session: AuthenticatedSession,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(optionalReasonSchema)) body: z.output<typeof optionalReasonSchema>,
+  ): Promise<{ videoCv: AdminVideoDetailView }> {
+    return { videoCv: await this.service.restorePublicFeed(staffOf(session), id, body.reason) };
+  }
+
   @Post(":id/refuse")
   @HttpCode(HttpStatus.OK)
   @reasonBody

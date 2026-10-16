@@ -3,6 +3,8 @@ import type { PickedVideo, VideoCv, VideoCvSettings, VideoCvStatus } from "./typ
 
 /** Clés i18n des erreurs du CV vidéo (catalogue `videoCv.errors.*`). */
 export type VideoCvErrorKey =
+  | "videoCv.errors.publicListingBlocked"
+  | "videoCv.errors.publicListingOutdated"
   | "videoCv.errors.permissionDenied"
   | "videoCv.errors.tooShort"
   | "videoCv.errors.tooLong"
@@ -66,6 +68,8 @@ export function describeVideoCvError(error: ApiError): VideoCvErrorView {
       if (code === "video_exists") return view("videoCv.errors.alreadyExists");
       if (code === "invalid_status") return view("videoCv.errors.invalidStatus");
       if (code === "required") return view("videoCv.errors.incomplete");
+      if (code === "public_listing_blocked") return view("videoCv.errors.publicListingBlocked");
+      if (code === "text_version_outdated") return view("videoCv.errors.publicListingOutdated");
       return view("videoCv.errors.unexpected");
     case 413:
       return view("videoCv.errors.tooLarge");

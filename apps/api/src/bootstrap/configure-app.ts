@@ -14,6 +14,8 @@ import { setupOpenApi } from "../openapi/openapi.js";
 export function configureApp(app: NestExpressApplication, config: ApiConfig): void {
   app.useLogger(app.get(Logger));
   app.disable("x-powered-by");
+  // Derrière un reverse proxy : adresse réelle du client pour les limites par adresse (fil public, télémétrie).
+  if (config.trustProxyHops !== undefined) app.set("trust proxy", config.trustProxyHops);
   app.use(markRequestStart);
   app.use(helmet());
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });

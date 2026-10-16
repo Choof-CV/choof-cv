@@ -26,6 +26,7 @@ import { RecruiterModule } from "./recruiter/recruiter.module.js";
 import { ReferentialsModule } from "./referentials/referentials.module.js";
 import { SpeedMeetingsModule } from "./speed-meetings/speed-meetings.module.js";
 import { LiveEventsModule } from "./live-events/live-events.module.js";
+import { TalentsModule } from "./talents/talents.module.js";
 import { TeamModule } from "./team/team.module.js";
 
 export interface AppModuleOptions {
@@ -59,6 +60,7 @@ export class AppModule {
         CandidateProfileModule,
         CandidateJobsModule,
         RecruiterModule,
+        TalentsModule,
         InvitationsModule,
         MessagingModule,
         NotificationsModule,

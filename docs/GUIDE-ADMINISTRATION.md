@@ -54,6 +54,10 @@ conservé dans le journal des décisions.
 2. Ouvrir la vidéo : lecture, titre, compétences, sous-titres, signalements ouverts.
 3. **Approuver**, ou **Refuser et retirer du fil** avec un motif. Le candidat est notifié du refus et peut envoyer
    une nouvelle vidéo.
+4. **Fil public sans compte** (D-067) : **Retirer du fil public** avec un motif (la vidéo reste visible des
+   recruteurs ; le candidat est notifié et ne peut plus la partager publiquement). **Lever le retrait du fil public**
+   rend le choix au candidat : la vidéo n'y revient jamais d'office. Le tableau de bord compte les vidéos partagées
+   publiquement et celles retirées du fil public.
 
 ### 3.2 Vérifier une entreprise (§7.1)
 

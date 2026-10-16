@@ -341,6 +341,8 @@ export const statsSchema = z.object({
     companiesVerified: z.int(),
     companiesWithPublishedOffer: z.int(),
     recruitersWithSavedProfile: z.int(),
+    /** CV vidéo publiés partagés dans le fil public visible sans compte (opt-in). */
+    videosPubliclyListed: z.int(),
   }),
   videos: counts,
   offers: counts,
@@ -371,6 +373,8 @@ export const statsSchema = z.object({
     deletionRequestsPending: z.int(),
     offersRemoved: z.int(),
     speedMeetingsRemoved: z.int(),
+    /** CV vidéo retirés du fil public par la modération. */
+    videosRemovedFromPublicFeed: z.int(),
   }),
   /** §14 « Technique » : erreurs de l'API et de l'application, échecs du traitement vidéo. */
   technical: z.object({

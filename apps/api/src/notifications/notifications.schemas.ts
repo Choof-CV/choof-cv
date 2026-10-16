@@ -88,6 +88,8 @@ export const notificationSchema = z.object({
       "REJECTED",
       "RESTRICTED",
       "REFUSED",
+      // CV vidéo retiré du fil public par la modération (VIDEO_CV_MODERATION).
+      "PUBLIC_LISTING_REMOVED",
       "RESOLVED",
       "DISMISSED",
     ])

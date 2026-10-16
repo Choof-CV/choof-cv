@@ -88,6 +88,20 @@ export const subtitlesViewSchema = z
   })
   .nullable();
 
+/**
+ * Version du texte d'explication du fil public affiché au candidat avant son accord (consentement traçable). À
+ * changer avec le texte : un accord donné sur une ancienne version est refusé (409 `text_version_outdated`).
+ */
+export const PUBLIC_LISTING_TEXT_VERSION = "2026-10-15";
+
+/** Partage d'un CV vidéo dans le fil public visible sans compte (opt-in, révocable). */
+export const publicListingInputSchema = z.strictObject({
+  enabled: z.boolean(),
+  /** Version du texte d'explication affiché ; exigée pour activer. */
+  textVersion: z.string().trim().min(1).max(32).optional(),
+});
+export type PublicListingInput = z.output<typeof publicListingInputSchema>;
+
 // Réponses (documentation OpenAPI).
 const reference = z.object(labelled);
 export const videoCvSchema = z.object({
@@ -109,6 +123,13 @@ export const videoCvSchema = z.object({
   refusalReason: z.enum(VIDEO_CV_REFUSAL_REASONS).nullable(),
   /** Motif écrit par la modération (refus MODERATION) ; `null` sinon. */
   moderationReason: z.string().nullable(),
+  /** Partage dans le fil public (opt-in) ; `blockedReason` : retrait par la modération, qui empêche de le réactiver. */
+  publicListing: z.object({
+    enabled: z.boolean(),
+    consentedAt: z.string().nullable(),
+    textVersion: z.string().nullable(),
+    blockedReason: z.string().nullable(),
+  }),
   /** Conditions de publication encore manquantes (vide : publiable si le statut le permet). */
   missingForPublication: z.array(z.enum(["title", "occupation", "skills"])),
   processedAt: z.string().nullable(),
