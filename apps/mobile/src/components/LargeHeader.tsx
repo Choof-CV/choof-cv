@@ -39,7 +39,14 @@ export function LargeHeader({
             {eyebrow}
           </AppText>
         )}
-        <AppText variant="display" accessibilityRole="header" numberOfLines={1}>
+        <AppText
+          variant="display"
+          accessibilityRole="header"
+          numberOfLines={1}
+          // Titre long (ex. arabe, nom d'entreprise) : réduit légèrement plutôt que tronqué.
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
           {title}
         </AppText>
       </View>
@@ -107,7 +114,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: spacing.ms,
     paddingHorizontal: spacing.ml,
-    paddingBottom: spacing.ms,
+    paddingBottom: spacing.md,
   },
   bleed: {
     marginHorizontal: -spacing.ml,
@@ -119,6 +126,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     fontWeight: "500",
+    marginBottom: 2,
   },
   right: {
     flexDirection: "row",
@@ -130,8 +138,10 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: -0.4,
   },
+  // En noir et blanc, un lien se distingue du texte par son soulignement (pas par une couleur).
   link: {
     fontSize: 15,
+    textDecorationLine: "underline",
   },
   linkPressed: {
     opacity: 0.6,

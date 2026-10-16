@@ -6,6 +6,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { haptic } from "../services/haptics.ts";
 import { colors, radius, spacing } from "../theme/tokens.ts";
 import { AppText, type TextTone } from "./AppText.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -31,7 +32,7 @@ export interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const HEIGHT: Record<ButtonSize, number> = { lg: 56, md: 44, sm: 36 };
+const HEIGHT: Record<ButtonSize, number> = { lg: 54, md: 46, sm: 38 };
 
 const VARIANTS: Record<
   ButtonVariant,
@@ -44,7 +45,7 @@ const VARIANTS: Record<
     color: colors.onPrimary,
   },
   secondary: {
-    box: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.text },
+    box: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.primary },
     pressed: { backgroundColor: colors.surfaceMuted },
     text: "default",
     color: colors.text,
@@ -81,7 +82,16 @@ const VARIANTS: Record<
   },
 };
 
-/** Bouton du design system : une action principale par écran, les autres en secondaire ou tertiaire. */
+/** Variantes d'action principale : confirmées par un léger retour tactile. */
+const HAPTIC: ReadonlySet<ButtonVariant> = new Set(["primary", "dangerSolid"]);
+
+/** Variantes pleines : grisées quand elles sont désactivées (les autres passent en transparence). */
+const SOLID: ReadonlySet<ButtonVariant> = new Set(["primary", "secondary", "dangerSolid", "light"]);
+
+/**
+ * Bouton du design system : une action principale par écran, les autres en secondaire ou tertiaire. Forme en
+ * pilule ; désactivé : fond et texte gris (lisible, sans blanc sur gris clair) ; appui : léger enfoncement.
+ */
 export function Button({
   label,
   onPress,
@@ -97,6 +107,9 @@ export function Button({
 }: ButtonProps) {
   const inactive = disabled || loading;
   const look = VARIANTS[variant];
+  // Désactivé (hors chargement) : couleurs grises propres, pour toutes les variantes pleines.
+  const greyed = disabled && !loading && SOLID.has(variant);
+  const contentColor = greyed ? colors.disabledText : look.color;
   const iconSize = size === "sm" ? 16 : 18;
   return (
     <Pressable
@@ -105,34 +118,38 @@ export function Button({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading, selected }}
       disabled={inactive}
-      onPress={onPress}
+      onPress={() => {
+        // Action principale : léger retour tactile qui confirme l'appui.
+        if (HAPTIC.has(variant)) haptic("tap");
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.base,
-        { minHeight: HEIGHT[size], borderRadius: size === "sm" ? radius.sm + 2 : radius.md + 2 },
+        { minHeight: HEIGHT[size], borderRadius: radius.pill },
         size === "lg" ? styles.padLg : styles.padMd,
         look.box,
         selected === true && styles.selected,
         pressed && look.pressed,
         pressed && styles.pressed,
-        inactive && (variant === "primary" ? styles.disabledPrimary : styles.disabled),
+        greyed ? styles.disabledSolid : inactive && styles.disabled,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={look.color} />
+        <ActivityIndicator color={contentColor} />
       ) : (
         <View style={styles.content}>
-          {icon === undefined ? null : <Icon name={icon} size={iconSize} color={look.color} />}
+          {icon === undefined ? null : <Icon name={icon} size={iconSize} color={contentColor} />}
           <AppText
             variant={size === "lg" ? "button" : "label"}
             tone={look.text}
-            style={[styles.label, size === "md" && styles.labelMd]}
+            style={[styles.label, size === "md" && styles.labelMd, greyed && styles.disabledText]}
             numberOfLines={2}
           >
             {label}
           </AppText>
           {iconEnd === undefined ? null : (
-            <Icon name={iconEnd} size={iconSize} color={look.color} flipRtl />
+            <Icon name={iconEnd} size={iconSize} color={contentColor} flipRtl />
           )}
         </View>
       )}
@@ -162,6 +179,7 @@ const styles = StyleSheet.create({
   },
   labelMd: {
     fontSize: 15,
+    letterSpacing: 0.15,
   },
   selected: {
     backgroundColor: colors.primaryTint,
@@ -169,12 +187,17 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   pressed: {
-    transform: [{ scale: 0.98 }],
+    transform: [{ scale: 0.97 }],
+    opacity: 0.92,
   },
-  disabledPrimary: {
-    backgroundColor: colors.disabled,
+  disabledSolid: {
+    backgroundColor: colors.disabledSurface,
+    borderColor: colors.disabledSurface,
+  },
+  disabledText: {
+    color: colors.disabledText,
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
 });

@@ -3,7 +3,7 @@ import {
   type BottomTabNavigationOptions,
 } from "@react-navigation/bottom-tabs";
 import { useTranslation } from "react-i18next";
-import { Icon, type IconName } from "../components/index.ts";
+import { Icon, type IconName, useNavigationFont } from "../components/index.ts";
 import { CandidateProfileScreen } from "../screens/candidate/CandidateProfileScreen.tsx";
 import { ApplicationsScreen } from "../screens/candidate/jobs/ApplicationsScreen.tsx";
 import { JobsFeedScreen } from "../screens/candidate/jobs/JobsFeedScreen.tsx";
@@ -55,6 +55,7 @@ const DARK_TAB: BottomTabNavigationOptions = {
 function SpaceTabs({ space }: { space: Space }) {
   const { t } = useTranslation();
   const { counts } = useNotificationCounts();
+  const labelFont = useNavigationFont("label", "600");
   return (
     <Tab.Navigator
       screenOptions={{
@@ -62,7 +63,8 @@ function SpaceTabs({ space }: { space: Space }) {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textTertiary,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
+        // Libellés dans la police de l'application (IBM Plex Sans, ou arabe), comme le reste du texte.
+        tabBarLabelStyle: { fontSize: 11, letterSpacing: 0.2, ...labelFont },
       }}
     >
       {TABS[space].map(({ name, feature, icon }) => (

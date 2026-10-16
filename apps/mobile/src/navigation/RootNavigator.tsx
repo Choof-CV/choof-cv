@@ -16,7 +16,7 @@ import {
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { I18nManager, StatusBar, StyleSheet, View } from "react-native";
-import { Button, ErrorState, Loading, useToast } from "../components/index.ts";
+import { Button, ErrorState, Loading, useNavigationFont, useToast } from "../components/index.ts";
 import { LoginScreen } from "../screens/auth/LoginScreen.tsx";
 import { RegisterScreen } from "../screens/auth/RegisterScreen.tsx";
 import { VerifyScreen } from "../screens/auth/VerifyScreen.tsx";
@@ -81,7 +81,7 @@ const screenOptions: NativeStackNavigationOptions = {
   headerStyle: { backgroundColor: colors.background },
   headerShadowVisible: false,
   headerTintColor: colors.text,
-  headerTitleStyle: { fontSize: 16, fontWeight: "700", color: colors.text },
+  headerTitleStyle: { fontSize: 17, fontWeight: "600", color: colors.text },
   headerTitleAlign: "center",
   headerBackButtonDisplayMode: "minimal",
   contentStyle: { backgroundColor: colors.background },
@@ -122,6 +122,7 @@ export function RootNavigator() {
   const { t } = useTranslation();
   const { state } = useSession();
   const { showToast } = useToast();
+  const headerFont = useNavigationFont("h3", "600");
   const access = sessionAccess(state);
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   usePushNavigation(navigationRef, state.status === "signedIn" ? state.user.role : null);
@@ -155,7 +156,13 @@ export function RootNavigator() {
       direction={I18nManager.isRTL ? "rtl" : "ltr"}
     >
       <StatusBar barStyle="dark-content" />
-      <Stack.Navigator screenOptions={screenOptions}>
+      <Stack.Navigator
+        screenOptions={{
+          ...screenOptions,
+          // Titre d'en-tête dans la police de l'application (IBM Plex Sans, ou arabe), comme le reste du texte.
+          headerTitleStyle: { fontSize: 17, color: colors.text, ...headerFont },
+        }}
+      >
         {access !== "access" ? (
           access === "CANDIDATE" ? (
             <>

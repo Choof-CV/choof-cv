@@ -115,7 +115,8 @@ export function LoginScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   head: {
     gap: spacing.sm,
-    marginBottom: spacing.xs,
+    marginTop: spacing.sm,
+    marginBottom: spacing.ms,
   },
   switch: {
     flexDirection: "row",

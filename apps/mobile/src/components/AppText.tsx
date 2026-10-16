@@ -32,8 +32,22 @@ export function AppText({ variant = "body", tone = "default", style, ...props }:
     typography[variant],
     { color: toneColors[tone], textAlign: I18nManager.isRTL ? "right" : "left" },
     style,
+    // Écriture arabe liée : un interlettrage (même léger) sépare les lettres qui doivent se joindre.
+    arabic ? styles.arabic : null,
   ]);
   return <Text style={withFont(flat, variant, arabic)} {...props} />;
+}
+
+/**
+ * Police des textes dessinés par la navigation (titres d'en-tête, libellés d'onglets), qui n'utilisent pas AppText :
+ * mêmes familles que le reste de l'application, arabe compris.
+ */
+export function useNavigationFont(
+  variant: TypographyVariant,
+  fontWeight?: TextStyle["fontWeight"],
+): Pick<TextStyle, "fontFamily" | "fontWeight"> {
+  const style = withFont({ fontWeight }, variant, useArabicScript());
+  return style.fontFamily === undefined ? { fontWeight } : { fontFamily: style.fontFamily };
 }
 
 /** Police du texte courant pour un champ de saisie (un TextInput n'utilise pas AppText). */
@@ -50,5 +64,8 @@ function useArabicScript(): boolean {
 const styles = StyleSheet.create({
   base: {
     writingDirection: "auto",
+  },
+  arabic: {
+    letterSpacing: 0,
   },
 });

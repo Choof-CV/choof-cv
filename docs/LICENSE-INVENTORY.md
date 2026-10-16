@@ -429,6 +429,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | expo-document-picker | 57.0.2 | MIT | Autorisée |
 | expo-file-system | 57.0.7 | MIT | Autorisée |
 | expo-font | 57.0.4 | MIT | Autorisée |
+| expo-haptics | 57.0.3 | MIT | Autorisée |
 | expo-image-loader | 57.0.1 | MIT | Autorisée |
 | expo-image-picker | 57.0.20 | MIT | Autorisée |
 | expo-keep-awake | 57.0.2 | MIT | Autorisée |

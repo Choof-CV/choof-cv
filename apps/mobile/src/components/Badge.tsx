@@ -96,8 +96,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     gap: 6,
-    minHeight: 24,
-    paddingHorizontal: 10,
+    minHeight: 26,
+    paddingHorizontal: 11,
     borderRadius: radius.pill,
   },
   dot: {
@@ -117,9 +117,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    minHeight: 28,
-    paddingHorizontal: 10,
-    borderRadius: radius.sm,
+    minHeight: 30,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
   },
   tagLabel: {
     fontWeight: "500",

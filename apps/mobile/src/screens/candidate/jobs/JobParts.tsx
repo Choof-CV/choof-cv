@@ -34,7 +34,7 @@ import type { MessagingErrorView } from "../../../services/messaging/messaging.t
 import type { RecruiterErrorView } from "../../../services/recruiter/recruiter.ts";
 import type { SpeedMeetingErrorView } from "../../../services/speedMeetings/speedMeetings.ts";
 import { useSession } from "../../../state/SessionProvider.tsx";
-import { colors, radius, spacing } from "../../../theme/tokens.ts";
+import { colors, radius, shadow, spacing } from "../../../theme/tokens.ts";
 
 /** Jeton de la session candidat et retour à la connexion si elle a expiré (401). */
 export function useCandidateSession() {
@@ -360,7 +360,9 @@ export function JobCard({
             />
           )}
         </View>
-        <AppText variant="h3">{job.title}</AppText>
+        <AppText variant="h3" style={styles.jobTitle}>
+          {job.title}
+        </AppText>
         <View style={styles.facts}>
           {job.city === null ? null : (
             <FactChip icon="mapPin" label={referentialLabel(job.city, language)} />
@@ -397,7 +399,7 @@ export function FactChip({
   inverse?: boolean;
 }) {
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, inverse && styles.factGlass]}>
       <Icon
         name={icon}
         size={16}
@@ -454,15 +456,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radius.md,
-    overflow: "hidden",
+    borderRadius: radius.lg,
+    ...shadow.soft,
   },
   body: {
-    padding: spacing.md,
+    padding: spacing.ml,
     gap: spacing.ms,
+    borderRadius: radius.lg,
   },
   pressed: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceMuted,
+  },
+  // L'intitulé du poste est l'information principale de la carte.
+  jobTitle: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "700",
   },
   top: {
     flexDirection: "row",
@@ -479,13 +488,21 @@ const styles = StyleSheet.create({
   facts: {
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: 14,
-    rowGap: 6,
+    gap: 6,
   },
+  // Ville, contrat, expérience : pastilles grises, lisibles d'un coup d'œil.
   fact: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
+    minHeight: 30,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+  },
+  // Sur la vidéo du fil : pastille translucide.
+  factGlass: {
+    backgroundColor: colors.glass,
   },
   factText: {
     color: colors.textSecondary,
@@ -515,8 +532,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   extra: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.ml,
+    paddingBottom: spacing.ml,
     gap: spacing.sm,
   },
   factBlock: {

@@ -26,7 +26,7 @@ export interface InputProps extends Omit<TextInputProps, "style"> {
   revealable?: boolean;
 }
 
-/** Champ de saisie avec libellé, focus visible, aide et erreur. */
+/** Champ de saisie rempli (fond gris clair), avec libellé, focus net (fond blanc, contour noir), aide et erreur. */
 export function Input({
   label,
   error,
@@ -122,30 +122,30 @@ export function Input({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 6,
+    gap: spacing.sm,
   },
   control: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    minHeight: 54,
+    borderWidth: 1.5,
+    borderColor: colors.surfaceMuted,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceMuted,
   },
   controlMultiline: {
     alignItems: "flex-start",
   },
   focused: {
     borderColor: colors.primary,
-    borderWidth: 1.5,
+    backgroundColor: colors.surface,
   },
   invalid: {
     borderColor: colors.error,
-    borderWidth: 1.5,
+    backgroundColor: colors.errorTint,
   },
   valid: {
-    borderColor: colors.success,
+    borderColor: colors.borderStrong,
   },
   lead: {
     paddingStart: 14,
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   input: {
     fontSize: typography.body.fontSize,
     flex: 1,
-    minHeight: 50,
+    minHeight: 51,
     paddingHorizontal: spacing.md,
     color: colors.text,
     // Un TextInput n'hérite pas de l'alignement RTL : on l'aligne sur la direction courante.

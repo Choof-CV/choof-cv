@@ -321,16 +321,16 @@ const styles = StyleSheet.create({
   tile: {
     flex: 1,
     gap: spacing.sm,
-    padding: 14,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadow.soft,
   },
+  // Choix retenu : contour noir net, sans changer la taille de la tuile.
   tileSelected: {
-    borderWidth: 2,
     borderColor: colors.primary,
-    backgroundColor: colors.primaryTint,
   },
   pressed: {
     opacity: 0.85,

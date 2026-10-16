@@ -738,6 +738,8 @@ function Reel({
           />
           <Button
             label={t("discovery.inviteShort")}
+            // Action principale sur la vidéo : blanche (un bouton noir se fondrait dans le dégradé sombre).
+            variant="light"
             size="md"
             icon="send"
             onPress={onInvite}
@@ -885,8 +887,7 @@ const styles = StyleSheet.create({
   meta: {
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: 14,
-    rowGap: 4,
+    gap: 6,
   },
   actions: {
     flexDirection: "row",

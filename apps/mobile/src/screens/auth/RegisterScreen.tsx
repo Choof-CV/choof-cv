@@ -24,7 +24,7 @@ import {
   type AuthErrorView,
   type Role,
 } from "../../services/auth/index.ts";
-import { colors, radius, spacing } from "../../theme/tokens.ts";
+import { colors, radius, shadow, spacing } from "../../theme/tokens.ts";
 import { FormError } from "./FormError.tsx";
 import { signupSource } from "../../services/acquisition/index.ts";
 import { apiClient } from "../../services/api/index.ts";
@@ -571,16 +571,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: spacing.md,
-    padding: 18,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    padding: spacing.ml,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadow.soft,
   },
+  // Rôle choisi : contour noir net, comme les tuiles de l'accueil.
   roleCardSelected: {
-    borderWidth: 2,
     borderColor: colors.primary,
-    backgroundColor: colors.primaryTint,
   },
   pressed: {
     opacity: 0.85,

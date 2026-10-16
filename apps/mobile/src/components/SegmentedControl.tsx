@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { colors, radius } from "../theme/tokens.ts";
 import { AppText } from "./AppText.tsx";
+import { haptic } from "../services/haptics.ts";
 
 export interface SegmentedControlProps<T extends string> {
   options: readonly { value: T; label: string; lang?: string }[];
@@ -29,12 +30,15 @@ export function SegmentedControl<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             accessibilityLanguage={option.lang}
-            onPress={() => onChange(option.value)}
+            onPress={() => {
+              if (!selected) haptic("select");
+              onChange(option.value);
+            }}
             style={[styles.item, compact && styles.itemCompact, selected && styles.selected]}
           >
             <AppText
               variant="label"
-              tone={selected ? "default" : "muted"}
+              tone={selected ? "inverse" : "muted"}
               style={compact && styles.textCompact}
             >
               {option.label}
@@ -49,16 +53,16 @@ export function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   group: {
     flexDirection: "row",
-    padding: 3,
-    gap: 2,
-    borderRadius: radius.md,
+    padding: 4,
+    gap: 4,
+    borderRadius: radius.pill,
     backgroundColor: colors.surfaceMuted,
   },
   item: {
     flex: 1,
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: radius.sm,
+    minHeight: 38,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -67,13 +71,9 @@ const styles = StyleSheet.create({
     minHeight: 30,
     paddingHorizontal: 10,
   },
+  // Choix actif : pastille noire, texte blanc (lecture immédiate, en noir et blanc).
   selected: {
-    backgroundColor: colors.surface,
-    shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
+    backgroundColor: colors.primary,
   },
   textCompact: {
     fontSize: 13,

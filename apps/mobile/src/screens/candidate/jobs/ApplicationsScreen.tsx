@@ -12,7 +12,7 @@ import {
   jobsApi,
 } from "../../../services/jobs/index.ts";
 import { useLanguage } from "../../../state/LanguageProvider.tsx";
-import { colors, radius, spacing } from "../../../theme/tokens.ts";
+import { colors, radius, shadow, spacing } from "../../../theme/tokens.ts";
 import {
   JobCard,
   ListFooter,
@@ -144,7 +144,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.ms,
     padding: 14,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    ...shadow.soft,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

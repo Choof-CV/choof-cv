@@ -1,4 +1,10 @@
-export { AppText, type AppTextProps, type TextTone, useInputFont } from "./AppText.tsx";
+export {
+  AppText,
+  type AppTextProps,
+  type TextTone,
+  useInputFont,
+  useNavigationFont,
+} from "./AppText.tsx";
 export {
   Avatar,
   colorFor,

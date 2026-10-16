@@ -9,6 +9,7 @@ import { authApi, describeAuthError, type AuthErrorView } from "../../services/a
 import { useSession } from "../../state/SessionProvider.tsx";
 import { colors, radius, spacing } from "../../theme/tokens.ts";
 import { FormError } from "./FormError.tsx";
+import { haptic } from "../../services/haptics.ts";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Verify">;
 
@@ -54,9 +55,11 @@ export function VerifyScreen({ navigation, route }: Props) {
       setError(null);
       const result = await authApi.verify(identifier, value);
       if (result.ok) {
+        haptic("success");
         await signIn(result.data);
         return;
       }
+      haptic("warning");
       setSubmitting(false);
       setError(describeAuthError(result.error));
     });
@@ -211,7 +214,7 @@ const styles = StyleSheet.create({
   icon: {
     width: 64,
     height: 64,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     backgroundColor: colors.primaryTint,
     alignItems: "center",
     justifyContent: "center",
@@ -226,22 +229,25 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     direction: "ltr",
   },
+  // Cases du code : même langage que les champs (fond gris clair), case active en blanc à contour noir.
   box: {
     flex: 1,
-    height: 58,
+    height: 60,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.surfaceMuted,
+    backgroundColor: colors.surfaceMuted,
     alignItems: "center",
     justifyContent: "center",
   },
   boxFilled: {
-    borderColor: colors.textTertiary,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
   },
   boxActive: {
     borderColor: colors.primary,
     borderWidth: 2,
+    backgroundColor: colors.surface,
   },
   boxError: {
     borderColor: colors.error,
