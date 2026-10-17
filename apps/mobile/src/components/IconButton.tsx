@@ -10,8 +10,11 @@ export interface IconButtonProps {
   /** Libellé lu par les lecteurs d'écran (obligatoire : le bouton n'a pas de texte visible). */
   label: string;
   onPress: () => void;
-  /** plain : sans fond ; tinted : fond clair bordé ; glass : sur vidéo ; solid : tuile pleine (entrée Speed Meeting). */
-  variant?: "plain" | "tinted" | "glass" | "solid";
+  /**
+   * plain : sans fond ; tinted : fond clair bordé ; glass : sur vidéo ; solid : tuile pleine (entrée Speed Meeting) ;
+   * light : rond blanc, action principale sur la vidéo (un fond noir se fondrait dans l'image sombre).
+   */
+  variant?: "plain" | "tinted" | "glass" | "solid" | "light";
   size?: 48 | 44 | 36;
   /** Taille du pictogramme (par défaut 28 pour un bouton de 48, 22 pour 44, 18 pour 36). */
   iconSize?: number;
@@ -43,13 +46,15 @@ export function IconButton({
   const color =
     variant === "solid"
       ? colors.onPrimary
-      : accent === "speedMeeting"
-        ? colors.speedMeeting
-        : variant === "glass"
-          ? colors.onPrimary
-          : active
-            ? colors.primary
-            : colors.text;
+      : variant === "light"
+        ? colors.primary
+        : accent === "speedMeeting"
+          ? colors.speedMeeting
+          : variant === "glass"
+            ? colors.onPrimary
+            : active
+              ? colors.primary
+              : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -68,6 +73,7 @@ export function IconButton({
         variant === "tinted" && styles.tinted,
         variant === "tinted" && active && styles.tintedActive,
         variant === "glass" && styles.glass,
+        variant === "light" && { backgroundColor: colors.onPrimary },
         variant === "solid" && [
           styles.solid,
           {

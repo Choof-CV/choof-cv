@@ -15,7 +15,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AppText,
-  Badge,
   BottomSheet,
   Button,
   EmptyState,
@@ -24,8 +23,6 @@ import {
   Loading,
   Scrim,
   SearchBar,
-  Tag,
-  TagList,
   TextLink,
   useToast,
 } from "../../../components/index.ts";
@@ -60,18 +57,13 @@ import {
 import { referentialLabel } from "../../../services/referentials/index.ts";
 import { useLanguage } from "../../../state/LanguageProvider.tsx";
 import { colors, radius, spacing } from "../../../theme/tokens.ts";
-import {
-  FactChip,
-  ListFooter,
-  useCandidateSession,
-  usePagedList,
-} from "../../candidate/jobs/JobParts.tsx";
+import { ListFooter, useCandidateSession, usePagedList } from "../../candidate/jobs/JobParts.tsx";
 import { candidateAvailability, candidateExperience } from "./CandidateParts.tsx";
 import { DiscoveryFiltersPanel } from "./DiscoveryFiltersPanel.tsx";
 import { FeedVideo } from "./FeedVideo.tsx";
-import { MatchSummary } from "../../matching/MatchParts.tsx";
+import { MatchSummary, ScoreBadge } from "../../matching/MatchParts.tsx";
 import { SpeedMeetingsButton } from "../../speedMeetings/SpeedMeetingsButton.tsx";
-import { NotificationsBell } from "../../notifications/NotificationsBell.tsx";
+import { useNotificationCounts } from "../../../state/NotificationsProvider.tsx";
 
 /**
  * Pourquoi le candidat est proposé (classement par meilleure correspondance) : pour une offre ouverte de
@@ -158,6 +150,8 @@ export function DiscoveryFeedScreen() {
   const basis = useRef<BestCandidatesPage["basis"]>("OPEN_OFFERS");
   const noOpenOffer = () => basis.current === "NO_OPEN_OFFER";
   const [offersOpen, setOffersOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { counts } = useNotificationCounts();
   const [offers, setOffers] = useState<RecruiterJob[] | null>(null);
   const progress = useRef(createProgressStore()).current;
 
@@ -500,38 +494,25 @@ export function DiscoveryFeedScreen() {
 
       {/* En-tête en surimpression : titre, recherche, filtres, profils enregistrés, invitations envoyées. */}
       <Scrim
-        style={[styles.topShade, { height: insets.top + 150 }]}
+        style={[styles.topShade, { height: insets.top + 110 }]}
         fromOpacity={0.7}
         toOpacity={0}
       />
       <View style={[styles.top, { paddingTop: insets.top + spacing.xs }]}>
         <View style={styles.titles}>
-          <AppText variant="h1" tone="inverse" accessibilityRole="header">
+          <AppText variant="h2" tone="inverse" accessibilityRole="header">
             {t("navigation.tabs.discover")}
           </AppText>
           <AppText variant="caption" tone="inverse" style={styles.subtitle} numberOfLines={1}>
             {subtitle}
           </AppText>
         </View>
+        {/* Une seule rangée sur la vidéo (demande de Choof CV du 17/10/2026 : moins de texte et de boutons) ;
+            les actions secondaires sont regroupées dans « Plus ». */}
         <View style={styles.topActions}>
           <SpeedMeetingsButton
             variant="glass"
             onPress={() => navigation.navigate("RecruiterSpeedMeetings")}
-          />
-          <IconButton
-            size={48}
-            icon="video"
-            variant="glass"
-            label={t("liveEvents.title")}
-            onPress={() => navigation.navigate("LiveEvents")}
-          />
-          <IconButton
-            size={48}
-            icon="briefcase"
-            variant="glass"
-            label={t("matching.relevance.label")}
-            active={ranking.kind === "offer"}
-            onPress={() => void openOffers()}
           />
           <IconButton
             size={48}
@@ -553,21 +534,51 @@ export function DiscoveryFeedScreen() {
           />
           <IconButton
             size={48}
-            icon="bookmark"
+            icon="more"
             variant="glass"
-            label={t("discovery.favorites")}
-            onPress={() => navigation.navigate("RecruiterCandidateFavorites")}
+            label={t("discovery.more")}
+            count={counts.unread > 0 ? counts.unread : undefined}
+            onPress={() => setMoreOpen(true)}
           />
-          <IconButton
-            size={48}
-            icon="send"
-            variant="glass"
-            label={t("invitations.sentLink")}
-            onPress={() => navigation.navigate("RecruiterInvitations")}
-          />
-          <NotificationsBell variant="glass" />
         </View>
       </View>
+
+      <BottomSheet
+        visible={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        title={t("discovery.more")}
+      >
+        {(
+          [
+            ["briefcase", t("matching.relevance.label"), () => void openOffers()],
+            ["video", t("liveEvents.title"), () => navigation.navigate("LiveEvents")],
+            [
+              "bookmark",
+              t("discovery.favorites"),
+              () => navigation.navigate("RecruiterCandidateFavorites"),
+            ],
+            ["send", t("invitations.sentLink"), () => navigation.navigate("RecruiterInvitations")],
+            [
+              "bell",
+              counts.unread > 0
+                ? `${t("notifications.bell")} (${String(counts.unread)})`
+                : t("notifications.bell"),
+              () => navigation.navigate("Notifications"),
+            ],
+          ] as const
+        ).map(([icon, label, open]) => (
+          <Button
+            key={icon}
+            label={label}
+            icon={icon}
+            variant="secondary"
+            onPress={() => {
+              setMoreOpen(false);
+              open();
+            }}
+          />
+        ))}
+      </BottomSheet>
 
       {searchOpen ? (
         <View style={[styles.searchPanel, { paddingTop: insets.top + spacing.sm }]}>
@@ -728,6 +739,8 @@ function Reel({
   const videoUrl = discoveryApi.playbackUrl(item);
   const subtitles = useCandidateSubtitles(token, item, videoMode === "play");
   const name = `${item.candidate.firstName} ${item.candidate.lastName}`;
+  /** Raisons du score dépliées (« Pourquoi ? »). */
+  const [why, setWhy] = useState(false);
   return (
     <View style={[styles.page, { height }]}>
       {videoUrl === null ? null : (
@@ -757,86 +770,87 @@ function Reel({
         ) : null}
       </Pressable>
       <Scrim style={styles.bottomShade} mid={{ offset: 0.55, opacity: 0.78 }} toOpacity={0.95} />
+      {/* Actions en colonne sur le côté, à la manière des grandes applications vidéo : la vidéo reste visible. */}
+      <View style={styles.side} pointerEvents="box-none">
+        <IconButton
+          size={48}
+          icon="user"
+          variant="glass"
+          label={t("discovery.profileShort")}
+          onPress={onProfile}
+        />
+        <IconButton
+          size={48}
+          icon="bookmark"
+          variant="glass"
+          active={item.isFavorite}
+          label={item.isFavorite ? t("discovery.savedShort") : t("discovery.saveShort")}
+          onPress={onToggleFavorite}
+        />
+        <IconButton
+          size={48}
+          icon="send"
+          variant="light"
+          label={t("discovery.inviteShort")}
+          onPress={onInvite}
+        />
+        <IconButton
+          size={48}
+          icon="eyeOff"
+          variant="glass"
+          label={t("discovery.dismiss", { name })}
+          onPress={onDismiss}
+        />
+        <IconButton
+          size={48}
+          icon={muted ? "volumeX" : "volume"}
+          variant="glass"
+          label={muted ? t("discovery.unmute") : t("discovery.mute")}
+          onPress={onToggleMute}
+        />
+      </View>
+      {/* L'essentiel seulement (demande de Choof CV du 17/10/2026 : moins de texte sur les vidéos) : nom, métier,
+          une ligne d'informations ; compétences et raisons du score dans le profil ou sous « Pourquoi ? ». */}
       <View style={styles.info} pointerEvents="box-none">
-        {labels.availability === null ? null : (
-          <Badge
-            label={labels.availability}
-            tone={item.candidate.availability === "IMMEDIATE" ? "accentSolid" : "glass"}
-          />
-        )}
-        <AppText variant="h1" tone="inverse" numberOfLines={1}>
+        <AppText variant="h2" tone="inverse" numberOfLines={1}>
           {name}
         </AppText>
-        <AppText tone="inverse" style={styles.occupation} numberOfLines={2}>
+        <AppText tone="inverse" style={styles.occupation} numberOfLines={1}>
           {labels.occupation}
         </AppText>
-        <View style={styles.meta}>
-          {labels.city === null ? null : <FactChip icon="mapPin" label={labels.city} inverse />}
-          <FactChip icon="briefcase" label={labels.experience} inverse />
-        </View>
-        {labels.skills.length === 0 ? null : (
-          <TagList>
-            {labels.skills.map((skill) => (
-              <Tag key={skill} label={skill} kind="glass" />
-            ))}
-          </TagList>
+        <AppText variant="caption" tone="inverse" style={styles.metaLine} numberOfLines={1}>
+          {[labels.city, labels.experience, labels.availability]
+            .filter((part): part is string => part !== null)
+            .join(" · ")}
+        </AppText>
+        {match === null ? null : why ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: true }}
+            onPress={() => setWhy(false)}
+          >
+            <MatchSummary match={match} inverse />
+          </Pressable>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: false }}
+            accessibilityLabel={t("discovery.why")}
+            onPress={() => setWhy(true)}
+            style={styles.matchLine}
+          >
+            <ScoreBadge score={match.score} />
+            <AppText variant="caption" tone="inverse" numberOfLines={1} style={styles.flexShrink}>
+              {proposedFor === null
+                ? t("discovery.why")
+                : proposedFor.kind === "offer"
+                  ? t("matching.relevance.proposedFor", { title: proposedFor.title })
+                  : t("matching.relevance.proposedForCompany")}
+            </AppText>
+            <Icon name="info" size={16} color={colors.onPrimary} />
+          </Pressable>
         )}
-        {proposedFor === null ? null : (
-          <AppText variant="label" tone="inverse" numberOfLines={1}>
-            {proposedFor.kind === "offer"
-              ? t("matching.relevance.proposedFor", { title: proposedFor.title })
-              : t("matching.relevance.proposedForCompany")}
-          </AppText>
-        )}
-        {match === null ? null : <MatchSummary match={match} inverse />}
-        <View style={styles.actions}>
-          <Button
-            label={item.isFavorite ? t("discovery.savedShort") : t("discovery.saveShort")}
-            variant={item.isFavorite ? "light" : "glass"}
-            size="md"
-            icon="bookmark"
-            onPress={onToggleFavorite}
-            style={styles.action}
-          />
-          <Button
-            label={t("discovery.profileShort")}
-            variant="glass"
-            size="md"
-            icon="user"
-            onPress={onProfile}
-            style={styles.action}
-          />
-          <Button
-            label={t("discovery.inviteShort")}
-            // Action principale sur la vidéo : blanche (un bouton noir se fondrait dans le dégradé sombre).
-            variant="light"
-            size="md"
-            icon="send"
-            onPress={onInvite}
-            style={styles.actionMain}
-          />
-        </View>
-        <View style={styles.progressRow}>
-          {active ? (
-            <ProgressBar store={progress} fallback={item.video.durationMs / 1000} />
-          ) : (
-            <View style={styles.flex} />
-          )}
-          <IconButton
-            icon="eyeOff"
-            variant="glass"
-            size={36}
-            label={t("discovery.dismiss", { name })}
-            onPress={onDismiss}
-          />
-          <IconButton
-            icon={muted ? "volumeX" : "volume"}
-            variant="glass"
-            size={36}
-            label={muted ? t("discovery.unmute") : t("discovery.mute")}
-            onPress={onToggleMute}
-          />
-        </View>
+        {active ? <ProgressBar store={progress} fallback={item.video.durationMs / 1000} /> : null}
       </View>
     </View>
   );
@@ -888,19 +902,18 @@ const styles = StyleSheet.create({
     top: 0,
     start: 0,
     end: 0,
-    flexDirection: "column",
-    alignItems: "stretch",
-    gap: 6,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
     paddingStart: spacing.ml,
     paddingEnd: spacing.ms,
   },
   titles: {
-    flexShrink: 0,
+    flex: 1,
   },
   topActions: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.ms,
+    gap: spacing.sm,
   },
   subtitle: {
     opacity: 0.8,
@@ -942,45 +955,42 @@ const styles = StyleSheet.create({
     start: 0,
     end: 0,
     bottom: 0,
-    height: "62%",
+    height: "42%",
+  },
+  // Colonne d'actions à droite ; le texte s'arrête avant elle.
+  side: {
+    position: "absolute",
+    end: spacing.ms,
+    bottom: 92,
+    gap: spacing.ms,
+    alignItems: "center",
   },
   info: {
-    paddingHorizontal: spacing.ml,
+    paddingStart: spacing.ml,
+    paddingEnd: 48 + spacing.ms * 2,
     paddingBottom: spacing.md,
-    gap: 10,
+    gap: 6,
     alignItems: "flex-start",
   },
   occupation: {
     fontWeight: "600",
-    marginTop: -6,
   },
-  meta: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
+  metaLine: {
+    opacity: 0.85,
   },
-  actions: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    alignSelf: "stretch",
-    marginTop: spacing.xs,
-  },
-  action: {
-    flex: 1,
-    paddingHorizontal: spacing.sm,
-  },
-  actionMain: {
-    flex: 1.2,
-    paddingHorizontal: spacing.sm,
-  },
-  progressRow: {
+  matchLine: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    alignSelf: "stretch",
+    gap: spacing.sm,
+    marginTop: 2,
+  },
+  flexShrink: {
+    flexShrink: 1,
   },
   progress: {
-    flex: 1,
+    alignSelf: "stretch",
+    marginEnd: -(48 + spacing.ms),
+    marginTop: spacing.xs,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,

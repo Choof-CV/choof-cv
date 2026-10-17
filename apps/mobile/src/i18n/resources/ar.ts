@@ -1224,6 +1224,8 @@ export const ar = {
     savedShort: "محفوظ",
     profileShort: "الملف الشخصي",
     inviteShort: "دعوة",
+    more: "إجراءات أخرى",
+    why: "لماذا هذا الملف؟",
     searchLabel: "البحث عن ملف",
     searchPlaceholder: "المهنة، المهارة، كلمة مفتاحية",
     favorites: "الملفات المحفوظة",
