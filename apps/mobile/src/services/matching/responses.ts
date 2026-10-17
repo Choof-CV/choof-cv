@@ -3,6 +3,9 @@ import { isDiscoveryCandidate } from "../discovery/responses.ts";
 import { isJobSummary } from "../jobs/responses.ts";
 import type { Page } from "../jobs/types.ts";
 import {
+  BEST_BASES,
+  type BestCandidate,
+  type BestCandidatesPage,
   type Match,
   MATCH_CRITERIA,
   MATCH_STATUSES,
@@ -82,3 +85,14 @@ export const isRecommendationsPage = (value: unknown): value is Page<Recommendat
 
 export const isRelevantCandidatesPage = (value: unknown): value is Page<RelevantCandidate> =>
   isPageOf(value, isRelevantCandidate);
+
+const isProposedOffer = (value: unknown): value is BestCandidate["offer"] =>
+  value === null || (isRecord(value) && isText(value["id"]) && typeof value["title"] === "string");
+
+const isBestCandidate = (value: unknown): value is BestCandidate =>
+  isRecord(value) && isRelevantCandidate(value) && isProposedOffer(value["offer"]);
+
+export const isBestCandidatesPage = (value: unknown): value is BestCandidatesPage =>
+  isRecord(value) &&
+  isOneOf(BEST_BASES, value["basis"]) &&
+  isPageOf({ items: value["items"], nextCursor: value["nextCursor"] }, isBestCandidate);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { pageQuery } from "../candidate-jobs/pagination.js";
 import { labelled, line } from "../candidate-profile/candidate-profile.schemas.js";
+import { matchSchema } from "../matching/matching.schemas.js";
 import { SPEED_MEETING_DECISIONS } from "../notifications/notifications.schemas.js";
 import { paragraph } from "../recruiter/company.schemas.js";
 import { calendarDate } from "../recruiter/recruiter-discovery.schemas.js";
@@ -313,6 +314,13 @@ export const candidateSpeedMeetingSchema = z.object({
   registration: candidateRegistrationSchema.nullable(),
 });
 export type CandidateSpeedMeetingView = z.infer<typeof candidateSpeedMeetingSchema>;
+
+/** Speed Meeting recommandé au candidat : compatibilité avec son CV structuré et explication (moteur du §8). */
+export const recommendedSpeedMeetingSchema = z.object({
+  speedMeeting: candidateSpeedMeetingSchema,
+  match: matchSchema,
+});
+export type RecommendedSpeedMeetingView = z.infer<typeof recommendedSpeedMeetingSchema>;
 
 /** Événement vu par l'administration (SM-10) : entreprise, statut, signalements en cours, journal. */
 export const adminSpeedMeetingSchema = recruiterSpeedMeetingSchema.extend({

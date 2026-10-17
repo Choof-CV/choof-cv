@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type pg from "pg";
 import { CURSOR_AT, type Cursor } from "../candidate-jobs/pagination.js";
 import { DATABASE_POOL } from "../database/database.module.js";
+import type { OfferFeatures } from "../matching/matching.engine.js";
 import {
   EXPERIENCE_YEARS,
   VISIBLE_TO_COMPANY,
@@ -876,6 +877,73 @@ export class SpeedMeetingsRepository {
       [userId],
     );
     return rows[0]?.n ?? 0;
+  }
+
+  /**
+   * Speed Meetings à recommander au candidat (`$1`) : visibles, à venir ou en direct, dont il remplit les critères
+   * (accès sur inscription) ou ouverts à tous ; les plus proches d'abord, au plus `limit` (calcul borné). Le
+   * classement par compatibilité est fait par le service (moteur du §8).
+   */
+  async candidateRecommendable(userId: string, limit: number): Promise<CandidateMeetingRow[]> {
+    const { rows } = await this.pool.query<CandidateMeetingRow>(
+      `${MEETING(this.candidateColumns("$1"))}
+         JOIN candidate_profiles cp ON cp.user_id = $1
+       WHERE ${VISIBLE_TO_CANDIDATE("m", "$1")}
+         AND (CASE WHEN m.access = 'REGISTRATION' THEN ${ELIGIBLE("m", "cp")} ELSE ${REACHABLE("m", "cp")} END)
+       ORDER BY m.starts_at, m.id LIMIT $2`,
+      [userId, limit],
+    );
+    return rows;
+  }
+
+  /**
+   * Critères des Speed Meetings dans la forme lue par le moteur de matching (§8) : métier, ville (à distance :
+   * lieu indifférent), expérience minimale, compétences exigées, disponibilité au jour de l'événement. Ni langue
+   * ni diplôme (non demandés par un Speed Meeting).
+   */
+  async matchingFeatures(meetingIds: readonly string[]): Promise<Map<string, OfferFeatures>> {
+    if (meetingIds.length === 0) return new Map();
+    const { rows } = await this.pool.query<{
+      id: string;
+      occupation: OfferFeatures["occupation"];
+      city: OfferFeatures["city"];
+      remote: boolean;
+      min_experience_years: number | null;
+      start_date: string | null;
+      skills: OfferFeatures["skills"];
+    }>(
+      `SELECT m.id,
+         CASE WHEN o.id IS NULL THEN NULL ELSE json_build_object('id', o.id, 'parentId', o.parent_id) END
+           AS occupation,
+         CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object('cityId', c.id, 'regionId', c.region_id,
+           'latitude', c.latitude, 'longitude', c.longitude) END AS city,
+         m.mode = 'REMOTE' AS remote, m.min_experience_years,
+         CASE WHEN m.available_by_event THEN to_char(m.starts_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD') END
+           AS start_date,
+         COALESCE((SELECT json_agg(json_build_object('id', s.id, 'labelFr', s.label_fr, 'labelAr', s.label_ar,
+             'required', true) ORDER BY s.label_fr, s.code)
+           FROM speed_meeting_skills ms JOIN skills s ON s.id = ms.skill_id WHERE ms.speed_meeting_id = m.id),
+           '[]'::json) AS skills
+       FROM speed_meetings m LEFT JOIN occupations o ON o.id = m.occupation_id
+         LEFT JOIN cities c ON c.id = m.city_id
+       WHERE m.id = ANY($1::uuid[])`,
+      [meetingIds],
+    );
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          skills: row.skills,
+          occupation: row.occupation,
+          city: row.city,
+          remotePossible: row.remote,
+          minExperienceYears: row.min_experience_years,
+          startDate: row.start_date,
+          languages: [],
+          educationLevel: null,
+        },
+      ]),
+    );
   }
 
   async candidateList(

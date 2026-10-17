@@ -28,6 +28,8 @@ import { PROBLEM_DETAILS_REF, zodToOpenApi } from "../openapi/openapi.js";
 import {
   auditScoreSchema,
   type AuditScoreView,
+  bestCandidatesPageSchema,
+  type BestCandidatesPage,
   matchSchema,
   type MatchView,
   recommendationSchema,
@@ -66,6 +68,22 @@ const apply =
 const pageParams = [
   query("cursor", { type: "string" }, "Curseur opaque `nextCursor` de la page précédente"),
   query("limit", { type: "integer", minimum: 1, maximum: PAGE_MAX, default: PAGE_DEFAULT }),
+];
+/** Filtres du fil de découverte, communs aux classements par pertinence. */
+const discoveryFilterParams = [
+  query("q", { type: "string", minLength: 2, maxLength: 64 }, "Mot-clé (filtres du fil)"),
+  query("occupationId", uuid),
+  query("skillIds", { type: "string" }, "Compétences exigées, séparées par des virgules"),
+  query("cityId", uuid),
+  query("regionId", uuid),
+  query("minExperienceYears", { type: "integer", minimum: 0, maximum: 50 }),
+  query("maxExperienceYears", { type: "integer", minimum: 0, maximum: 50 }),
+  query("immediateOnly", { type: "boolean" }),
+  query("availableBy", { type: "string", format: "date" }),
+  query("workType", { type: "string", enum: [...WORK_TYPES] }),
+  query("languageId", uuid),
+  query("languageMinLevel", { type: "string", enum: [...LANGUAGE_LEVELS] }),
+  query("educationLevelId", uuid),
 ];
 const invalidQuery = problem(
   HttpStatus.BAD_REQUEST,
@@ -129,24 +147,29 @@ export class CandidateMatchingController {
 export class RecruiterMatchingController {
   constructor(@Inject(MatchingService) private readonly matching: MatchingService) {}
 
+  @Get("matching/candidates")
+  @Header("Cache-Control", NO_STORE)
+  @apply([...discoveryFilterParams, ...pageParams])
+  @ok(
+    bestCandidatesPageSchema,
+    "Candidats visibles classés par meilleure correspondance avec les offres ouvertes de l'entreprise, avec l'offre proposée et l'explication (aucun profil visible masqué)",
+  )
+  @invalidQuery
+  @problem(
+    HttpStatus.FORBIDDEN,
+    "FORBIDDEN : entreprise refusée ou restreinte par l'administration (company.restricted)",
+  )
+  async bestCandidates(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Query(new ZodValidationPipe(relevanceQuerySchema))
+    filters: z.output<typeof relevanceQuerySchema>,
+  ): Promise<BestCandidatesPage> {
+    return this.matching.bestCandidates(recruiter, filters);
+  }
+
   @Get("jobs/:jobId/candidates")
   @Header("Cache-Control", NO_STORE)
-  @apply([
-    query("q", { type: "string", minLength: 2, maxLength: 64 }, "Mot-clé (filtres du fil)"),
-    query("occupationId", uuid),
-    query("skillIds", { type: "string" }, "Compétences exigées, séparées par des virgules"),
-    query("cityId", uuid),
-    query("regionId", uuid),
-    query("minExperienceYears", { type: "integer", minimum: 0, maximum: 50 }),
-    query("maxExperienceYears", { type: "integer", minimum: 0, maximum: 50 }),
-    query("immediateOnly", { type: "boolean" }),
-    query("availableBy", { type: "string", format: "date" }),
-    query("workType", { type: "string", enum: [...WORK_TYPES] }),
-    query("languageId", uuid),
-    query("languageMinLevel", { type: "string", enum: [...LANGUAGE_LEVELS] }),
-    query("educationLevelId", uuid),
-    ...pageParams,
-  ])
+  @apply([...discoveryFilterParams, ...pageParams])
   @ok(
     pageSchema(relevantCandidateSchema),
     "Candidats visibles classés par pertinence pour l'offre (aucun profil visible masqué)",

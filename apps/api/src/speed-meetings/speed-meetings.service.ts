@@ -5,6 +5,8 @@ import type { RecruiterIdentity } from "../auth/recruiter-identity.js";
 import { toPage } from "../candidate-jobs/pagination.js";
 import { ErrorCode, type ValidationIssue } from "../common/errors/problem-details.js";
 import { ProblemException } from "../common/errors/problem.exception.js";
+import { computeMatch, MATCHING_ENGINE_VERSION } from "../matching/matching.engine.js";
+import { MatchingRepository, weightsOf } from "../matching/matching.repository.js";
 import { CompanyService } from "../recruiter/company.service.js";
 import { LIVE_PROVIDER, type LiveProvider } from "./live-provider.js";
 import {
@@ -23,6 +25,7 @@ import {
 import type {
   CandidateListQuery,
   CandidateSpeedMeetingView,
+  RecommendedSpeedMeetingView,
   RecruiterListQuery,
   RecruiterRegistrationView,
   RecruiterSpeedMeetingView,
@@ -34,6 +37,9 @@ type Page<T> = { items: T[]; nextCursor: string | null };
 
 /** Ouverture de la salle d'attente permise au plus tôt 30 minutes avant le début (O-050, provisoire). */
 export const OPEN_EARLY_MINUTES = 30;
+/** Speed Meetings examinés (les plus proches) puis recommandés (les plus compatibles) au candidat. */
+export const RECOMMENDABLE_MEETINGS = 50;
+export const RECOMMENDED_MEETINGS = 10;
 
 const notFound = () => new ProblemException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
 const issue = (status: HttpStatus, code: ErrorCode, errors: ValidationIssue[]) =>
@@ -144,6 +150,7 @@ export class SpeedMeetingsService {
     @Inject(SpeedMeetingsRepository) private readonly meetings: SpeedMeetingsRepository,
     @Inject(CompanyService) private readonly company: CompanyService,
     @Inject(LIVE_PROVIDER) private readonly live: LiveProvider,
+    @Inject(MatchingRepository) private readonly matching: MatchingRepository,
   ) {}
 
   // Entreprise.
@@ -648,6 +655,57 @@ export class SpeedMeetingsService {
   /** Nombre de Speed Meetings en direct qui correspondent au candidat (0 sans profil). */
   async candidateLiveCount(candidate: CandidateIdentity): Promise<{ live: number }> {
     return { live: await this.meetings.candidateLiveCount(candidate.userId) };
+  }
+
+  /**
+   * Speed Meetings recommandés au candidat (demande de Choof CV du 16/10/2026) : ceux qui lui sont ouverts,
+   * classés par compatibilité avec son CV structuré (moteur explicable du §8 : métier, compétences, ville,
+   * expérience, disponibilité), avec l'explication ; aucun point commun → non recommandé (règle des offres, O-049).
+   * Ni vues ni popularité dans l'ordre.
+   */
+  async candidateRecommendations(
+    candidate: CandidateIdentity,
+  ): Promise<{ items: RecommendedSpeedMeetingView[] }> {
+    await this.requireProfile(candidate.userId);
+    const rows = await this.meetings.candidateRecommendable(
+      candidate.userId,
+      RECOMMENDABLE_MEETINGS,
+    );
+    if (rows.length === 0) return { items: [] };
+    const [features, candidates, weights] = await Promise.all([
+      this.meetings.matchingFeatures(rows.map((row) => row.id)),
+      this.matching.candidateFeatures([candidate.userId]),
+      this.matching.currentWeights(),
+    ]);
+    const me = candidates.get(candidate.userId);
+    if (me === undefined) return { items: [] };
+    const computedAt = new Date().toISOString();
+    const scored = rows
+      .flatMap((row, index) => {
+        const meeting = features.get(row.id);
+        return meeting === undefined
+          ? []
+          : [{ row, index, result: computeMatch(me, meeting, weightsOf(weights)) }];
+      })
+      .filter((item) => item.result.score >= 1)
+      // Score décroissant, puis le plus proche dans le temps (ordre de lecture).
+      .sort((a, b) => b.result.score - a.result.score || a.index - b.index)
+      .slice(0, RECOMMENDED_MEETINGS);
+    return {
+      items: await Promise.all(
+        scored.map(async ({ row, result }) => ({
+          speedMeeting: await this.candidateView(row),
+          match: {
+            score: result.score,
+            components: result.components,
+            reasons: result.reasons,
+            weightsVersion: weights.id,
+            engineVersion: MATCHING_ENGINE_VERSION,
+            computedAt,
+          },
+        })),
+      ),
+    };
   }
 
   async candidateList(

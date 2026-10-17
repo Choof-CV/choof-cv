@@ -68,3 +68,25 @@ export interface RelevantCandidate {
   candidate: DiscoveryCandidate;
   match: Match;
 }
+
+/**
+ * Candidat du fil classé par meilleure correspondance : l'offre de l'entreprise pour laquelle il est proposé ;
+ * `null` quand le classement suit le profil de l'entreprise.
+ */
+export interface BestCandidate extends RelevantCandidate {
+  offer: { id: string; title: string } | null;
+}
+
+/** Base du classement : offres ouvertes, profil de l'entreprise, ou rien de connu (fil par date). */
+export const BEST_BASES = ["OPEN_OFFERS", "COMPANY_PROFILE", "NO_OPEN_OFFER"] as const;
+
+/**
+ * Page du classement par meilleure correspondance. `COMPANY_PROFILE` : aucune offre ouverte, classement par le
+ * profil de l'entreprise (secteur, ville, métiers et compétences de ses offres). `NO_OPEN_OFFER` : rien de connu
+ * sur l'entreprise (page vide) ; l'application revient alors au fil par date.
+ */
+export interface BestCandidatesPage {
+  basis: (typeof BEST_BASES)[number];
+  items: BestCandidate[];
+  nextCursor: string | null;
+}

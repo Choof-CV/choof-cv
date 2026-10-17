@@ -22,6 +22,7 @@ import {
 } from "./matching.repository.js";
 import {
   type AuditScoreView,
+  type BestCandidatesPage,
   encodeMatchCursor,
   type MatchView,
   type RecommendationsQuery,
@@ -37,6 +38,8 @@ type Page<T> = { items: T[]; nextCursor: string | null };
 
 /** Taille des lots de calcul : bornée, quelle que soit la taille de la base. */
 export const MATCHING_BATCH = 200;
+/** Offres ouvertes prises en compte par le classement « meilleure correspondance » du fil (les plus récentes). */
+export const BEST_MATCH_OFFERS = 20;
 
 const notFound = () => new ProblemException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
 const problem = (status: number, code: ErrorCode, errors: ValidationIssue[]) =>
@@ -158,6 +161,139 @@ export class MatchingService {
       nextCursor:
         rows.length > limit && last !== undefined
           ? encodeMatchCursor({ score: Number(last.cursor_score), id: last.cursor_id })
+          : null,
+    };
+  }
+
+  /**
+   * Fil des candidats classé par meilleure correspondance avec les offres ouvertes de l'entreprise (CDC §8) :
+   * les plus pertinents d'abord, chacun avec l'offre pour laquelle il est proposé et l'explication ; tous les profils
+   * visibles restent listés. Aucune offre ouverte : page vide, `basis = NO_OPEN_OFFER`.
+   */
+  async bestCandidates(
+    recruiter: RecruiterIdentity,
+    query: RelevanceQuery,
+  ): Promise<BestCandidatesPage> {
+    // Fil des talents : action sortante, refusée à une entreprise refusée ou restreinte (403, Lot 3.K).
+    const companyId = await this.company.requireActiveCompanyId(recruiter);
+    const offers = await this.matching.openCompanyOffers(companyId, BEST_MATCH_OFFERS);
+    if (offers.length === 0) return this.byCompanyProfile(companyId, recruiter.userId, query);
+    const titles = new Map(offers.map((offer) => [offer.id, offer.title]));
+    const offerIds = offers.map((offer) => offer.id);
+    const { cursor, limit, ...filters } = query;
+    if (cursor === undefined) {
+      for (const offerId of offerIds) await this.refreshOffer(companyId, offerId, filters);
+    }
+    const rows = await this.matching.bestCandidates(companyId, recruiter.userId, offerIds, query);
+    const page = rows.slice(0, limit);
+    const items = await Promise.all(
+      page.map(async (row) => {
+        if (row.score !== null && row.best_offer_id !== null) {
+          return {
+            candidate: candidateView(row),
+            match: matchView(row as StoredMatchRow & typeof row),
+            offer: { id: row.best_offer_id, title: titles.get(row.best_offer_id) ?? "" },
+          };
+        }
+        // Candidat devenu visible depuis le calcul : scores calculés maintenant (jamais masqué).
+        let best: { offerId: string; match: MatchView } | undefined;
+        for (const offerId of offerIds) {
+          const match = await this.computePair(row.candidate_user_id, offerId);
+          if (best === undefined || match.score > best.match.score) best = { offerId, match };
+        }
+        if (best === undefined) throw notFound();
+        return {
+          candidate: candidateView(row),
+          match: best.match,
+          offer: { id: best.offerId, title: titles.get(best.offerId) ?? "" },
+        };
+      }),
+    );
+    const last = page.at(-1);
+    return {
+      basis: "OPEN_OFFERS",
+      items,
+      nextCursor:
+        rows.length > limit && last !== undefined
+          ? encodeMatchCursor({ score: Number(last.cursor_score), id: last.cursor_id })
+          : null,
+    };
+  }
+
+  /**
+   * Sans offre ouverte : classement par le PROFIL de l'entreprise (secteur, ville, métier et compétences de ses
+   * offres passées ; demande de Choof CV du 17/10/2026). Calcul à la demande sur tous les candidats visibles
+   * retenus par les filtres (par lots), non conservé ; pagination (score, compte) stable tant que les données ne
+   * changent pas. Rien de connu sur l'entreprise : `NO_OPEN_OFFER` (fil par date).
+   */
+  private async byCompanyProfile(
+    companyId: string,
+    recruiterUserId: string,
+    query: RelevanceQuery,
+  ): Promise<BestCandidatesPage> {
+    const profile = await this.matching.companyProfileFeatures(companyId);
+    if (profile === undefined) return { basis: "NO_OPEN_OFFER", items: [], nextCursor: null };
+    const weights = await this.matching.currentWeights();
+    const { cursor, limit, ...filters } = query;
+    const scored: { userId: string; result: MatchResult }[] = [];
+    let afterId: string | null = null;
+    for (;;) {
+      const ids = await this.matching.visibleCandidateIds(
+        companyId,
+        filters,
+        afterId,
+        MATCHING_BATCH,
+      );
+      if (ids.length === 0) break;
+      for (const [userId, candidate] of await this.matching.candidateFeatures(ids)) {
+        scored.push({ userId, result: computeMatch(candidate, profile, weightsOf(weights)) });
+      }
+      afterId = ids.at(-1) ?? null;
+      if (ids.length < MATCHING_BATCH) break;
+    }
+    // Score décroissant, puis compte décroissant (ordre total, comme les autres listes par pertinence).
+    scored.sort(
+      (a, b) =>
+        b.result.score - a.result.score || (a.userId < b.userId ? 1 : a.userId > b.userId ? -1 : 0),
+    );
+    const remaining =
+      cursor === undefined
+        ? scored
+        : scored.filter(
+            (item) =>
+              item.result.score < cursor.score ||
+              (item.result.score === cursor.score && item.userId < cursor.id),
+          );
+    const page = remaining.slice(0, limit);
+    const rows = new Map(
+      (
+        await this.matching.discoveryRowsFor(
+          companyId,
+          recruiterUserId,
+          page.map((item) => item.userId),
+        )
+      ).map((row) => [row.candidate_user_id, row]),
+    );
+    const computedAt = new Date();
+    const items = page.flatMap((item) => {
+      const row = rows.get(item.userId);
+      return row === undefined
+        ? []
+        : [
+            {
+              candidate: candidateView(row),
+              match: freshView(item.result, weights, computedAt),
+              offer: null,
+            },
+          ];
+    });
+    const last = page.at(-1);
+    return {
+      basis: "COMPANY_PROFILE",
+      items,
+      nextCursor:
+        remaining.length > limit && last !== undefined
+          ? encodeMatchCursor({ score: last.result.score, id: last.userId })
           : null,
     };
   }

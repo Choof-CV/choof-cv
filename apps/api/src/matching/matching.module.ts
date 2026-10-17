@@ -17,5 +17,7 @@ import { MatchingService } from "./matching.service.js";
   imports: [AuthModule, RecruiterModule],
   controllers: [CandidateMatchingController, RecruiterMatchingController, AdminMatchingController],
   providers: [MatchingRepository, MatchingService],
+  // Moteur et données du matching réutilisés par les recommandations de Speed Meetings.
+  exports: [MatchingRepository],
 })
 export class MatchingModule {}

@@ -53,6 +53,8 @@ interface FeedItem {
 }
 type Mode = "recommended" | "all" | "speed";
 const keyOf = (item: FeedItem) => item.job.id;
+/** Choix de compatibilité minimale du mode « Pour vous » (non défini : toutes les offres recommandées). */
+const MIN_SCORES = [undefined, 50, 70] as const;
 
 /** Page de recherche → éléments du fil sans score. */
 function withoutMatch(result: ApiResult<Page<JobSummary>>): ApiResult<Page<FeedItem>> {
@@ -83,6 +85,8 @@ export function JobsFeedScreen() {
   const [draft, setDraft] = useState<JobFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("recommended");
+  /** Compatibilité minimale des offres recommandées (filtre du candidat ; non défini : toutes). */
+  const [minScore, setMinScore] = useState<number | undefined>(undefined);
   /** Favoris changés depuis la liste (affichage immédiat, avant tout rechargement). */
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
 
@@ -101,9 +105,9 @@ export function JobsFeedScreen() {
   const fetchPage = useCallback(
     async (cursor: string | null): Promise<ApiResult<Page<FeedItem>>> =>
       mode === "recommended" || mode === "speed"
-        ? matchingApi.recommendations(token, cursor)
+        ? matchingApi.recommendations(token, cursor, mode === "recommended" ? minScore : undefined)
         : withoutMatch(await jobsApi.search(token, filters, cursor)),
-    [token, filters, mode],
+    [token, filters, mode, minScore],
   );
   const { state, reload, refresh, loadMore } = usePagedList(fetchPage, keyOf, onSessionExpired);
   useRefreshOnChanges(refresh);
@@ -270,6 +274,23 @@ export function JobsFeedScreen() {
           onPress={() => applyFilters({ ...filters, remoteOnly: !filters.remoteOnly })}
         />
       </ChipRow>
+      {recommended ? (
+        // Compatibilité minimale (demande de Choof CV du 16/10/2026) : score calculé par l'API, jamais la popularité.
+        <ChipRow>
+          {MIN_SCORES.map((value) => (
+            <Chip
+              key={String(value)}
+              label={
+                value === undefined
+                  ? t("matching.feed.anyScore")
+                  : t("matching.feed.minScore", { score: value })
+              }
+              active={minScore === value}
+              onPress={() => setMinScore(value)}
+            />
+          ))}
+        </ChipRow>
+      ) : null}
       {state.status === "ready" && state.page.items.length > 0 ? (
         <View style={styles.listHead}>
           <AppText variant="label">

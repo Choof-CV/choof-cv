@@ -392,6 +392,7 @@ describe("matching (API + PostgreSQL + S3)", () => {
       ["get", "candidate/recommendations"],
       ["get", `candidate/jobs/${jobs["a1"]}/match`],
       ["get", `recruiter/jobs/${jobs["a1"]}/candidates`],
+      ["get", "recruiter/matching/candidates"],
       ["get", `recruiter/applications/${UNKNOWN}/match`],
       ["get", "admin/matching/weights"],
       ["put", "admin/matching/weights", weights([30, 20, 15, 15, 10, 10])],
@@ -670,6 +671,98 @@ describe("matching (API + PostgreSQL + S3)", () => {
         [companies.recruiterB],
       );
       expect((await scoresOf("alice"))[jobs["b1"] ?? ""]).toBe(18);
+    });
+  });
+
+  describe("fil classé par meilleure correspondance avec les offres ouvertes", () => {
+    const best = async (who: Recruiter, query = "") =>
+      (await call(who, "get", `recruiter/matching/candidates${query}`, 200)) as {
+        basis: string;
+        items: {
+          candidate: { id: string };
+          match: Match;
+          offer: { id: string; title: string } | null;
+        }[];
+        nextCursor: string | null;
+      };
+
+    it("chaque candidat classé par son meilleur score parmi les offres ouvertes, avec l'offre proposée et les raisons", async () => {
+      const page = await best("recruiterA");
+      expect(page.basis).toBe("OPEN_OFFERS");
+      expect(page.items.map((item) => [item.candidate.id, item.match.score])).toEqual([
+        [video.alice, 100],
+        [video.bob, 60],
+        // Aucun point commun avec a1 : proposée pour l'offre minimale où elle obtient le plus (jamais masquée).
+        [video.carol, 33],
+      ]);
+      expect(page.items[0]?.offer).toEqual({ id: jobs["a1"], title: "Offre a1" });
+      expect([jobs["a2"], jobs["a3"]]).toContain(page.items[2]?.offer?.id);
+      // Brouillon (a4) et offre en pause (a5) jamais retenus.
+      for (const item of page.items) expect([jobs["a4"], jobs["a5"]]).not.toContain(item.offer?.id);
+      expect(page.items[0]?.match.reasons.length).toBeGreaterThan(0);
+      expect(page.items.map((item) => item.candidate.id)).not.toContain(video.dora);
+    });
+
+    it("aucune influence de la popularité : des vues n'élèvent pas un candidat moins pertinent", async () => {
+      await sql().query(
+        "INSERT INTO recruiter_video_views (recruiter_user_id, video_cv_id, views) VALUES ($1, $2, 500)",
+        [accounts.recruiterA.userId, video.carol],
+      );
+      const page = await best("recruiterA");
+      expect(page.items.map((item) => item.candidate.id)).toEqual([
+        video.alice,
+        video.bob,
+        video.carol,
+      ]);
+      await sql().query("DELETE FROM recruiter_video_views WHERE video_cv_id = $1", [video.carol]);
+    });
+
+    it("filtres du fil appliqués ; pagination stable ; 400 sur un paramètre inconnu", async () => {
+      const casa = await best("recruiterA", `?regionId=${ref["TEST_R_CASA"]}`);
+      expect(casa.items.map((item) => item.candidate.id)).toEqual([video.alice, video.bob]);
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const query: string = `?limit=2${cursor === null ? "" : `&cursor=${cursor}`}`;
+        const page = await best("recruiterA", query);
+        seen.push(...page.items.map((item) => item.candidate.id));
+        cursor = page.nextCursor;
+      } while (cursor !== null);
+      expect(seen).toEqual([video.alice, video.bob, video.carol]);
+      await call("recruiterA", "get", "recruiter/matching/candidates?jobId=x", 400);
+      await call("recruiterA", "get", "recruiter/matching/candidates?cursor=abc", 400);
+    });
+
+    it("offres d'une autre entreprise jamais utilisées ; sans offre ouverte : profil de l'entreprise ; sans entreprise : 409", async () => {
+      // B n'a qu'une offre de cuisine : carol y est la plus pertinente (offres de A ignorées).
+      const b = await best("recruiterB");
+      expect(b.items[0]?.candidate.id).toBe(video.carol);
+      expect(b.items.every((item) => item.offer?.id === jobs["b1"])).toBe(true);
+      // Plus aucune offre ouverte : l'algorithme connaît encore l'entreprise (secteur, ville, métier et
+      // compétences de ses offres passées) ; la cuisinière reste en tête, sans offre proposée.
+      await call("recruiterB", "post", `recruiter/jobs/${jobs["b1"]}/pause`, 200);
+      const profile = await best("recruiterB");
+      expect(profile.basis).toBe("COMPANY_PROFILE");
+      expect(profile.items[0]?.candidate.id).toBe(video.carol);
+      expect(profile.items.every((item) => item.offer === null)).toBe(true);
+      expect(profile.items.map((item) => item.candidate.id).sort()).toEqual(
+        [video.alice, video.bob, video.carol].sort(),
+      );
+      const scores = profile.items.map((item) => item.match.score);
+      expect([...scores].sort((x, y) => y - x)).toEqual(scores);
+      // Pagination stable, sans doublon ni saut.
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const query: string = `?limit=1${cursor === null ? "" : `&cursor=${cursor}`}`;
+        const page = await best("recruiterB", query);
+        seen.push(...page.items.map((item) => item.candidate.id));
+        cursor = page.nextCursor;
+      } while (cursor !== null);
+      expect(seen).toEqual(profile.items.map((item) => item.candidate.id));
+      await call("recruiterB", "post", `recruiter/jobs/${jobs["b1"]}/resume`, 200);
+      const noCompany = await call("recruiterC", "get", "recruiter/matching/candidates", 409);
+      expect(noCompany["errors"]).toEqual([{ path: "company", code: "required" }]);
     });
   });
 

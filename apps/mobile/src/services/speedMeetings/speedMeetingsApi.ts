@@ -9,10 +9,12 @@ import {
   isConsentResponse,
   isInvitationsResult,
   isRecruiterMeetingResponse,
+  isRecommendedMeetings,
   isRecruiterMeetingsPage,
   isRegistrationResponse,
   isRegistrationsPage,
 } from "./responses.ts";
+import type { Match } from "../matching/types.ts";
 import type {
   AttendanceAction,
   CandidateAction,
@@ -81,6 +83,17 @@ export function createSpeedMeetingsApi(client: ApiClient) {
       expectShape(
         await client.get(`${candidate}/speed-meeting-alerts`, { token }),
         isConsentResponse,
+      ),
+    /**
+     * Speed Meetings recommandés au candidat : ouverts à lui, du plus compatible au moins compatible avec son CV
+     * structuré, avec l'explication (score calculé par l'API, jamais par l'application).
+     */
+    recommended: async (
+      token: string,
+    ): Promise<ApiResult<{ items: { speedMeeting: CandidateSpeedMeeting; match: Match }[] }>> =>
+      expectShape(
+        await client.get(`${candidate}/speed-meetings/recommended`, { token }),
+        isRecommendedMeetings,
       ),
     /** Speed Meetings en direct qui correspondent au profil du candidat (bouton « en direct » du fil). */
     liveCount: async (token: string): Promise<ApiResult<{ live: number }>> =>

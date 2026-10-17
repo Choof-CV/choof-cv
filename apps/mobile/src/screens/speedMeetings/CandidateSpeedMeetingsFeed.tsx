@@ -1,9 +1,10 @@
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import {
+  AppText,
   Badge,
   Card,
   Checkbox,
@@ -12,6 +13,8 @@ import {
   SpeedMeetingAccent,
 } from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
+import type { Match } from "../../services/matching/index.ts";
+import { MatchSummary } from "../matching/MatchParts.tsx";
 import {
   type CandidateSpeedMeeting,
   describeSpeedMeetingError,
@@ -28,6 +31,8 @@ import {
 import { REGISTRATION_TONES, SpeedMeetingCard } from "./SpeedMeetingParts.tsx";
 
 const keyOf = (meeting: CandidateSpeedMeeting) => meeting.id;
+/** Recommandés affichés en tête du fil (les plus compatibles). */
+const RECOMMENDED_SHOWN = 3;
 
 /**
  * Speed Meetings dans le fil professionnel du candidat (CDC §9.4 « Diffusion ») : événements à venir les plus
@@ -42,12 +47,26 @@ export function CandidateSpeedMeetingsFeed({ header }: { header: ReactElement })
   const { showToast } = useToast();
   const [mine, setMine] = useState(false);
   const [consent, setConsent] = useState<boolean | null>(null);
+  /** Recommandés (compatibilité avec le CV structuré) ; une erreur les masque sans bloquer le fil. */
+  const [recommended, setRecommended] = useState<
+    { speedMeeting: CandidateSpeedMeeting; match: Match }[]
+  >([]);
 
   useEffect(() => {
     void speedMeetingsApi.consent(token).then((result) => {
       if (result.ok) setConsent(result.data.enabled);
     });
   }, [token]);
+
+  const loadRecommended = useCallback(async () => {
+    const result = await speedMeetingsApi.recommended(token);
+    if (result.ok) setRecommended(result.data.items.slice(0, RECOMMENDED_SHOWN));
+  }, [token]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadRecommended();
+    }, [loadRecommended]),
+  );
 
   const toggleConsent = async (enabled: boolean) => {
     setConsent(enabled);
@@ -118,6 +137,31 @@ export function CandidateSpeedMeetingsFeed({ header }: { header: ReactElement })
                   />
                 </Card>
               )}
+              {mine || recommended.length === 0 ? null : (
+                <View style={styles.recommended}>
+                  <AppText variant="h3" accessibilityRole="header">
+                    {t("speedMeetings.feed.recommended")}
+                  </AppText>
+                  <AppText variant="caption" tone="muted">
+                    {t("speedMeetings.feed.recommendedHint")}
+                  </AppText>
+                  {recommended.map(({ speedMeeting, match }) => (
+                    <SpeedMeetingCard
+                      key={speedMeeting.id}
+                      meeting={speedMeeting}
+                      company={speedMeeting.company.name}
+                      language={language}
+                      onPress={() =>
+                        navigation.navigate("SpeedMeetingDetail", {
+                          speedMeetingId: speedMeeting.id,
+                        })
+                      }
+                    >
+                      <MatchSummary match={match} />
+                    </SpeedMeetingCard>
+                  ))}
+                </View>
+              )}
               <ListStatus
                 state={state}
                 loadingLabel={t("speedMeetings.feed.loading")}
@@ -137,7 +181,10 @@ export function CandidateSpeedMeetingsFeed({ header }: { header: ReactElement })
       refreshControl={
         <RefreshControl
           refreshing={state.status === "ready" && state.refreshing}
-          onRefresh={() => void refresh()}
+          onRefresh={() => {
+            void refresh();
+            void loadRecommended();
+          }}
           tintColor={colors.primary}
         />
       }
@@ -158,5 +205,8 @@ const styles = StyleSheet.create({
   item: {
     paddingHorizontal: spacing.ml,
     paddingBottom: spacing.ms,
+  },
+  recommended: {
+    gap: spacing.sm,
   },
 });
