@@ -51,6 +51,9 @@ import {
   publicPageQuerySchema,
   REFERENTIAL_TYPES,
   referentialCreateSchema,
+  referentialImportReportSchema,
+  type ReferentialImportReport,
+  referentialImportSchema,
   referentialsQuerySchema,
   referentialUpdateSchema,
   rejectProposalSchema,
@@ -157,6 +160,21 @@ export class AdminReferentialsController {
     input: z.output<typeof referentialCreateSchema>,
   ): Promise<{ item: AdminReferentialView }> {
     return { item: await this.platform.createReferential(staffOf(session), type, input) };
+  }
+
+  /** Import d'un fichier (création ou mise à jour par code) : vérification seule par défaut, tout ou rien. */
+  @Post(":type/import")
+  @HttpCode(HttpStatus.OK)
+  @ApiBody({ schema: zodToOpenApi(referentialImportSchema) })
+  @ok(referentialImportReportSchema, "Bilan : créées, modifiées, inchangées, erreurs par ligne")
+  @invalid
+  async import(
+    @CurrentSession() session: AuthenticatedSession,
+    @Param("type", typeParam) type: (typeof REFERENTIAL_TYPES)[number],
+    @Body(new ZodValidationPipe(referentialImportSchema))
+    input: z.output<typeof referentialImportSchema>,
+  ): Promise<ReferentialImportReport> {
+    return this.platform.importReferentials(staffOf(session), type, input);
   }
 
   @Put(":type/:id")

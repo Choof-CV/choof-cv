@@ -588,6 +588,159 @@ describe("Lot 10 — écarts MVP (API + PostgreSQL + S3)", () => {
       expect(audit.rows[0]?.n).toBe(4);
     });
 
+    it("référentiels : import d'un fichier (vérification seule, puis tout ou rien ; familles d'abord ; journalisé)", async () => {
+      type Report = {
+        applied: boolean;
+        created: number;
+        updated: number;
+        unchanged: number;
+        errors: { row: number; path: string; code: string }[];
+      };
+      const importRows = async (type: string, rows: Json[], dryRun?: boolean, status = 200) =>
+        (await call("admin", "post", `admin/referentials/${type}/import`, status, {
+          rows,
+          ...(dryRun === undefined ? {} : { dryRun }),
+        })) as unknown as Report;
+      // Le métier est listé AVANT sa famille, créée par le même fichier ; TEST_QA existe déjà (libellé modifié).
+      const occupations: Json[] = [
+        { code: "TEST_IMP_JOB", labelFr: "Animateur", labelAr: "منشط", parentCode: "TEST_IMP_FAM" },
+        { code: "TEST_IMP_FAM", labelFr: "Animation", labelAr: "التنشيط" },
+        { code: "TEST_QA", labelFr: "Testeur logiciel", labelAr: "مختبر", parentCode: "TEST_FAM" },
+      ];
+      const codes = async () =>
+        (
+          await sql().query<{ code: string; label_fr: string; kind: string }>(
+            "SELECT code, label_fr, kind FROM occupations WHERE code LIKE 'TEST_IMP_%' OR code = 'TEST_QA' ORDER BY code",
+          )
+        ).rows;
+      const before = await codes();
+
+      // Vérification seule (par défaut) : bilan, rien d'enregistré.
+      expect(await importRows("occupations", occupations)).toEqual({
+        applied: false,
+        created: 2,
+        updated: 1,
+        unchanged: 0,
+        errors: [],
+      });
+      expect(await codes()).toEqual(before);
+
+      // Import : enregistré et journalisé ; relancé, rien ne change.
+      expect(await importRows("occupations", occupations, false)).toMatchObject({
+        applied: true,
+        created: 2,
+        updated: 1,
+      });
+      expect(await codes()).toEqual([
+        { code: "TEST_IMP_FAM", label_fr: "Animation", kind: "FAMILY" },
+        { code: "TEST_IMP_JOB", label_fr: "Animateur", kind: "OCCUPATION" },
+        { code: "TEST_QA", label_fr: "Testeur logiciel", kind: "OCCUPATION" },
+      ]);
+      const parent = await sql().query<{ parent: string }>(
+        `SELECT f.code AS parent FROM occupations o JOIN occupations f ON f.id = o.parent_id
+         WHERE o.code = 'TEST_IMP_JOB'`,
+      );
+      expect(parent.rows[0]?.parent).toBe("TEST_IMP_FAM");
+      const audit = await sql().query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM admin_audit_log
+         WHERE object_type = 'REFERENTIAL' AND changes ->> 'source' = 'IMPORT'`,
+      );
+      expect(audit.rows[0]?.n).toBe(3);
+      expect(await importRows("occupations", occupations, false)).toMatchObject({
+        applied: true,
+        created: 0,
+        updated: 0,
+        unchanged: 3,
+      });
+
+      // Une seule erreur : rien n'est enregistré, même les lignes correctes ; erreurs par ligne.
+      const refused = await importRows(
+        "occupations",
+        [
+          { code: "TEST_IMP_NEW", labelFr: "Nouveau", labelAr: "جديد" },
+          { code: "TEST_IMP_X", labelFr: "X", labelAr: "س", parentCode: "TEST_INCONNU" },
+          { code: "TEST_QA", labelFr: "Testeur", labelAr: "مختبر", parentCode: "TEST_IMP_FAM" },
+          { code: "TEST_IMP_NEW", labelFr: "Doublon", labelAr: "مكرر" },
+        ],
+        false,
+      );
+      expect(refused).toMatchObject({ applied: false });
+      expect(refused.errors).toEqual([
+        { row: 1, path: "parentCode", code: "unknown" },
+        { row: 2, path: "parentCode", code: "locked" },
+        { row: 3, path: "code", code: "duplicate" },
+      ]);
+      const locked = await importRows(
+        "occupations",
+        [
+          { code: "TEST_IMP_NEW", labelFr: "Nouveau", labelAr: "جديد" },
+          { code: "TEST_IMP_X", labelFr: "X", labelAr: "س", parentCode: "TEST_INCONNU" },
+          { code: "TEST_QA", labelFr: "Testeur", labelAr: "مختبر", parentCode: "TEST_IMP_FAM" },
+          { code: "TEST_IMP_JOB", labelFr: "Animateur", labelAr: "منشط", parentCode: "TEST_QA" },
+        ],
+        false,
+      );
+      expect(locked).toMatchObject({ applied: false });
+      expect(locked.errors).toEqual([
+        { row: 1, path: "parentCode", code: "unknown" },
+        { row: 2, path: "parentCode", code: "locked" },
+        { row: 3, path: "parentCode", code: "not_a_family" },
+      ]);
+      expect((await codes()).map((row) => row.code)).not.toContain("TEST_IMP_NEW");
+
+      // Villes : région par son code ; coordonnées exigées à la création ; code au format refusé par la base.
+      const cities = await importRows("cities", [
+        {
+          code: "TEST_SALE",
+          labelFr: "Salé",
+          labelAr: "سلا",
+          regionCode: "TEST_R1",
+          latitude: 34.05,
+          longitude: -6.8,
+        },
+        { code: "TEST_TEMARA", labelFr: "Témara", labelAr: "تمارة", regionCode: "TEST_R1" },
+        {
+          code: "TEST_KENITRA",
+          labelFr: "Kénitra",
+          labelAr: "القنيطرة",
+          regionCode: "TEST_R_INCONNUE",
+          latitude: 34.26,
+          longitude: -6.58,
+        },
+        {
+          code: "pas un code",
+          labelFr: "X",
+          labelAr: "س",
+          regionCode: "TEST_R1",
+          latitude: 34,
+          longitude: -6,
+        },
+        { code: "TEST_FES", labelFr: "Fès", labelAr: "فاس", parentCode: "TEST_FAM" },
+      ]);
+      expect(cities.errors).toEqual([
+        { row: 1, path: "latitude", code: "required" },
+        { row: 1, path: "longitude", code: "required" },
+        { row: 2, path: "regionCode", code: "unknown" },
+        { row: 3, path: expect.any(String) as unknown as string, code: "invalid" },
+        { row: 4, path: "parentCode", code: "not_allowed" },
+      ]);
+
+      // Bornes et droits : 500 lignes au plus ; ADMIN seulement.
+      await importRows(
+        "skills",
+        Array.from({ length: 501 }, (_, index) => ({
+          code: `TEST_S_${String(index)}`,
+          labelFr: "X",
+          labelAr: "س",
+        })),
+        true,
+        400,
+      );
+      await call("moderator", "post", "admin/referentials/skills/import", 403, {
+        rows: [{ code: "TEST_Y", labelFr: "Y", labelAr: "ي" }],
+      });
+    });
+
     it("compétences proposées : validation (création ou rattachement), ajout au profil, refus motivé, notification", async () => {
       const proposal = (
         await call("bob", "post", "candidate/skill-proposals", 201, { label: "Kotlin" })

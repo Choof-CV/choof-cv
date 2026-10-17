@@ -122,6 +122,51 @@ export const referentialCreateSchema = referentialUpdateSchema.extend({
 });
 export type ReferentialCreate = z.output<typeof referentialCreateSchema>;
 
+/** Lignes au plus par import (taille des requêtes de l'API : 100 Ko) ; un fichier plus long est découpé. */
+export const REFERENTIAL_IMPORT_MAX = 500;
+const importCode = z.string().trim().min(1).max(64);
+
+/**
+ * Ligne d'un import de référentiel (fichier rempli par Choof CV, demande du 17/10/2026) : la valeur est désignée par
+ * son CODE stable (créée si absente, mise à jour sinon), ses rattachements par le code de la région (villes) ou de
+ * la famille (métiers ; absent : famille). Ordre et état facultatifs (valeur existante conservée, sinon 0 et actif).
+ */
+export const referentialImportRowSchema = z.strictObject({
+  code: importCode,
+  labelFr: label,
+  labelAr: label,
+  sortOrder: z.int().min(0).max(100_000).optional(),
+  isActive: z.boolean().optional(),
+  synonymsFr: synonyms.optional(),
+  synonymsAr: synonyms.optional(),
+  regionCode: importCode.optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  parentCode: importCode.optional(),
+  status: z.enum(["APPROVED", "PENDING", "REJECTED"]).optional(),
+});
+export type ReferentialImportRow = z.output<typeof referentialImportRowSchema>;
+
+/** `dryRun` (par défaut) : vérification seule, rien n'est enregistré ; sinon import complet ou rien. */
+export const referentialImportSchema = z.strictObject({
+  rows: z.array(referentialImportRowSchema).min(1).max(REFERENTIAL_IMPORT_MAX),
+  dryRun: z.boolean().default(true),
+});
+export type ReferentialImport = z.output<typeof referentialImportSchema>;
+
+/**
+ * Bilan d'un import : valeurs créées, modifiées, inchangées et erreurs par ligne (`row` : rang dans `rows`, à partir
+ * de 0). `applied` : enregistré (jamais en vérification seule, jamais avec une erreur).
+ */
+export const referentialImportReportSchema = z.object({
+  applied: z.boolean(),
+  created: z.int(),
+  updated: z.int(),
+  unchanged: z.int(),
+  errors: z.array(z.object({ row: z.int(), path: z.string(), code: z.string() })),
+});
+export type ReferentialImportReport = z.infer<typeof referentialImportReportSchema>;
+
 export const referentialsQuerySchema = z.strictObject({
   q: z.string().trim().min(1).max(64).optional(),
   active: z

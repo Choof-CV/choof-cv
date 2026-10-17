@@ -112,6 +112,18 @@ niveaux de formation, domaines de formation, niveaux de responsabilité.
 - **Désactiver** plutôt que supprimer : un élément désactivé n'est plus proposé, les données existantes restent
   valides.
 
+**Importer un fichier** (bouton « Importer un fichier », un référentiel à la fois, 500 lignes au plus) :
+
+1. **Télécharger le modèle** du référentiel choisi et le remplir dans Excel : une ligne par valeur, colonnes
+   `code`, `libelle_fr`, `libelle_ar`, `ordre`, `actif` (oui / non), plus `code_region`, `latitude`, `longitude`
+   (villes), `code_famille` (métiers ; vide pour une famille), `synonymes_fr`, `synonymes_ar` (métiers et
+   compétences, séparés par « | »), `etat` (compétences).
+2. Enregistrer sous **« CSV UTF-8 »**, puis choisir le fichier : il est **vérifié sans rien enregistrer** (valeurs à
+   créer, à modifier, inchangées, erreurs avec le numéro de ligne d'Excel).
+3. **Importer** : tout ou rien. Un code absent crée la valeur, un code existant la met à jour ; la famille d'un
+   métier existant ne change jamais. Ordre conseillé : régions, puis villes ; familles et métiers peuvent être dans le
+   même fichier. Chaque création et modification est journalisée.
+
 ### 4.2 Contenus (§10)
 
 - **FAQ, règles, aide, pages légales** : chaque publication crée une **version** horodatée et figée ; les
