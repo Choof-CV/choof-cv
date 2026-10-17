@@ -373,6 +373,20 @@ export class AdminPlatformRepository {
     return rows;
   }
 
+  /** Valeurs d'un référentiel désignées par leur code (import), inactives comprises. */
+  async referentialsByCode(
+    db: Queryable,
+    type: ReferentialType,
+    codes: readonly string[],
+  ): Promise<Map<string, ReferentialRow>> {
+    if (codes.length === 0) return new Map();
+    const { rows } = await db.query<ReferentialRow>(
+      `SELECT ${this.columns(type)} FROM ${TABLE_OF[type]} t WHERE t.code = ANY($1::text[])`,
+      [codes],
+    );
+    return new Map(rows.map((row) => [row.code, row]));
+  }
+
   async referential(
     db: Queryable,
     type: ReferentialType,

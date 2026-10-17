@@ -9,6 +9,7 @@ import {
   type ReferentialType,
 } from "./contracts.ts";
 import { useAdmin } from "./context.tsx";
+import { ReferentialImportPanel } from "./ReferentialImportPanel.tsx";
 import {
   ActionDialog,
   display,
@@ -65,6 +66,7 @@ export function Referentials() {
   const [revision, setRevision] = useState(0);
   const [dialog, setDialog] = useState<DialogAction>();
   const [notice, setNotice] = useState("");
+  const [importing, setImporting] = useState(false);
   useEffect(() => {
     let active = true;
     setItems(undefined);
@@ -179,10 +181,26 @@ export function Referentials() {
           <p className="eyebrow">Données de référence</p>
           <h1>Référentiels</h1>
         </div>
-        <button className="primary" onClick={() => edit()}>
-          Ajouter une référence
-        </button>
+        <div className="actions">
+          <button onClick={() => setImporting((v) => !v)} aria-expanded={importing}>
+            Importer un fichier
+          </button>
+          <button className="primary" onClick={() => edit()}>
+            Ajouter une référence
+          </button>
+        </div>
       </header>
+      {importing && (
+        <ReferentialImportPanel
+          key={type}
+          type={type}
+          name={NAMES[type]}
+          imported={() => {
+            setRevision((v) => v + 1);
+            setNotice("Import enregistré.");
+          }}
+        />
+      )}
       <form
         className="panel filters"
         onSubmit={(e) => {

@@ -1,7 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createAdminApi, itemSchema, listSchema, queryPath } from "../src/api.ts";
-import { adminUserSchema, companiesQuerySchema, settingsSchema } from "../src/contracts.ts";
+import {
+  adminUserSchema,
+  companiesQuerySchema,
+  referentialImportRowSchema,
+  settingsSchema,
+} from "../src/contracts.ts";
+import {
+  describeImportError,
+  parseCsv,
+  rowsFromCsv,
+  templateCsv,
+} from "../src/referentialImport.ts";
 import { allowedActions, canAccess, RESOURCES } from "../src/resources.ts";
 import { Details, Fields } from "../src/ui.tsx";
 import { settingPayload } from "../src/Settings.tsx";
@@ -199,6 +210,53 @@ describe("authorization, contracts and state constraints", () => {
     expect(routeFromHash("").page).toBe("dashboard");
     const instant = "2026-10-05T12:34:00Z";
     expect(new Date(localDate(instant)).toISOString()).toBe(instant.replace("00Z", "00.000Z"));
+  });
+});
+describe("referential import file (Excel CSV)", () => {
+  it("the downloadable template reads back as valid import rows (BOM, « ; », French decimals, synonyms)", () => {
+    const cities = rowsFromCsv("cities", templateCsv("cities"));
+    expect(cities.problems).toEqual([]);
+    expect(cities.rows).toEqual([
+      {
+        code: "CASABLANCA",
+        labelFr: "Casablanca",
+        labelAr: "الدار البيضاء",
+        sortOrder: 1,
+        isActive: true,
+        regionCode: "R_CASA_SETTAT",
+        latitude: 33.5731,
+        longitude: -7.5898,
+      },
+    ]);
+    const occupations = rowsFromCsv("occupations", templateCsv("occupations"));
+    expect(occupations.rows[1]).toMatchObject({
+      parentCode: "F_COMMERCE",
+      synonymsFr: ["Commercial", "Délégué commercial"],
+    });
+    expect(occupations.rows[0]).not.toHaveProperty("parentCode");
+    for (const row of [...cities.rows, ...occupations.rows])
+      expect(referentialImportRowSchema.safeParse(row).success).toBe(true);
+  });
+  it("reads comma files, quoted fields and accented headers; reports unknown columns and bad values", () => {
+    const csv =
+      'Code,Libellé FR,libelle_ar,actif,ordre\nF1,"Commerce, vente",تجارة,peut-être,1.5\n\n';
+    const parsed = rowsFromCsv("sectors", csv);
+    expect(parsed.rows).toEqual([{ code: "F1", labelFr: "Commerce, vente", labelAr: "تجارة" }]);
+    expect(parsed.problems).toEqual([
+      { line: 2, message: "« actif » : oui ou non attendu." },
+      { line: 2, message: "« ordre » : nombre attendu." },
+    ]);
+    expect(rowsFromCsv("sectors", "code;libelle_fr;libelle_ar;latitude\n").problems).toEqual([
+      { line: 1, message: "Colonne inconnue pour ce référentiel : « latitude »." },
+      { line: 2, message: "Aucune ligne de données." },
+    ]);
+    expect(parseCsv('a;"b ""c""\nd";e\r\nf;g;h')).toEqual([
+      ["a", 'b "c"\nd', "e"],
+      ["f", "g", "h"],
+    ]);
+    expect(describeImportError({ row: 3, path: "parentCode", code: "unknown" })).toBe(
+      "Ligne 5 · code_famille : code inconnu",
+    );
   });
 });
 describe("accessible and safe rendering", () => {

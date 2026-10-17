@@ -26,6 +26,9 @@ import type {
   ContentVersionDetailView,
   ContentVersionView,
   ReferentialCreate,
+  ReferentialImport,
+  ReferentialImportReport,
+  ReferentialImportRow,
   ReferentialType,
   ReferentialUpdate,
   SettingsInput,
@@ -43,6 +46,53 @@ const conflict = (path: string, code: string) =>
 const invalid = (errors: ValidationIssue[]) =>
   new ProblemException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, { errors });
 const iso = (value: Date | null) => (value === null ? null : value.toISOString());
+
+/** Import vérifié seulement, ou en erreur : la transaction est annulée (rien n'est enregistré). */
+class ImportRollback extends Error {}
+
+/** Erreur de la base sur une ligne d'import → motif de la ligne ; autre erreur → `null` (remontée). */
+function rowIssue(error: unknown): { path: string; code: string } | null {
+  const code =
+    typeof error === "object" && error !== null ? (error as { code?: string }).code : undefined;
+  const constraint =
+    typeof error === "object" && error !== null
+      ? (error as { constraint?: string }).constraint
+      : undefined;
+  if (code === "23505") return { path: "code", code: "already_exists" };
+  if (code === "23514" || code === "22P02") return { path: constraint ?? "", code: "invalid" };
+  if (code === "23503") return { path: constraint ?? "", code: "unknown_reference" };
+  return null;
+}
+
+const sameList = (a: readonly string[] | null, b: readonly string[] | undefined) =>
+  b === undefined || JSON.stringify(a ?? []) === JSON.stringify(b);
+
+/** Une ligne d'import ne change rien à la valeur existante (champs absents : conservés). */
+function unchangedBy(before: ReferentialRow, next: ReferentialUpdate): boolean {
+  return (
+    before.label_fr === next.labelFr &&
+    before.label_ar === next.labelAr &&
+    before.sort_order === next.sortOrder &&
+    before.is_active === next.isActive &&
+    sameList(before.synonyms_fr, next.synonymsFr) &&
+    sameList(before.synonyms_ar, next.synonymsAr) &&
+    (next.regionId === undefined || before.region_id === next.regionId) &&
+    (next.latitude === undefined || before.latitude === next.latitude) &&
+    (next.longitude === undefined || before.longitude === next.longitude) &&
+    (next.status === undefined || before.status === next.status)
+  );
+}
+
+/** Champs d'import propres à chaque référentiel. */
+const IMPORT_FIELDS: readonly [keyof ReferentialImportRow, readonly ReferentialType[]][] = [
+  ["synonymsFr", ["occupations", "skills"]],
+  ["synonymsAr", ["occupations", "skills"]],
+  ["regionCode", ["cities"]],
+  ["latitude", ["cities"]],
+  ["longitude", ["cities"]],
+  ["parentCode", ["occupations"]],
+  ["status", ["skills"]],
+];
 
 /** Contrainte de la base (format du code, synonymes, coordonnées…) → 400 ; doublon de code → 409. */
 function databaseError(error: unknown): ProblemException | null {
@@ -277,6 +327,205 @@ export class AdminPlatformService {
       });
     if (row === undefined) throw notFound();
     return referentialView(row);
+  }
+
+  /**
+   * Import d'un référentiel depuis le fichier de Choof CV (demande du 17/10/2026) : chaque ligne crée la valeur
+   * (code absent) ou la met à jour (code existant ; le code et la famille d'un métier ne changent jamais). Villes :
+   * région par son code ; métiers : famille par son code, familles du fichier créées d'abord. Tout ou rien : à la
+   * moindre erreur (ou en vérification seule), rien n'est enregistré et le bilan liste les erreurs par ligne.
+   * Chaque création et modification est journalisée (audit), comme une saisie dans la console.
+   */
+  async importReferentials(
+    staff: Staff,
+    type: ReferentialType,
+    input: ReferentialImport,
+  ): Promise<ReferentialImportReport> {
+    const errors: ReferentialImportReport["errors"] = [];
+    const fail = (row: number, path: string, code: string) => errors.push({ row, path, code });
+    // Lignes refusées d'emblée (champ d'un autre référentiel, code en double) : écartées, les autres vérifiées
+    // quand même, pour signaler toutes les erreurs du fichier en une fois.
+    const rejected = new Set<number>();
+    const firstRow = new Map<string, number>();
+    input.rows.forEach((row, index) => {
+      for (const [field, types] of IMPORT_FIELDS) {
+        if (row[field] !== undefined && !types.includes(type)) {
+          fail(index, field, "not_allowed");
+          rejected.add(index);
+        }
+      }
+      if (firstRow.has(row.code)) {
+        fail(index, "code", "duplicate");
+        rejected.add(index);
+      } else firstRow.set(row.code, index);
+    });
+    const counts = { created: 0, updated: 0, unchanged: 0 };
+    try {
+      await this.platform.transaction(async (db) => {
+        await this.importRows(db, staff, type, input.rows, rejected, fail, counts);
+        if (errors.length > 0 || input.dryRun) throw new ImportRollback();
+      });
+    } catch (error) {
+      if (!(error instanceof ImportRollback)) throw error;
+    }
+    errors.sort((a, b) => a.row - b.row);
+    return { applied: errors.length === 0 && !input.dryRun, ...counts, errors };
+  }
+
+  private async importRows(
+    db: Parameters<Parameters<AdminPlatformRepository["transaction"]>[0]>[0],
+    staff: Staff,
+    type: ReferentialType,
+    rows: readonly ReferentialImportRow[],
+    rejected: ReadonlySet<number>,
+    fail: (row: number, path: string, code: string) => void,
+    counts: { created: number; updated: number; unchanged: number },
+  ): Promise<void> {
+    const codes = (pick: (row: ReferentialImportRow) => string | undefined) => [
+      ...new Set(rows.map(pick).filter((code): code is string => code !== undefined)),
+    ];
+    const existing = await this.platform.referentialsByCode(
+      db,
+      type,
+      rows.map((row) => row.code),
+    );
+    const regions =
+      type === "cities"
+        ? await this.platform.referentialsByCode(
+            db,
+            "regions",
+            codes((row) => row.regionCode),
+          )
+        : new Map<string, ReferentialRow>();
+    const families =
+      type === "occupations"
+        ? await this.platform.referentialsByCode(
+            db,
+            "occupations",
+            codes((row) => row.parentCode),
+          )
+        : new Map<string, ReferentialRow>();
+    // Familles avant métiers (un métier peut désigner une famille créée par le même fichier).
+    const order = rows
+      .map((row, index) => ({ row, index }))
+      .filter(({ index }) => !rejected.has(index))
+      .sort(
+        (a, b) => Number(a.row.parentCode !== undefined) - Number(b.row.parentCode !== undefined),
+      );
+    const step = async <T>(index: number, work: () => Promise<T>): Promise<T | undefined> => {
+      await db.query("SAVEPOINT import_row");
+      try {
+        const value = await work();
+        await db.query("RELEASE SAVEPOINT import_row");
+        return value;
+      } catch (error) {
+        await db.query("ROLLBACK TO SAVEPOINT import_row");
+        const issue = rowIssue(error);
+        if (issue === null) throw error;
+        fail(index, issue.path, issue.code);
+        return undefined;
+      }
+    };
+    for (const { row, index } of order) {
+      let regionId: string | undefined;
+      if (row.regionCode !== undefined) {
+        regionId = regions.get(row.regionCode)?.id;
+        if (regionId === undefined) {
+          fail(index, "regionCode", "unknown");
+          continue;
+        }
+      }
+      let parentId: string | null | undefined;
+      if (type === "occupations") {
+        parentId = null;
+        if (row.parentCode !== undefined) {
+          const family = families.get(row.parentCode);
+          if (family === undefined) {
+            fail(index, "parentCode", "unknown");
+            continue;
+          }
+          if (family.kind !== "FAMILY") {
+            fail(index, "parentCode", "not_a_family");
+            continue;
+          }
+          parentId = family.id;
+        }
+      }
+      const before = existing.get(row.code);
+      if (before === undefined) {
+        if (type === "cities") {
+          const missing = (["regionCode", "latitude", "longitude"] as const).filter(
+            (field) => row[field] === undefined,
+          );
+          if (missing.length > 0) {
+            for (const field of missing) fail(index, field, "required");
+            continue;
+          }
+        }
+        const create: ReferentialCreate = {
+          code: row.code,
+          labelFr: row.labelFr,
+          labelAr: row.labelAr,
+          sortOrder: row.sortOrder ?? 0,
+          isActive: row.isActive ?? true,
+          synonymsFr: row.synonymsFr,
+          synonymsAr: row.synonymsAr,
+          regionId,
+          latitude: row.latitude,
+          longitude: row.longitude,
+          parentId,
+          status: type === "skills" ? (row.status ?? "APPROVED") : undefined,
+        };
+        const id = await step(index, async () => {
+          const created = await this.platform.createReferential(db, type, create);
+          await this.platform.audit(db, staff, {
+            objectType: "REFERENTIAL",
+            objectId: created,
+            action: "CREATE",
+            changes: { type, source: "IMPORT", ...create },
+          });
+          return created;
+        });
+        if (id === undefined) continue;
+        counts.created += 1;
+        if (type === "occupations" && parentId === null) {
+          const family = await this.platform.referential(db, type, id);
+          if (family !== undefined) families.set(row.code, family);
+        }
+        continue;
+      }
+      if (type === "occupations" && (before.parent_id ?? null) !== parentId) {
+        fail(index, "parentCode", "locked");
+        continue;
+      }
+      const update: ReferentialUpdate = {
+        labelFr: row.labelFr,
+        labelAr: row.labelAr,
+        sortOrder: row.sortOrder ?? before.sort_order,
+        isActive: row.isActive ?? before.is_active,
+        synonymsFr: row.synonymsFr,
+        synonymsAr: row.synonymsAr,
+        regionId,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        status: row.status,
+      };
+      if (unchangedBy(before, update)) {
+        counts.unchanged += 1;
+        continue;
+      }
+      const done = await step(index, async () => {
+        await this.platform.updateReferential(db, type, before.id, update);
+        await this.platform.audit(db, staff, {
+          objectType: "REFERENTIAL",
+          objectId: before.id,
+          action: "UPDATE",
+          changes: { type, source: "IMPORT", before: referentialView(before), after: update },
+        });
+        return true;
+      });
+      if (done === true) counts.updated += 1;
+    }
   }
 
   // Compétences proposées (§6.2 « ajout manuel contrôlé »).
