@@ -1253,6 +1253,8 @@ export const fr = {
     savedShort: "Enregistré",
     profileShort: "Profil",
     inviteShort: "Inviter",
+    more: "Plus d'actions",
+    why: "Pourquoi ce profil ?",
     searchLabel: "Rechercher un profil",
     searchPlaceholder: "Métier, compétence, mot-clé",
     favorites: "Profils enregistrés",
