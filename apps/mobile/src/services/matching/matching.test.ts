@@ -251,6 +251,52 @@ describe("matching : client API (serveur local de test)", () => {
     ]);
   });
 
+  it("fil classé par meilleure correspondance : offre proposée, aucune offre ouverte, forme contrôlée", async () => {
+    received.splice(0);
+    reply = {
+      status: 200,
+      body: {
+        basis: "OPEN_OFFERS",
+        items: [
+          { candidate: CANDIDATE, match: MATCH, offer: { id: "job-1", title: "Commercial" } },
+        ],
+        nextCursor: null,
+      },
+    };
+    const page = await api().bestCandidates("jeton", EMPTY_DISCOVERY_FILTERS);
+    assert.deepEqual(
+      page.ok && page.data.items.map((item) => [item.offer?.title, item.match.score]),
+      [["Commercial", 48]],
+    );
+    assert.deepEqual(received, ["GET /v1/recruiter/matching/candidates?limit=20 Bearer jeton"]);
+    // Sans offre ouverte : classement par le profil de l'entreprise, sans offre proposée.
+    reply = {
+      status: 200,
+      body: {
+        basis: "COMPANY_PROFILE",
+        items: [{ candidate: CANDIDATE, match: MATCH, offer: null }],
+        nextCursor: null,
+      },
+    };
+    const profile = await api().bestCandidates("jeton", EMPTY_DISCOVERY_FILTERS);
+    assert.equal(profile.ok && profile.data.items[0]?.offer, null);
+    reply = { status: 200, body: { basis: "NO_OPEN_OFFER", items: [], nextCursor: null } };
+    const empty = await api().bestCandidates("jeton", EMPTY_DISCOVERY_FILTERS);
+    assert.equal(empty.ok && empty.data.basis, "NO_OPEN_OFFER");
+    // Offre proposée absente ou base inconnue (ex. popularité) : erreur `parse`.
+    reply = {
+      status: 200,
+      body: {
+        basis: "OPEN_OFFERS",
+        items: [{ candidate: CANDIDATE, match: MATCH }],
+        nextCursor: null,
+      },
+    };
+    assert.equal((await api().bestCandidates("jeton", EMPTY_DISCOVERY_FILTERS)).ok, false);
+    reply = { status: 200, body: { basis: "POPULAR", items: [], nextCursor: null } };
+    assert.equal((await api().bestCandidates("jeton", EMPTY_DISCOVERY_FILTERS)).ok, false);
+  });
+
   it("tri par pertinence : offre choisie et filtres du fil ; score 0 conservé ; score d'une candidature", async () => {
     received.splice(0);
     const zero: Match = {

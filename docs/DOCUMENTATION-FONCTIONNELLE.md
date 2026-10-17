@@ -134,6 +134,14 @@ Score explicable : compétences 30 %, métier et secteur 20 %, localisation et m
 disponibilité 10 %, langues et formation 10 % (pondérations administrables, versionnées). Les raisons principales
 de chaque score sont conservées pour l'explication et l'audit. Aucune donnée sensible n'est utilisée.
 
+Où le score sert (demande de Choof CV du 16/10/2026, D-069) — jamais de classement par vues ni popularité :
+
+| Écran | Classement |
+|---|---|
+| Fil vidéo du recruteur | Par défaut, **meilleures correspondances** : chaque candidat comparé à toutes les offres ouvertes de l'entreprise (20 plus récentes), « Proposé pour : *offre* », score et raisons ; ou pertinence pour une offre choisie ; ou « Récents ». Sans offre ouverte : classement selon le **profil de l'entreprise** (secteur, ville, métier et compétences de ses offres passées), « Proposé selon le profil de votre entreprise ». Filtres du fil applicables ; aucun profil visible masqué |
+| Fil des offres du candidat | « Pour vous » par défaut : offres classées par score, raisons sur chaque carte ; filtre de compatibilité minimale (toutes, ≥ 50 %, ≥ 70 %) |
+| Speed Meetings du candidat | « Recommandés pour vous » : les Speed Meetings qui lui sont ouverts, du plus compatible au moins compatible (métier, compétences, ville, expérience, disponibilité), avec l'explication |
+
 ## 6. Messagerie et notifications (§9)
 
 - **Conversation** ouverte après une candidature ou une invitation (dans les deux sens) ; texte, pièces jointes

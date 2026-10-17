@@ -141,6 +141,29 @@ export const relevantCandidateSchema = z.object({
 });
 export type RelevantCandidateView = z.infer<typeof relevantCandidateSchema>;
 
+/**
+ * Fil classé par meilleure correspondance : le candidat, son meilleur score et l'offre pour laquelle il est proposé
+ * (« Proposé pour : … ») ; `null` quand le classement suit le profil de l'entreprise.
+ */
+export const bestCandidateSchema = z.object({
+  candidate: discoveryCandidateSchema,
+  match: matchSchema,
+  offer: z.object({ id: z.uuid(), title: z.string() }).nullable(),
+});
+export type BestCandidateView = z.infer<typeof bestCandidateSchema>;
+
+/**
+ * `OPEN_OFFERS` : classement par les offres ouvertes ; `COMPANY_PROFILE` : aucune offre ouverte, classement par le
+ * profil de l'entreprise (secteur, ville, métiers et compétences de ses offres) ; `NO_OPEN_OFFER` : rien de connu
+ * sur l'entreprise, page vide (le client revient au fil par date).
+ */
+export const bestCandidatesPageSchema = z.object({
+  basis: z.enum(["OPEN_OFFERS", "COMPANY_PROFILE", "NO_OPEN_OFFER"]),
+  items: z.array(bestCandidateSchema),
+  nextCursor: z.string().nullable(),
+});
+export type BestCandidatesPage = z.infer<typeof bestCandidatesPageSchema>;
+
 export const weightsSchema = z.object({
   version: z.int(),
   skills: z.int(),

@@ -6,6 +6,7 @@ import { flattenKeys } from "../../i18n/catalog.ts";
 import { fr } from "../../i18n/resources/fr.ts";
 import { createApiClient } from "../api/client.ts";
 import type { ApiError } from "../api/types.ts";
+import { MATCH_CRITERIA } from "../matching/types.ts";
 import {
   isCandidateSpeedMeeting,
   isRecruiterRegistration,
@@ -256,6 +257,33 @@ describe("Speed Meeting : client API (serveur local de test)", () => {
     ]);
     // Corps de création : aucun identifiant d'entreprise.
     assert.equal(received[0]?.includes("companyId"), false);
+  });
+
+  it("candidat : Speed Meetings recommandés, avec le score de compatibilité de l'API", async () => {
+    received.splice(0);
+    const match = {
+      score: 95,
+      components: MATCH_CRITERIA.map((criterion) => ({
+        criterion,
+        weight: 10,
+        ratio: 1,
+        points: 10,
+        status: "MATCH",
+        code: "X",
+        details: {},
+      })),
+      reasons: [{ kind: "STRENGTH", criterion: "skills", code: "SKILLS_ALL", points: 30, lost: 0 }],
+      weightsVersion: 1,
+      engineVersion: 2,
+      computedAt: "2026-10-16T10:00:00.000Z",
+    };
+    reply = { status: 200, body: { items: [{ speedMeeting: CANDIDATE, match }] } };
+    const result = await api().recommended("jeton");
+    assert.equal(result.ok && result.data.items[0]?.match.score, 95);
+    assert.deepEqual(received, ["GET /v1/candidate/speed-meetings/recommended"]);
+    // Score absent : erreur `parse` (jamais un classement sans explication).
+    reply = { status: 200, body: { items: [{ speedMeeting: CANDIDATE }] } };
+    assert.equal((await api().recommended("jeton")).ok, false);
   });
 
   it("réponse 2xx inattendue : erreur `parse`, jamais un statut douteux", async () => {

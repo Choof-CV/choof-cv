@@ -1419,4 +1419,58 @@ describe("Speed Meeting et recrutement urgent (API + PostgreSQL + S3)", () => {
       await call("bob", "get", `candidate/companies/${companies.recruiterB}`, 404);
     });
   });
+
+  describe("recommandations au candidat (compatibilité avec le CV structuré, §8)", () => {
+    type Recommended = {
+      items: {
+        speedMeeting: { id: string };
+        match: { score: number; reasons: { kind: string; criterion: string }[] };
+      }[];
+    };
+    const recommended = async (who: Candidate) =>
+      (await call(who, "get", "candidate/speed-meetings/recommended", 200)) as Recommended;
+    let cooking = "";
+    let developers = "";
+
+    it("classés par compatibilité, avec l'explication ; critères non remplis : jamais recommandé", async () => {
+      // Scénario isolé : les Speed Meetings des scénarios précédents sont annulés.
+      await sql().query(
+        `UPDATE speed_meetings SET status = 'CANCELLED', cancelled_at = now(), cancel_reason = 'Fin de scénario.'
+         WHERE status IN ('PUBLISHED', 'LIVE')`,
+      );
+      // Ouvert à tous, cuisine : dan (cuisinier) très compatible, alice (développeuse) moins.
+      cooking = await create("recruiterA", {
+        access: "PUBLIC",
+        urgent: false,
+        criteria: {
+          occupationId: ref["TEST_FAM_FOOD"],
+          regionId: null,
+          minExperienceYears: null,
+          skillIds: [],
+          availableByEvent: false,
+        },
+      });
+      await publish("recruiterA", cooking);
+      // Sur inscription, développement (critères par défaut) : alice éligible et très compatible ; dan non éligible.
+      developers = await create("recruiterA", { urgent: false });
+      await publish("recruiterA", developers);
+
+      const alice = await recommended("alice");
+      expect(alice.items.map((item) => item.speedMeeting.id)).toEqual([developers, cooking]);
+      const [first, second] = alice.items;
+      expect(first?.match.score).toBeGreaterThan(second?.match.score ?? 100);
+      expect(first?.match.reasons.some((reason) => reason.kind === "STRENGTH")).toBe(true);
+      expect(second?.match.reasons.some((reason) => reason.criterion === "occupation")).toBe(true);
+
+      const dan = await recommended("dan");
+      expect(dan.items.map((item) => item.speedMeeting.id)).toEqual([cooking]);
+      expect(dan.items[0]?.match.score).toBeGreaterThan(second?.match.score ?? 100);
+    });
+
+    it("entreprise bloquée par le candidat : jamais recommandé ; rôles et session", async () => {
+      expect((await recommended("eve")).items).toEqual([]);
+      await call("recruiterA", "get", "candidate/speed-meetings/recommended", 403);
+      await request(server()).get("/v1/candidate/speed-meetings/recommended").expect(401);
+    });
+  });
 });

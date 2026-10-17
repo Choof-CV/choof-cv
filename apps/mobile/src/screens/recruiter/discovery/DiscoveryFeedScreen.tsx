@@ -46,7 +46,11 @@ import {
 } from "../../../services/discovery/index.ts";
 import type { ApiResult } from "../../../services/api/types.ts";
 import type { Page } from "../../../services/jobs/index.ts";
-import { type Match, matchingApi } from "../../../services/matching/index.ts";
+import {
+  type BestCandidatesPage,
+  type Match,
+  matchingApi,
+} from "../../../services/matching/index.ts";
 import {
   describeRecruiterError,
   needsCompany,
@@ -69,22 +73,29 @@ import { MatchSummary } from "../../matching/MatchParts.tsx";
 import { SpeedMeetingsButton } from "../../speedMeetings/SpeedMeetingsButton.tsx";
 import { NotificationsBell } from "../../notifications/NotificationsBell.tsx";
 
-/** Candidat du fil ; score de correspondance quand le fil est trié par pertinence pour une offre (§8). */
-type FeedItem = DiscoveryCandidate & { match: Match | null };
+/**
+ * Pourquoi le candidat est proposé (classement par meilleure correspondance) : pour une offre ouverte de
+ * l'entreprise, ou selon le profil de l'entreprise quand elle n'a aucune offre ouverte.
+ */
+type Proposal = { kind: "offer"; title: string } | { kind: "company" };
+
+/** Candidat du fil ; score de correspondance quand le fil est classé par pertinence (§8). */
+type FeedItem = DiscoveryCandidate & { match: Match | null; proposedFor: Proposal | null };
 const keyOf = (item: FeedItem) => item.id;
 
-/** Offre de référence du tri par pertinence. */
-interface RelevanceOffer {
-  id: string;
-  title: string;
-}
+/**
+ * Ordre du fil : meilleure correspondance avec toutes les offres ouvertes (par défaut, demande de Choof CV du
+ * 16/10/2026), pertinence pour une offre choisie, ou publications récentes. Jamais par vues ni popularité.
+ */
+type Ranking = { kind: "best" } | { kind: "offer"; id: string; title: string } | { kind: "recent" };
+const BEST: Ranking = { kind: "best" };
 
 function asFeed(result: ApiResult<Page<DiscoveryCandidate>>): ApiResult<Page<FeedItem>> {
   if (!result.ok) return result;
   return {
     ...result,
     data: {
-      items: result.data.items.map((item) => ({ ...item, match: null })),
+      items: result.data.items.map((item) => ({ ...item, match: null, proposedFor: null })),
       nextCursor: result.data.nextCursor,
     },
   };
@@ -142,7 +153,10 @@ export function DiscoveryFeedScreen() {
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
   /** Profils ignorés pendant la session du fil (retirés de l'affichage ; l'API les exclut ensuite). */
   const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
-  const [relevance, setRelevance] = useState<RelevanceOffer | null>(null);
+  const [ranking, setRanking] = useState<Ranking>(BEST);
+  /** Base du classement par meilleure correspondance ; rien de connu sur l'entreprise : fil par date. */
+  const basis = useRef<BestCandidatesPage["basis"]>("OPEN_OFFERS");
+  const noOpenOffer = () => basis.current === "NO_OPEN_OFFER";
   const [offersOpen, setOffersOpen] = useState(false);
   const [offers, setOffers] = useState<RecruiterJob[] | null>(null);
   const progress = useRef(createProgressStore()).current;
@@ -172,24 +186,46 @@ export function DiscoveryFeedScreen() {
   }, [query]);
 
   const fetchPage = useCallback(
-    async (cursor: string | null): Promise<ApiResult<Page<FeedItem>>> =>
-      relevance === null
-        ? asFeed(await discoveryApi.search(token, filters, cursor))
-        : matchingApi.relevantCandidates(token, relevance.id, filters, cursor).then((result) =>
-            result.ok
-              ? {
-                  ...result,
-                  data: {
-                    items: result.data.items.map((item) => ({
-                      ...item.candidate,
-                      match: item.match,
-                    })),
-                    nextCursor: result.data.nextCursor,
-                  },
-                }
-              : result,
-          ),
-    [token, filters, relevance],
+    async (cursor: string | null): Promise<ApiResult<Page<FeedItem>>> => {
+      if (ranking.kind === "offer") {
+        const result = await matchingApi.relevantCandidates(token, ranking.id, filters, cursor);
+        if (!result.ok) return result;
+        return {
+          ...result,
+          data: {
+            items: result.data.items.map((item) => ({
+              ...item.candidate,
+              match: item.match,
+              proposedFor: null,
+            })),
+            nextCursor: result.data.nextCursor,
+          },
+        };
+      }
+      if (ranking.kind === "best" && (cursor === null || basis.current !== "NO_OPEN_OFFER")) {
+        const result = await matchingApi.bestCandidates(token, filters, cursor);
+        if (!result.ok) return result;
+        basis.current = result.data.basis;
+        if (result.data.basis !== "NO_OPEN_OFFER") {
+          return {
+            ...result,
+            data: {
+              items: result.data.items.map((item) => ({
+                ...item.candidate,
+                match: item.match,
+                proposedFor:
+                  item.offer === null
+                    ? ({ kind: "company" } as const)
+                    : ({ kind: "offer", title: item.offer.title } as const),
+              })),
+              nextCursor: result.data.nextCursor,
+            },
+          };
+        }
+      }
+      return asFeed(await discoveryApi.search(token, filters, cursor));
+    },
+    [token, filters, ranking],
   );
   const { state, reload, refresh, loadMore } = usePagedList(
     fetchPage,
@@ -223,7 +259,7 @@ export function DiscoveryFeedScreen() {
     setActiveIndex(0);
     setFavorites({});
     setDismissed({});
-  }, [filters, relevance]);
+  }, [filters, ranking]);
 
   // Offres de l'entreprise proposées pour le tri par pertinence (non archivées), chargées à l'ouverture du choix.
   const openOffers = async () => {
@@ -299,8 +335,9 @@ export function DiscoveryFeedScreen() {
           .reduce((list, [id, isFavorite]) => withFavorite(list, id, isFavorite), state.page.items)
           .filter((item) => dismissed[item.id] !== true)
       : [];
-  // Vue du profil à l'écran (anti-répétition côté API, O-051) : une fois par affichage dans le fil.
-  const activeId = focused && relevance === null ? items[activeIndex]?.id : undefined;
+  // Vue du profil à l'écran (anti-répétition côté API, O-051) : une fois par affichage dans le fil. Les vues
+  // n'interviennent jamais dans le classement par correspondance.
+  const activeId = focused && ranking.kind !== "offer" ? items[activeIndex]?.id : undefined;
   useEffect(() => {
     if (activeId === undefined) return;
     const timer = setTimeout(() => void discoveryApi.recordView(token, activeId), 2000);
@@ -312,11 +349,15 @@ export function DiscoveryFeedScreen() {
     setSearchOpen(false);
   };
   const subtitle = [
-    relevance !== null
-      ? t("matching.relevance.offerFor", { title: relevance.title })
-      : searching
-        ? t("discovery.filtered")
-        : t("discovery.subtitle"),
+    ranking.kind === "offer"
+      ? t("matching.relevance.offerFor", { title: ranking.title })
+      : ranking.kind === "best" && !noOpenOffer() && state.status === "ready"
+        ? basis.current === "COMPANY_PROFILE"
+          ? t("matching.relevance.companySubtitle")
+          : t("matching.relevance.bestSubtitle")
+        : searching
+          ? t("discovery.filtered")
+          : t("discovery.subtitle"),
     count > 0 ? t("discovery.filtersCount", { count }) : null,
   ]
     .filter((part): part is string => part !== null)
@@ -339,14 +380,14 @@ export function DiscoveryFeedScreen() {
     );
   } else if (state.status === "error") {
     // Offre de référence devenue introuvable (archivée) : retour au fil chronologique.
-    const lostOffer = relevance !== null && state.error.key === "recruiter.errors.notFound";
+    const lostOffer = ranking.kind === "offer" && state.error.key === "recruiter.errors.notFound";
     status = (
       <EmptyState
         inverse
         icon="alert"
         title={t(state.error.key)}
-        actionLabel={lostOffer ? t("matching.relevance.recent") : t("common.retry")}
-        onAction={lostOffer ? () => setRelevance(null) : () => void reload()}
+        actionLabel={lostOffer ? t("matching.relevance.best") : t("common.retry")}
+        onAction={lostOffer ? () => setRanking(BEST) : () => void reload()}
       />
     );
   } else if (state.page.items.length === 0) {
@@ -425,6 +466,7 @@ export function DiscoveryFeedScreen() {
               onToggleFavorite={() => void toggleFavorite(item)}
               onDismiss={() => void dismiss(item)}
               match={item.match}
+              proposedFor={item.proposedFor}
               onProfile={() =>
                 navigation.navigate("RecruiterCandidateDetail", { videoCvId: item.id })
               }
@@ -487,8 +529,8 @@ export function DiscoveryFeedScreen() {
             size={48}
             icon="briefcase"
             variant="glass"
-            label={t("matching.relevance.chooseOffer")}
-            active={relevance !== null}
+            label={t("matching.relevance.label")}
+            active={ranking.kind === "offer"}
             onPress={() => void openOffers()}
           />
           <IconButton
@@ -550,19 +592,31 @@ export function DiscoveryFeedScreen() {
       <BottomSheet
         visible={offersOpen}
         onClose={() => setOffersOpen(false)}
-        title={t("matching.relevance.pickTitle")}
+        title={t("matching.relevance.label")}
       >
         <AppText variant="bodySmall" tone="muted">
-          {t("matching.relevance.allVisible")}
+          {`${t("matching.relevance.bestHint")} ${t("matching.relevance.allVisible")}`}
         </AppText>
         <Button
-          label={t("matching.relevance.recent")}
-          variant={relevance === null ? "primary" : "secondary"}
+          label={t("matching.relevance.best")}
+          variant={ranking.kind === "best" ? "primary" : "secondary"}
+          icon="check"
           onPress={() => {
-            setRelevance(null);
+            setRanking(BEST);
             setOffersOpen(false);
           }}
         />
+        <Button
+          label={t("matching.relevance.recent")}
+          variant={ranking.kind === "recent" ? "primary" : "secondary"}
+          onPress={() => {
+            setRanking({ kind: "recent" });
+            setOffersOpen(false);
+          }}
+        />
+        <AppText variant="label" tone="muted">
+          {t("matching.relevance.pickTitle")}
+        </AppText>
         {offers === null ? (
           <Loading label={t("matching.relevance.loadingOffers")} />
         ) : offers.length === 0 ? (
@@ -572,9 +626,9 @@ export function DiscoveryFeedScreen() {
             <Button
               key={job.id}
               label={job.title}
-              variant={relevance?.id === job.id ? "primary" : "secondary"}
+              variant={ranking.kind === "offer" && ranking.id === job.id ? "primary" : "secondary"}
               onPress={() => {
-                setRelevance({ id: job.id, title: job.title });
+                setRanking({ kind: "offer", id: job.id, title: job.title });
                 setOffersOpen(false);
               }}
             />
@@ -646,12 +700,15 @@ function Reel({
   onToggleFavorite,
   onDismiss,
   match,
+  proposedFor,
   onProfile,
   onInvite,
   labels,
 }: {
   item: DiscoveryCandidate;
   match: Match | null;
+  /** Pourquoi le candidat est proposé (classement par meilleure correspondance). */
+  proposedFor: Proposal | null;
   height: number;
   videoMode: "play" | "preload" | "idle";
   active: boolean;
@@ -723,6 +780,13 @@ function Reel({
               <Tag key={skill} label={skill} kind="glass" />
             ))}
           </TagList>
+        )}
+        {proposedFor === null ? null : (
+          <AppText variant="label" tone="inverse" numberOfLines={1}>
+            {proposedFor.kind === "offer"
+              ? t("matching.relevance.proposedFor", { title: proposedFor.title })
+              : t("matching.relevance.proposedForCompany")}
+          </AppText>
         )}
         {match === null ? null : <MatchSummary match={match} inverse />}
         <View style={styles.actions}>

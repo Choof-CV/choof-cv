@@ -32,6 +32,8 @@ import {
   candidateListQuerySchema,
   candidateSpeedMeetingSchema,
   type CandidateSpeedMeetingView,
+  recommendedSpeedMeetingSchema,
+  type RecommendedSpeedMeetingView,
   decisionInputSchema,
   invitationsInputSchema,
   recruiterListQuerySchema,
@@ -354,6 +356,19 @@ export class CandidateSpeedMeetingsController {
   @ok(z.object({ live: z.int() }), "Speed Meetings en direct correspondant au profil du candidat")
   async liveCount(@CurrentCandidate() candidate: CandidateIdentity): Promise<{ live: number }> {
     return this.meetings.candidateLiveCount(candidate);
+  }
+
+  /** Speed Meetings recommandés : compatibilité avec le CV structuré du candidat, explication (§8). */
+  @Get("speed-meetings/recommended")
+  @Header("Cache-Control", NO_STORE)
+  @ok(
+    z.object({ items: z.array(recommendedSpeedMeetingSchema) }),
+    "Speed Meetings ouverts au candidat, du plus compatible au moins compatible (10 au plus)",
+  )
+  async recommended(
+    @CurrentCandidate() candidate: CandidateIdentity,
+  ): Promise<{ items: RecommendedSpeedMeetingView[] }> {
+    return this.meetings.candidateRecommendations(candidate);
   }
 
   @Get("speed-meetings")

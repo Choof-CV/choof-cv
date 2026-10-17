@@ -1646,6 +1646,8 @@ export const fr = {
       empty: "Aucune offre recommandée pour l'instant",
       emptyHint:
         "Complétez votre profil (compétences, ville, disponibilité, langues, CV vidéo) pour des recommandations plus précises.",
+      anyScore: "Toutes",
+      minScore: "≥ {{score}} %",
     },
     relevance: {
       label: "Ordre des candidats",
@@ -1659,6 +1661,13 @@ export const fr = {
       loadingOffers: "Chargement des offres…",
       allVisible:
         "Tous les profils visibles restent affichés, du plus pertinent au moins pertinent.",
+      best: "Meilleures correspondances",
+      bestHint:
+        "Chaque candidat est comparé à vos offres ouvertes, ou au profil de votre entreprise (secteur, ville, métiers recherchés).",
+      bestSubtitle: "Meilleures correspondances avec vos offres",
+      proposedFor: "Proposé pour : {{title}}",
+      proposedForCompany: "Proposé selon le profil de votre entreprise",
+      companySubtitle: "Selon le profil de votre entreprise",
     },
   },
   companySpace: {
@@ -1873,6 +1882,9 @@ export const fr = {
       empty: "Aucun Speed Meeting à venir",
       emptyMine: "Aucune inscription pour le moment",
       emptyHint: "Les entreprises publient ici leurs sessions de recrutement express.",
+      recommended: "Recommandés pour vous",
+      recommendedHint:
+        "Selon votre CV : métier, compétences, ville, expérience et disponibilité. Jamais selon la popularité.",
     },
     consent: {
       label: "Recevoir les alertes de recrutement urgent qui correspondent à mon profil",

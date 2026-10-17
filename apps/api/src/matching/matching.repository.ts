@@ -112,6 +112,11 @@ const MATCH_COLUMNS = (ms: string) =>
 
 type Ranked<Row> = Row & { cursor_score: number; cursor_id: string };
 
+/** Candidat du fil avec son meilleur score conservé parmi les offres retenues (`null` : pas encore calculé). */
+export type BestCandidateRow = DiscoveryRow & {
+  [K in keyof StoredMatchRow]: StoredMatchRow[K] | null;
+} & { best_offer_id: string | null };
+
 /** Condition de page suivante (tri décroissant sur `(score, identifiant)`). */
 function afterMatch(
   score: string,
@@ -428,6 +433,121 @@ export class MatchingRepository {
     return rows as Ranked<
       DiscoveryRow & { [K in keyof StoredMatchRow]: StoredMatchRow[K] | null }
     >[];
+  }
+
+  /**
+   * Profil de recrutement de l'entreprise, lu comme une offre par le moteur (demande de Choof CV du 17/10/2026 :
+   * « l'algorithme doit déjà connaître mon entreprise ») : secteur et ville de la fiche entreprise, métier le plus
+   * fréquent et 10 compétences les plus fréquentes de ses offres (tous statuts), souhaitées. `undefined` : rien
+   * de connu (ni secteur, ni ville, ni offre).
+   */
+  async companyProfileFeatures(companyId: string): Promise<OfferFeatures | undefined> {
+    const { rows } = await this.pool.query<{
+      sector_id: string | null;
+      city: Place | null;
+      occupation: OfferFeatures["occupation"];
+      skills: OfferFeatures["skills"];
+    }>(
+      `SELECT c.sector_id, ${PLACE("ci")} AS city,
+         (SELECT json_build_object('id', o.id, 'parentId', o.parent_id)
+          FROM job_offers j JOIN occupations o ON o.id = j.occupation_id WHERE j.company_id = c.id
+          GROUP BY o.id ORDER BY count(*) DESC, max(j.created_at) DESC, o.id LIMIT 1) AS occupation,
+         COALESCE((SELECT json_agg(x.skill ORDER BY x.n DESC, x.label, x.id) FROM (
+             SELECT s.id, s.label_fr AS label, count(*) AS n, json_build_object('id', s.id,
+               'labelFr', s.label_fr, 'labelAr', s.label_ar, 'required', false) AS skill
+             FROM job_offer_skills js JOIN job_offers j ON j.id = js.job_offer_id JOIN skills s ON s.id = js.skill_id
+             WHERE j.company_id = c.id GROUP BY s.id ORDER BY count(*) DESC, s.label_fr, s.id LIMIT 10) x),
+           '[]'::json) AS skills
+       FROM companies c LEFT JOIN cities ci ON ci.id = c.city_id WHERE c.id = $1`,
+      [companyId],
+    );
+    const row = rows[0];
+    if (row === undefined) return undefined;
+    if (
+      row.sector_id === null &&
+      row.city === null &&
+      row.occupation === null &&
+      row.skills.length === 0
+    )
+      return undefined;
+    return {
+      sectorId: row.sector_id,
+      skills: row.skills,
+      occupation: row.occupation,
+      city: row.city,
+      remotePossible: false,
+      minExperienceYears: null,
+      startDate: null,
+      languages: [],
+      educationLevel: null,
+    };
+  }
+
+  /** Candidats du fil visibles par l'entreprise, désignés par leur compte (ordre non garanti). */
+  async discoveryRowsFor(
+    companyId: string,
+    recruiterUserId: string,
+    userIds: readonly string[],
+  ): Promise<DiscoveryRow[]> {
+    if (userIds.length === 0) return [];
+    const { rows } = await this.pool.query<DiscoveryRow>(
+      `SELECT ${DISCOVERY_COLUMNS} FROM video_cvs v ${DISCOVERY_JOINS}
+       WHERE ${VISIBLE_TO_COMPANY("v", "p")} AND v.user_id = ANY($3::uuid[])`,
+      [companyId, recruiterUserId, userIds],
+    );
+    return rows;
+  }
+
+  /**
+   * Offres ouvertes de l'entreprise (`OPEN_JOB`), références du classement « meilleure correspondance » du fil :
+   * les plus récemment publiées d'abord, au plus `limit` (calcul borné).
+   */
+  async openCompanyOffers(
+    companyId: string,
+    limit: number,
+  ): Promise<{ id: string; title: string }[]> {
+    const { rows } = await this.pool.query<{ id: string; title: string }>(
+      `SELECT j.id, j.title FROM job_offers j WHERE j.company_id = $1 AND ${OPEN_JOB("j")}
+       ORDER BY j.published_at DESC NULLS LAST, j.id DESC LIMIT $2`,
+      [companyId, limit],
+    );
+    return rows;
+  }
+
+  /**
+   * Fil des candidats classé par leur MEILLEUR score parmi les offres `$3` de l'entreprise (CDC §8) : chaque
+   * candidat visible porte l'offre pour laquelle il est le plus pertinent ; TOUS restent listés (score 0 compris).
+   * Aucune donnée de popularité (vues, favoris) n'intervient dans l'ordre.
+   */
+  async bestCandidates(
+    companyId: string,
+    recruiterUserId: string,
+    offerIds: readonly string[],
+    query: DiscoveryFilters & { cursor?: MatchCursor; limit: number },
+  ): Promise<Ranked<BestCandidateRow>[]> {
+    const params: unknown[] = [companyId, recruiterUserId, offerIds, query.limit + 1];
+    const add = (value: unknown) => {
+      params.push(value);
+      return `$${String(params.length)}`;
+    };
+    const conditions = [VISIBLE_TO_COMPANY("v", "p"), ...discoveryConditions(query, add)];
+    if (query.cursor !== undefined) {
+      conditions.push(afterMatch("COALESCE(best.score, 0)", "v.id", query.cursor, add));
+    }
+    const { rows } = await this.pool.query(
+      `SELECT ${DISCOVERY_COLUMNS}, ${MATCH_COLUMNS("best")}, best.job_offer_id AS best_offer_id,
+         COALESCE(best.score, 0) AS cursor_score, v.id AS cursor_id
+       FROM video_cvs v ${DISCOVERY_JOINS}
+         LEFT JOIN LATERAL (
+           SELECT ms.job_offer_id, ${MATCH_COLUMNS("ms")} FROM match_scores ms
+           WHERE ms.candidate_user_id = v.user_id AND ms.job_offer_id = ANY($3::uuid[])
+           ORDER BY ms.score DESC, ms.job_offer_id LIMIT 1
+         ) best ON true
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY COALESCE(best.score, 0) DESC, v.id DESC LIMIT $4`,
+      params,
+    );
+    return rows as Ranked<BestCandidateRow>[];
   }
 
   /** Candidature reçue par l'entreprise : candidat et offre. */

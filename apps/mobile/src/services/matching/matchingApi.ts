@@ -5,8 +5,13 @@ import { discoveryParams } from "../discovery/discovery.ts";
 import type { DiscoveryFilters } from "../discovery/types.ts";
 import { PAGE_SIZE } from "../jobs/jobsApi.ts";
 import type { Page } from "../jobs/types.ts";
-import { isMatchResponse, isRecommendationsPage, isRelevantCandidatesPage } from "./responses.ts";
-import type { Match, Recommendation, RelevantCandidate } from "./types.ts";
+import {
+  isBestCandidatesPage,
+  isMatchResponse,
+  isRecommendationsPage,
+  isRelevantCandidatesPage,
+} from "./responses.ts";
+import type { BestCandidatesPage, Match, Recommendation, RelevantCandidate } from "./types.ts";
 
 function query(params: Record<string, string | number | boolean | undefined>): string {
   const pairs = Object.entries(params)
@@ -23,14 +28,18 @@ function query(params: Record<string, string | number | boolean | undefined>): s
 export function createMatchingApi(client: ApiClient) {
   const id = (value: string) => encodeURIComponent(value);
   return {
-    /** Offres recommandées, score décroissant (une offre sans aucun point commun est exclue par l'API). */
+    /**
+     * Offres recommandées, score décroissant (une offre sans aucun point commun est exclue par l'API) ;
+     * `minScore` : compatibilité minimale choisie par le candidat.
+     */
     recommendations: async (
       token: string,
       cursor?: string | null,
+      minScore?: number,
     ): Promise<ApiResult<Page<Recommendation>>> =>
       expectShape(
         await client.get(
-          `/v1/candidate/recommendations${query({ cursor: cursor ?? undefined, limit: PAGE_SIZE })}`,
+          `/v1/candidate/recommendations${query({ minScore, cursor: cursor ?? undefined, limit: PAGE_SIZE })}`,
           { token },
         ),
         isRecommendationsPage,
@@ -53,6 +62,22 @@ export function createMatchingApi(client: ApiClient) {
           { token },
         ),
         isRelevantCandidatesPage,
+      ),
+    /**
+     * Fil classé par meilleure correspondance avec les offres ouvertes de l'entreprise : les plus pertinents
+     * d'abord, chacun avec l'offre proposée ; TOUS listés. `NO_OPEN_OFFER` : aucune offre ouverte.
+     */
+    bestCandidates: async (
+      token: string,
+      filters: DiscoveryFilters,
+      cursor?: string | null,
+    ): Promise<ApiResult<BestCandidatesPage>> =>
+      expectShape(
+        await client.get(
+          `/v1/recruiter/matching/candidates${query(discoveryParams(filters, cursor))}`,
+          { token },
+        ),
+        isBestCandidatesPage,
       ),
     applicationMatch: async (
       token: string,

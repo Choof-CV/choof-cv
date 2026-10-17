@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
 import { RecruiterModule } from "../recruiter/recruiter.module.js";
 import { type ApiConfig, APP_CONFIG } from "../config/app-config.js";
+import { MatchingModule } from "../matching/matching.module.js";
 import { LIVE_PROVIDER, LiveKitProvider, NoLiveProvider } from "./live-provider.js";
 import { SpeedMeetingReminders } from "./speed-meeting-reminders.js";
 import {
@@ -19,7 +20,7 @@ import { SpeedMeetingsService } from "./speed-meetings.service.js";
  * l'entreprise ; exporté pour les entretiens vidéo privés (invitations, §9.3).
  */
 @Module({
-  imports: [AuthModule, RecruiterModule],
+  imports: [AuthModule, RecruiterModule, MatchingModule],
   controllers: [
     RecruiterSpeedMeetingsController,
     CandidateSpeedMeetingsController,

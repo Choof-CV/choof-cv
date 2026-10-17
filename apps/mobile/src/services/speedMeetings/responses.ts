@@ -9,6 +9,8 @@ import {
 } from "../api/shape.ts";
 import { isLabelledRef } from "../candidateProfile/responses.ts";
 import type { Page } from "../jobs/types.ts";
+import { isMatch } from "../matching/responses.ts";
+import type { Match } from "../matching/types.ts";
 import {
   ATTENDANCES,
   type CandidateSpeedMeeting,
@@ -179,6 +181,16 @@ export const isRecruiterMeetingsPage = (value: unknown): value is Page<Recruiter
   isPageOf(value, isRecruiterSpeedMeeting);
 export const isCandidateMeetingsPage = (value: unknown): value is Page<CandidateSpeedMeeting> =>
   isPageOf(value, isCandidateSpeedMeeting);
+/** Speed Meetings recommandés : chaque événement avec son score de compatibilité (moteur du §8). */
+export const isRecommendedMeetings = (
+  value: unknown,
+): value is { items: { speedMeeting: CandidateSpeedMeeting; match: Match }[] } =>
+  isRecord(value) &&
+  isListOf(
+    value["items"],
+    (item: unknown): item is { speedMeeting: CandidateSpeedMeeting; match: Match } =>
+      isRecord(item) && isCandidateSpeedMeeting(item["speedMeeting"]) && isMatch(item["match"]),
+  );
 /** Inscriptions paginées (curseur opaque). */
 export const isRegistrationsPage = (value: unknown): value is Page<RecruiterRegistration> =>
   isPageOf(value, isRecruiterRegistration);
