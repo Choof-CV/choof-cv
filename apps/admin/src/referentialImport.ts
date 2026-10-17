@@ -67,6 +67,8 @@ const EXAMPLES: Partial<Record<ReferentialType, string[][]>> = {
     ],
   ],
   skills: [["NEGOCIATION", "Négociation", "التفاوض", "1", "oui", "Négocier", "", "APPROVED"]],
+  // Langues : code ISO 639 en minuscules (règle de la base).
+  languages: [["fr", "Français", "الفرنسية", "1", "oui"]],
 };
 
 /** Marque d'ordre des octets UTF-8 : Excel lit alors accents et arabe correctement. */
