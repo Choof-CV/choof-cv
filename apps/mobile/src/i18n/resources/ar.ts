@@ -375,6 +375,7 @@ export const ar = {
       hint: "الملف المكتمل يسهل على مسؤولي التوظيف اكتشافك.",
       optional: "اختياري",
       requiredToApply: "مطلوب للتقدم للعرض",
+      more: "+ {{count}} خطوة أخرى بعد ذلك",
       items: {
         headline: "إضافة مسمّى مهني",
         city: "تحديد مدينتك",

@@ -89,6 +89,8 @@ export function JobsFeedScreen() {
   const [minScore, setMinScore] = useState<number | undefined>(undefined);
   /** Favoris changés depuis la liste (affichage immédiat, avant tout rechargement). */
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
+  /** Actions secondaires de l'en-tête (directs, annonces, favoris), regroupées dans « Plus ». */
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Mot-clé appliqué après une pause de saisie (2 caractères au moins, ou recherche vidée).
   useEffect(() => {
@@ -176,31 +178,18 @@ export function JobsFeedScreen() {
       <LargeHeader
         eyebrow={t("jobs.eyebrow")}
         title={t("navigation.tabs.jobs")}
-        actionsAbove
+        // Trois boutons au plus à côté du titre (demande de Choof CV du 17/10/2026 : écrans moins chargés) ;
+        // directs, annonces et favoris dans « Plus ».
         right={
           <View style={styles.headerActions}>
             <SpeedMeetingsButton active={mode === "speed"} onPress={() => setMode("speed")} />
-            <IconButton
-              icon="video"
-              variant="tinted"
-              size={48}
-              label={t("liveEvents.title")}
-              onPress={() => navigation.navigate("LiveEvents")}
-            />
-            <IconButton
-              icon="briefcase"
-              variant="tinted"
-              size={48}
-              label={t("campaigns.title")}
-              onPress={() => navigation.navigate("CandidateCampaigns")}
-            />
             <NotificationsBell />
             <IconButton
-              icon="bookmark"
+              icon="more"
               variant="tinted"
               size={48}
-              label={t("jobs.favoritesLink")}
-              onPress={() => navigation.navigate("Favorites")}
+              label={t("discovery.more")}
+              onPress={() => setMoreOpen(true)}
             />
           </View>
         }
@@ -222,58 +211,8 @@ export function JobsFeedScreen() {
       </View>
       <BannerStrip />
       {modeControl}
-      <ChipRow>
-        <Chip
-          label={t("jobs.filters.toggle")}
-          icon="sliders"
-          active={count > 0}
-          count={count}
-          onPress={openFilters}
-        />
-        <Chip
-          label={
-            filters.city === null
-              ? t("jobs.filters.city")
-              : referentialLabel(filters.city, language)
-          }
-          active={filters.city !== null}
-          dropdown
-          onPress={openFilters}
-        />
-        <Chip
-          label={t("jobs.filters.contract")}
-          active={filters.contractTypeId !== null}
-          dropdown
-          onPress={openFilters}
-        />
-        <Chip
-          label={
-            filters.maxExperienceYears === null
-              ? t("jobs.filters.experienceShort")
-              : filters.maxExperienceYears === 0
-                ? t("jobs.filters.beginner")
-                : t("jobs.filters.upTo", { count: filters.maxExperienceYears })
-          }
-          active={filters.maxExperienceYears !== null}
-          dropdown
-          onPress={openFilters}
-        />
-        <Chip
-          label={
-            filters.occupation === null
-              ? t("jobs.filters.occupation")
-              : referentialLabel(filters.occupation, language)
-          }
-          active={filters.occupation !== null}
-          dropdown
-          onPress={openFilters}
-        />
-        <Chip
-          label={t("jobs.filters.remoteShort")}
-          active={filters.remoteOnly}
-          onPress={() => applyFilters({ ...filters, remoteOnly: !filters.remoteOnly })}
-        />
-      </ChipRow>
+      {/* Une seule rangée de filtres, selon le mode : compatibilité pour « Pour vous », filtres essentiels pour
+          toutes les offres (contrat, expérience, métier… dans « Filtres »). */}
       {recommended ? (
         // Compatibilité minimale (demande de Choof CV du 16/10/2026) : score calculé par l'API, jamais la popularité.
         <ChipRow>
@@ -290,7 +229,32 @@ export function JobsFeedScreen() {
             />
           ))}
         </ChipRow>
-      ) : null}
+      ) : (
+        <ChipRow>
+          <Chip
+            label={t("jobs.filters.toggle")}
+            icon="sliders"
+            active={count > 0}
+            count={count}
+            onPress={openFilters}
+          />
+          <Chip
+            label={
+              filters.city === null
+                ? t("jobs.filters.city")
+                : referentialLabel(filters.city, language)
+            }
+            active={filters.city !== null}
+            dropdown
+            onPress={openFilters}
+          />
+          <Chip
+            label={t("jobs.filters.remoteShort")}
+            active={filters.remoteOnly}
+            onPress={() => applyFilters({ ...filters, remoteOnly: !filters.remoteOnly })}
+          />
+        </ChipRow>
+      )}
       {state.status === "ready" && state.page.items.length > 0 ? (
         <View style={styles.listHead}>
           <AppText variant="label">
@@ -368,7 +332,7 @@ export function JobsFeedScreen() {
               onPress={() => navigation.navigate("JobDetail", { jobId: item.job.id })}
               onToggleFavorite={() => void toggleFavorite(item.job)}
             >
-              {item.match === null ? undefined : <MatchSummary match={item.match} />}
+              {item.match === null ? undefined : <MatchSummary match={item.match} limit={1} />}
             </JobCard>
           </View>
         )}
@@ -387,6 +351,30 @@ export function JobsFeedScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       />
+      <BottomSheet
+        visible={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        title={t("discovery.more")}
+      >
+        {(
+          [
+            ["bookmark", t("jobs.favoritesLink"), () => navigation.navigate("Favorites")],
+            ["briefcase", t("campaigns.title"), () => navigation.navigate("CandidateCampaigns")],
+            ["video", t("liveEvents.title"), () => navigation.navigate("LiveEvents")],
+          ] as const
+        ).map(([icon, label, open]) => (
+          <Button
+            key={icon}
+            label={label}
+            icon={icon}
+            variant="secondary"
+            onPress={() => {
+              setMoreOpen(false);
+              open();
+            }}
+          />
+        ))}
+      </BottomSheet>
       <BottomSheet
         visible={sheetOpen}
         onClose={() => setSheetOpen(false)}

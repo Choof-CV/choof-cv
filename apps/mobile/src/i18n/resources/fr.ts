@@ -384,6 +384,7 @@ export const fr = {
       hint: "Un profil complet est plus facile à découvrir pour les recruteurs.",
       optional: "Facultatif",
       requiredToApply: "Nécessaire pour postuler",
+      more: "+ {{count}} autre(s) étape(s) ensuite",
       items: {
         headline: "Ajouter un titre professionnel",
         city: "Indiquer votre ville",

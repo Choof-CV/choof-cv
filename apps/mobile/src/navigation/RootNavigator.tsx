@@ -107,6 +107,9 @@ const screenOptions: NativeStackNavigationOptions = {
   headerTitleAlign: "center",
   headerBackButtonDisplayMode: "minimal",
   contentStyle: { backgroundColor: colors.background },
+  // Même transition partout (glissement latéral), et retour en glissant depuis n'importe où sur l'écran (iOS).
+  animation: "slide_from_right",
+  fullScreenGestureEnabled: true,
 };
 
 /** Démarrage sans réponse de l'API : la session enregistrée est conservée, l'utilisateur choisit la suite. */
@@ -397,12 +400,13 @@ export function RootNavigator() {
         <Stack.Screen
           name="LiveEvent"
           component={LiveEventScreen}
-          options={{ title: t("liveEvents.one") }}
+          // Direct ou entretien en cours : pas de retour en glissant par mégarde (bouton « Quitter » seulement).
+          options={{ title: t("liveEvents.one"), gestureEnabled: false }}
         />
         <Stack.Screen
           name="LiveCall"
           component={LiveCallScreen}
-          options={{ title: t("live.title") }}
+          options={{ title: t("live.title"), gestureEnabled: false }}
         />
         <Stack.Screen
           name="Settings"

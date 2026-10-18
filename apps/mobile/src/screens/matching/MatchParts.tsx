@@ -41,10 +41,21 @@ export function ScoreBadge({ score }: { score: number }) {
   );
 }
 
-/** Raisons principales (2 points forts, 1 écart au plus), sous une carte d'offre ou de candidat. */
-export function MatchSummary({ match, inverse = false }: { match: Match; inverse?: boolean }) {
+/**
+ * Raisons principales (2 points forts, 1 écart au plus), sous une carte d'offre ou de candidat. `limit` : nombre
+ * de raisons affichées (liste : la principale seulement ; le détail complet est sur la fiche).
+ */
+export function MatchSummary({
+  match,
+  inverse = false,
+  limit,
+}: {
+  match: Match;
+  inverse?: boolean;
+  limit?: number;
+}) {
   const reasonText = useReasonText();
-  const reasons = mainReasons(match);
+  const reasons = mainReasons(match).slice(0, limit);
   return (
     <View style={styles.summary}>
       <ScoreBadge score={match.score} />
