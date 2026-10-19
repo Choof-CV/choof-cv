@@ -75,7 +75,7 @@ export function Wordmark({ size = 22, inverse = false }: { size?: number; invers
           {
             fontSize: size,
             lineHeight: Math.round(size * 1.15),
-            color: inverse ? colors.onPrimary : colors.text,
+            color: inverse ? colors.onVideo : colors.text,
           },
         ]}
       >
@@ -83,7 +83,7 @@ export function Wordmark({ size = 22, inverse = false }: { size?: number; invers
         <AppText
           style={[
             styles.wordmark,
-            { fontSize: size, color: inverse ? colors.onPrimary : colors.primary },
+            { fontSize: size, color: inverse ? colors.onVideo : colors.primary },
           ]}
         >
           {" "}

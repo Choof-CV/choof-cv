@@ -8,7 +8,7 @@ import {
   View,
   type TextInputProps,
 } from "react-native";
-import { colors, radius, spacing, typography } from "../theme/tokens.ts";
+import { colors, colorScheme, radius, spacing, typography } from "../theme/tokens.ts";
 import { useInputFont } from "./AppText.tsx";
 import { Icon } from "./Icon.tsx";
 
@@ -44,6 +44,7 @@ export function SearchBar({
     <View style={[styles.bar, dark && styles.dark, focused && !dark && styles.focused]}>
       <Icon name="search" size={20} color={iconColor} />
       <TextInput
+        keyboardAppearance={colorScheme}
         accessibilityLabel={label}
         value={value}
         onChangeText={onChangeText}
@@ -107,7 +108,7 @@ const styles = StyleSheet.create({
     textAlign: I18nManager.isRTL ? "right" : "left",
   },
   inputDark: {
-    color: colors.onPrimary,
+    color: colors.onVideo,
   },
   clear: {
     padding: spacing.xs,

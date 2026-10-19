@@ -42,10 +42,10 @@ export function SpeedMeetingsButton({
           pressed && styles.pressed,
         ]}
       >
-        <PulsingDot color={solid ? colors.onPrimary : colors.speedMeeting} />
+        <PulsingDot color={solid ? colors.onVideo : colors.speedMeeting} />
         <AppText
           variant="label"
-          style={[styles.pillText, { color: solid ? colors.onPrimary : colors.speedMeeting }]}
+          style={[styles.pillText, { color: solid ? colors.onVideo : colors.speedMeeting }]}
           numberOfLines={1}
         >
           {t("speedMeetings.liveNow", { count: liveCountLabel(live) })}
@@ -53,7 +53,7 @@ export function SpeedMeetingsButton({
         <Icon
           name="speedMeeting"
           size={22}
-          color={solid ? colors.onPrimary : colors.speedMeeting}
+          color={solid ? colors.onVideo : colors.speedMeeting}
           strokeWidth={2}
         />
       </Pressable>

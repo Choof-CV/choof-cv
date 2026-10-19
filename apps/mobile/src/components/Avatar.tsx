@@ -106,7 +106,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   initials: {
-    color: colors.onPrimary,
+    // Initiales blanches sur les gris foncés de la palette (dans les deux modes).
+    color: colors.onVideo,
     fontWeight: "800",
     letterSpacing: 0.3,
   },

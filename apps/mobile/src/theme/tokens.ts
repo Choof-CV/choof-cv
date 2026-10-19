@@ -1,8 +1,13 @@
 // Jetons de design CHOOF CV : direction « noir et blanc » (maquette du 11/10/2026, choisie par Omar).
 // Proposition de design : palette et typographie non validées officiellement par Choof CV ; wordmark provisoire.
 // Espacements et alignements en propriétés logiques (start/end) uniquement, pour le RTL.
+//
+// Mode sombre (demande du 19/10/2026) : la palette suit l'apparence du téléphone AU LANCEMENT (fixée par
+// theme/colorScheme.ts, importé en premier par index.ts) ; un changement d'apparence s'applique au lancement suivant.
+// Deux blancs à ne pas confondre : `onPrimary` (texte sur l'action principale : blanc en clair, noir en sombre,
+// l'action devenant blanche) et `onVideo` (texte et pictogrammes sur la vidéo, le rouge ou un voile : toujours blanc).
 
-export const colors = {
+const light = {
   primary: "#0A0A0A",
   /** Appui sur une action noire, et texte sur les teintes claires. */
   primaryDark: "#262626",
@@ -48,6 +53,14 @@ export const colors = {
   glass: "rgba(255, 255, 255, 0.14)",
   glassBorder: "rgba(255, 255, 255, 0.22)",
   onPrimary: "#FFFFFF",
+  /** Texte et pictogrammes sur la vidéo, le rouge Speed Meeting, une erreur pleine ou un voile : toujours blanc. */
+  onVideo: "#FFFFFF",
+  /** Texte sur une pastille blanche posée sur la vidéo : toujours noir. */
+  videoInk: "#0A0A0A",
+  /** Blocs de chargement (squelettes). */
+  skeleton: "#EDEDED",
+  /** Bordure d'une action de suppression. */
+  dangerBorder: "#F0C6C2",
   disabled: "#D4D4D4",
   /** Action désactivée : fond gris et texte gris (jamais de blanc sur gris clair, illisible). */
   disabledSurface: "#EDEDED",
@@ -57,7 +70,67 @@ export const colors = {
   primaryPressed: "#262626",
   danger: "#B42318",
   dangerSurface: "#FDECEB",
-} as const;
+};
+
+export type Palette = typeof light;
+
+/**
+ * Palette sombre : fonds presque noirs étagés (fond, surface, zones secondaires), texte presque blanc ; l'action
+ * principale devient blanche (texte noir). Contrastes sur #0A0A0A : texte 18:1, secondaire 8,2:1, tertiaire 5,6:1.
+ * Le rouge Speed Meeting et les surfaces vidéo ne changent pas.
+ */
+const dark: Palette = {
+  primary: "#F5F5F5",
+  primaryDark: "#D4D4D4",
+  primaryTint: "#1F1F1F",
+  primaryTintStrong: "#2A2A2A",
+  accent: "#F5F5F5",
+  accentTint: "#1F1F1F",
+  accentInk: "#F5F5F5",
+  onAccent: "#0A0A0A",
+  background: "#0A0A0A",
+  surface: "#141414",
+  surfaceMuted: "#1C1C1C",
+  text: "#F5F5F5",
+  textSecondary: "#ABABAB",
+  textTertiary: "#8C8C8C",
+  border: "#262626",
+  borderStrong: "#3A3A3A",
+  success: "#F5F5F5",
+  successTint: "#1F1F1F",
+  warning: "#F5F5F5",
+  warningTint: "#1F1F1F",
+  error: "#F97066",
+  errorTint: "#3A1512",
+  info: "#F5F5F5",
+  infoTint: "#1F1F1F",
+  live: "#E5484D",
+  speedMeeting: "#D92D20",
+  speedMeetingPressed: "#B42318",
+  speedMeetingTint: "#3A1512",
+  video: "#0A0A0A",
+  overlay: "rgba(0, 0, 0, 0.6)",
+  glass: "rgba(255, 255, 255, 0.14)",
+  glassBorder: "rgba(255, 255, 255, 0.22)",
+  onPrimary: "#0A0A0A",
+  onVideo: "#FFFFFF",
+  videoInk: "#0A0A0A",
+  skeleton: "#262626",
+  dangerBorder: "#5C2420",
+  disabled: "#3A3A3A",
+  disabledSurface: "#262626",
+  disabledText: "#6E6E6E",
+  textMuted: "#ABABAB",
+  primaryPressed: "#D4D4D4",
+  danger: "#F97066",
+  dangerSurface: "#3A1512",
+};
+
+/** Apparence retenue au lancement (theme/colorScheme.ts) ; clair par défaut (tests, première image). */
+export const colorScheme: "light" | "dark" =
+  (globalThis as { __choofColorScheme?: string }).__choofColorScheme === "dark" ? "dark" : "light";
+
+export const colors: Palette = colorScheme === "dark" ? dark : light;
 
 /** Échelle 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40. */
 export const spacing = {
@@ -116,3 +189,7 @@ export const shadow = {
     elevation: 8,
   },
 } as const;
+
+/** Barre d'état des écrans ordinaires : texte sombre en mode clair, clair en mode sombre. */
+export const statusBarStyle: "dark-content" | "light-content" =
+  colorScheme === "dark" ? "light-content" : "dark-content";

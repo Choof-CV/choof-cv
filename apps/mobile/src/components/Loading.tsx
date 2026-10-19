@@ -26,7 +26,7 @@ export function Loading({ label, fullScreen = false, inverse = false }: LoadingP
       accessibilityRole="progressbar"
       accessibilityLabel={label}
     >
-      <ActivityIndicator color={inverse ? colors.onPrimary : colors.primary} />
+      <ActivityIndicator color={inverse ? colors.onVideo : colors.primary} />
       {label === undefined ? null : (
         <AppText variant="caption" tone={inverse ? "inverse" : "muted"}>
           {label}
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   skeleton: {
-    backgroundColor: "#EDEDED",
+    backgroundColor: colors.skeleton,
   },
   card: {
     backgroundColor: colors.surface,

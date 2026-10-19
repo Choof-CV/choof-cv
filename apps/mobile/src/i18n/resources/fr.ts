@@ -384,6 +384,7 @@ export const fr = {
       hint: "Un profil complet est plus facile à découvrir pour les recruteurs.",
       optional: "Facultatif",
       requiredToApply: "Nécessaire pour postuler",
+      more: "+ {{count}} autre(s) étape(s) ensuite",
       items: {
         headline: "Ajouter un titre professionnel",
         city: "Indiquer votre ville",
@@ -894,6 +895,8 @@ export const fr = {
       requiredLegend: "Obligatoire",
       preferredLegend: "Souhaitée",
       readMore: "Lire la suite",
+      facts: "En bref",
+      publishedOn: "Publiée le",
       readLess: "Réduire",
     },
     favorite: {
@@ -1420,6 +1423,8 @@ export const fr = {
     you: "Vous : {{text}}",
     attachment: "Pièce jointe : {{name}}",
     noMessage: "Aucun message pour le moment",
+    today: "Aujourd'hui",
+    yesterday: "Hier",
     start: "Écrivez votre premier message.",
     loadingMessages: "Chargement des messages…",
     loadOlder: "Messages plus anciens",

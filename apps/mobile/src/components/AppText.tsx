@@ -5,7 +5,15 @@ import { withFont } from "../theme/fonts.ts";
 import { colors, typography, type TypographyVariant } from "../theme/tokens.ts";
 
 export type TextTone =
-  "default" | "muted" | "subtle" | "primary" | "danger" | "success" | "warning" | "inverse";
+  | "default"
+  | "muted"
+  | "subtle"
+  | "primary"
+  | "danger"
+  | "success"
+  | "warning"
+  | "inverse"
+  | "onPrimary";
 
 const toneColors: Record<TextTone, string> = {
   default: colors.text,
@@ -15,7 +23,10 @@ const toneColors: Record<TextTone, string> = {
   danger: colors.error,
   success: colors.success,
   warning: colors.warning,
-  inverse: colors.onPrimary,
+  /** Sur la vidéo, un voile ou le rouge : toujours blanc. */
+  inverse: colors.onVideo,
+  /** Sur l'action principale (blanc en mode clair, noir en mode sombre). */
+  onPrimary: colors.onPrimary,
 };
 
 export interface AppTextProps extends TextProps {

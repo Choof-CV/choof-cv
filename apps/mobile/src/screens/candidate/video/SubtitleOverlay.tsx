@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   text: {
-    color: colors.onPrimary,
+    color: colors.onVideo,
     backgroundColor: "rgba(0, 0, 0, 0.62)",
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,

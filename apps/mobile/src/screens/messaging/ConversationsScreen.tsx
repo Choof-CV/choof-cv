@@ -11,7 +11,7 @@ import {
   LIST_POLL_MS,
 } from "../../services/messaging/index.ts";
 import { useNotificationCounts } from "../../state/NotificationsProvider.tsx";
-import { colors, radius, shadow, spacing } from "../../theme/tokens.ts";
+import { colors, radius, spacing } from "../../theme/tokens.ts";
 import { ListFooter, ListStatus, usePagedList } from "../candidate/jobs/JobParts.tsx";
 import { NotificationsBell } from "../notifications/NotificationsBell.tsx";
 import { counterpartName, timeLabel, useMessagingSession } from "./MessagingParts.tsx";
@@ -67,6 +67,8 @@ export function ConversationsScreen() {
       <FlatList
         data={state.status === "ready" ? state.page.items : []}
         keyExtractor={keyOf}
+        // Lignes plates séparées par un filet aligné sur le texte, comme les messageries connues.
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => {
           const name = counterpartName(item, t);
           const unread = item.unreadCount > 0;
@@ -179,17 +181,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.ms,
-    marginHorizontal: spacing.ml,
-    marginBottom: spacing.sm,
-    padding: 14,
-    borderRadius: radius.lg,
-    ...shadow.soft,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingHorizontal: spacing.ml,
+    paddingVertical: spacing.ms,
+    backgroundColor: colors.background,
   },
   pressed: {
-    opacity: 0.85,
+    backgroundColor: colors.surfaceMuted,
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+    marginStart: spacing.ml + 48 + spacing.ms,
   },
   flex: {
     flex: 1,

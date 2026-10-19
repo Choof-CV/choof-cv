@@ -58,8 +58,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               },
             ]}
           >
-            <Icon name={toast.icon} size={18} color={colors.onPrimary} />
-            <AppText variant="bodySmall" tone="inverse" style={styles.text}>
+            {/* Couleurs inversées par rapport au fond de l'écran, en mode clair comme en mode sombre. */}
+            <Icon name={toast.icon} size={18} color={colors.background} />
+            <AppText variant="bodySmall" style={[styles.text, { color: colors.background }]}>
               {toast.message}
             </AppText>
           </Animated.View>

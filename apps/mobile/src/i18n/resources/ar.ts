@@ -375,6 +375,7 @@ export const ar = {
       hint: "الملف المكتمل يسهل على مسؤولي التوظيف اكتشافك.",
       optional: "اختياري",
       requiredToApply: "مطلوب للتقدم للعرض",
+      more: "+ {{count}} خطوة أخرى بعد ذلك",
       items: {
         headline: "إضافة مسمّى مهني",
         city: "تحديد مدينتك",
@@ -875,6 +876,8 @@ export const ar = {
       requiredLegend: "إلزامية",
       preferredLegend: "مرغوبة",
       readMore: "قراءة المزيد",
+      facts: "باختصار",
+      publishedOn: "تاريخ النشر",
       readLess: "عرض أقل",
     },
     favorite: {
@@ -1388,6 +1391,8 @@ export const ar = {
     you: "أنت: {{text}}",
     attachment: "مرفق: {{name}}",
     noMessage: "لا توجد رسائل حاليًا",
+    today: "اليوم",
+    yesterday: "أمس",
     start: "اكتب رسالتك الأولى.",
     loadingMessages: "جارٍ تحميل الرسائل…",
     loadOlder: "رسائل أقدم",

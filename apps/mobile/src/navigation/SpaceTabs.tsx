@@ -3,6 +3,7 @@ import {
   type BottomTabNavigationOptions,
 } from "@react-navigation/bottom-tabs";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
 import { Icon, type IconName, useNavigationFont } from "../components/index.ts";
 import { CandidateProfileScreen } from "../screens/candidate/CandidateProfileScreen.tsx";
 import { ApplicationsScreen } from "../screens/candidate/jobs/ApplicationsScreen.tsx";
@@ -11,8 +12,9 @@ import { ConversationsScreen } from "../screens/messaging/ConversationsScreen.ts
 import { CompanyScreen } from "../screens/recruiter/CompanyScreen.tsx";
 import { DiscoveryFeedScreen } from "../screens/recruiter/discovery/DiscoveryFeedScreen.tsx";
 import { RecruiterJobsScreen } from "../screens/recruiter/RecruiterJobsScreen.tsx";
+import { haptic } from "../services/haptics.ts";
 import { useNotificationCounts } from "../state/NotificationsProvider.tsx";
-import { colors } from "../theme/tokens.ts";
+import { colors, radius } from "../theme/tokens.ts";
 import type { Space, SpaceTabParamList } from "./types.ts";
 
 const Tab = createBottomTabNavigator<SpaceTabParamList>();
@@ -48,7 +50,7 @@ const TABS: Readonly<Record<Space, readonly TabDefinition[]>> = {
 /** Barre sombre et translucide au-dessus du fil vidéo (Talents). */
 const DARK_TAB: BottomTabNavigationOptions = {
   tabBarStyle: { backgroundColor: colors.video, borderTopColor: "rgba(255, 255, 255, 0.08)" },
-  tabBarActiveTintColor: colors.onPrimary,
+  tabBarActiveTintColor: colors.onVideo,
   tabBarInactiveTintColor: "rgba(255, 255, 255, 0.6)",
 };
 
@@ -64,7 +66,16 @@ function SpaceTabs({ space }: { space: Space }) {
         tabBarInactiveTintColor: colors.textTertiary,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         // Libellés dans la police de l'application (IBM Plex Sans, ou arabe), comme le reste du texte.
-        tabBarLabelStyle: { fontSize: 11, letterSpacing: 0.2, ...labelFont },
+        tabBarLabelStyle: { fontSize: 11, letterSpacing: 0.2, marginTop: 2, ...labelFont },
+        tabBarItemStyle: { paddingTop: 4 },
+        // Pastille de non-lus en noir et blanc, comme le reste de l'interface.
+        tabBarBadgeStyle: {
+          backgroundColor: colors.primary,
+          color: colors.onPrimary,
+          fontSize: 11,
+          borderWidth: 1.5,
+          borderColor: colors.surface,
+        },
       }}
     >
       {TABS[space].map(({ name, feature, icon }) => (
@@ -73,14 +84,23 @@ function SpaceTabs({ space }: { space: Space }) {
           name={name}
           options={{
             title: t(`navigation.tabs.${feature}`),
+            // Onglet actif : pastille derrière le pictogramme (repérable d'un coup d'œil, sans couleur).
             tabBarIcon: ({ color, focused }) => (
-              <Icon name={icon} size={24} color={color} strokeWidth={focused ? 2.1 : 1.75} />
+              <View
+                style={[
+                  styles.pill,
+                  focused && (feature === "discover" ? styles.pillDark : styles.pillLight),
+                ]}
+              >
+                <Icon name={icon} size={22} color={color} strokeWidth={focused ? 2.1 : 1.75} />
+              </View>
             ),
             ...(feature === "discover" ? DARK_TAB : null),
             ...(feature === "messaging" && counts.unreadMessages > 0
               ? { tabBarBadge: counts.unreadMessages > 99 ? "99+" : counts.unreadMessages }
               : null),
           }}
+          listeners={{ tabPress: () => haptic("select") }}
         >
           {() => <TabContent space={space} feature={feature} />}
         </Tab.Screen>
@@ -101,6 +121,22 @@ function TabContent({ space, feature }: { space: Space; feature: Feature }) {
   }
   return <RecruiterJobsScreen mode={feature === "applications" ? "applications" : "jobs"} />;
 }
+
+const styles = StyleSheet.create({
+  pill: {
+    width: 56,
+    height: 30,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pillLight: {
+    backgroundColor: colors.primaryTintStrong,
+  },
+  pillDark: {
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
+  },
+});
 
 export function CandidateTabs() {
   return <SpaceTabs space="candidate" />;

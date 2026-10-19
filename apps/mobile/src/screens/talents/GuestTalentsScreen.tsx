@@ -32,7 +32,7 @@ import { referentialLabel } from "../../services/referentials/index.ts";
 import { type PublicTalent, talentsApi } from "../../services/talents/index.ts";
 import type { Subtitles } from "../../services/videoCv/subtitles.ts";
 import { useLanguage } from "../../state/LanguageProvider.tsx";
-import { colors, spacing } from "../../theme/tokens.ts";
+import { colors, spacing, statusBarStyle } from "../../theme/tokens.ts";
 import { ListFooter, usePagedList } from "../candidate/jobs/JobParts.tsx";
 import { FeedVideo } from "../recruiter/discovery/FeedVideo.tsx";
 
@@ -89,7 +89,7 @@ export function GuestTalentsScreen({ navigation }: Props) {
   useFocusEffect(
     useCallback(() => {
       StatusBar.setBarStyle("light-content");
-      return () => StatusBar.setBarStyle("dark-content");
+      return () => StatusBar.setBarStyle(statusBarStyle);
     }, []),
   );
   useEffect(() => {
@@ -169,7 +169,7 @@ export function GuestTalentsScreen({ navigation }: Props) {
             <RefreshControl
               refreshing={state.refreshing}
               onRefresh={resetAndRefresh}
-              tintColor={colors.onPrimary}
+              tintColor={colors.onVideo}
             />
           }
           ListFooterComponent={<ListFooter state={state} onRetry={() => void loadMore()} />}
@@ -202,7 +202,7 @@ export function GuestTalentsScreen({ navigation }: Props) {
                 >
                   {active && paused ? (
                     <View style={styles.center}>
-                      <Icon name="play" size={54} color={colors.onPrimary} />
+                      <Icon name="play" size={54} color={colors.onVideo} />
                     </View>
                   ) : null}
                 </Pressable>

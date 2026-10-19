@@ -75,6 +75,9 @@ const VISIBILITY_ICONS: Record<Visibility, IconName> = {
  * Profil du candidat connecté (CDC §6.2, §6.3) : identité et disponibilité en tête, CV vidéo mis en avant,
  * progression du profil, visibilité réglable en un geste (§5), rubriques repliables.
  */
+/** Étapes de complétion affichées à la fois (les suivantes apparaissent quand celles-ci sont faites). */
+const NEXT_STEPS = 3;
+
 export function CandidateProfileScreen() {
   const { t } = useTranslation();
   const mutation = useRef(createSingleFlight());
@@ -296,16 +299,6 @@ export function CandidateProfileScreen() {
         </Card>
       )}
 
-      {/* Lot 3.E : CV vidéo (§6.3), élément central du profil, placé en premier. */}
-      <SearchPreferencesCard token={token} language={language} />
-      <VideoCvCard
-        token={token}
-        language={language}
-        profileExists={profile !== null}
-        onSessionExpired={onSessionExpired}
-        onStatusChange={onVideoStatus}
-      />
-
       {profile === null ? null : (
         <Card padded={false}>
           <View style={styles.completion}>
@@ -324,7 +317,8 @@ export function CandidateProfileScreen() {
               </AppText>
             </View>
           </View>
-          {completion.missing.map((item) => (
+          {/* Les prochaines étapes seulement : une liste courte se termine, une longue décourage. */}
+          {completion.missing.slice(0, NEXT_STEPS).map((item) => (
             <View key={item} style={styles.missing}>
               <View style={styles.plus}>
                 <Icon name="plus" size={18} color={colors.primary} strokeWidth={2.2} />
@@ -343,8 +337,23 @@ export function CandidateProfileScreen() {
               </View>
             </View>
           ))}
+          {completion.missing.length > NEXT_STEPS ? (
+            <AppText variant="caption" tone="muted" style={styles.moreSteps}>
+              {t("profile.completion.more", { count: completion.missing.length - NEXT_STEPS })}
+            </AppText>
+          ) : null}
         </Card>
       )}
+
+      {/* Lot 3.E : CV vidéo (§6.3), élément central du profil, juste après la progression. */}
+      <VideoCvCard
+        token={token}
+        language={language}
+        profileExists={profile !== null}
+        onSessionExpired={onSessionExpired}
+        onStatusChange={onVideoStatus}
+      />
+      <SearchPreferencesCard token={token} language={language} />
 
       <Card
         title={t("profile.sections.information")}
@@ -598,6 +607,10 @@ const styles = StyleSheet.create({
   caption: {
     fontSize: 13,
     lineHeight: 18,
+  },
+  moreSteps: {
+    paddingHorizontal: spacing.ml,
+    paddingBottom: spacing.ms,
   },
   missing: {
     flexDirection: "row",

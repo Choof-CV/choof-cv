@@ -11,9 +11,12 @@ import type { PickedFile } from "../candidateMedia/types.ts";
 import {
   checkAttachment,
   CLOSED_NOTICES,
+  dayKey,
+  dayKind,
   describeMessagingError,
   describeUploadError,
   formatSize,
+  hourLabel,
   mergeMessages,
   messageText,
 } from "./messaging.ts";
@@ -385,5 +388,19 @@ describe("messagerie : erreurs et règles d'affichage", () => {
     for (const key of Object.keys(fr.messaging.errors))
       assert.ok(keys.has(`messaging.errors.${key}`));
     assert.deepEqual(flattenKeys(ar.messaging), flattenKeys(fr.messaging));
+  });
+});
+
+describe("messagerie : séparateurs de jour et heure des messages", () => {
+  it("aujourd'hui, hier, puis la date ; heure locale sur chaque bulle", () => {
+    const now = new Date(2026, 9, 18, 15, 0);
+    const at = (day: number, hour: number) => new Date(2026, 9, day, hour, 5).toISOString();
+    assert.equal(dayKind(at(18, 9), now), "today");
+    assert.equal(dayKind(at(17, 23), now), "yesterday");
+    assert.equal(dayKind(at(3, 8), now), "03/10/2026");
+    assert.equal(dayKey(at(18, 9)), dayKey(at(18, 22)));
+    assert.notEqual(dayKey(at(18, 9)), dayKey(at(17, 9)));
+    assert.equal(hourLabel(at(18, 9)), "09:05");
+    assert.equal(hourLabel("pas une date"), "");
   });
 });

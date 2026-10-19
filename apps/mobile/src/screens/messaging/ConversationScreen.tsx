@@ -34,7 +34,10 @@ import {
   CONVERSATION_POLL_MS,
   describeMessagingError,
   describeUploadError,
+  dayKey,
+  dayKind,
   formatSize,
+  hourLabel,
   type Message,
   MESSAGE_MAX_LENGTH,
   type MessagingErrorView,
@@ -43,9 +46,9 @@ import {
   type ReportTarget,
 } from "../../services/messaging/index.ts";
 import { useNotificationCounts } from "../../state/NotificationsProvider.tsx";
-import { colors, radius, spacing } from "../../theme/tokens.ts";
+import { colors, colorScheme, radius, spacing } from "../../theme/tokens.ts";
 import { openAttachment, pickImage, pickPdf } from "./attachmentDevice.ts";
-import { counterpartName, ReportSheet, timeLabel, useMessagingSession } from "./MessagingParts.tsx";
+import { counterpartName, ReportSheet, useMessagingSession } from "./MessagingParts.tsx";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Conversation">;
 type Load =
@@ -343,17 +346,35 @@ export function ConversationScreen({ route, navigation }: Props) {
               ) : null}
             </View>
           }
-          renderItem={({ item }) => (
-            <MessageBubble
-              message={item}
-              onOpen={() => void open(item)}
-              onReport={
-                item.mine || item.kind === "SYSTEM"
-                  ? undefined
-                  : () => setReportTarget({ type: "MESSAGE", id: item.id })
-              }
-            />
-          )}
+          renderItem={({ item, index }) => {
+            // Liste inversée (plus récent en bas) : le séparateur de jour précède le premier message de chaque jour.
+            const older = messages[index + 1];
+            const firstOfDay =
+              older === undefined || dayKey(older.createdAt) !== dayKey(item.createdAt);
+            const day = dayKind(item.createdAt);
+            return (
+              <View style={styles.cell}>
+                {firstOfDay ? (
+                  <AppText variant="caption" tone="muted" style={styles.day}>
+                    {day === "today"
+                      ? t("messaging.today")
+                      : day === "yesterday"
+                        ? t("messaging.yesterday")
+                        : day}
+                  </AppText>
+                ) : null}
+                <MessageBubble
+                  message={item}
+                  onOpen={() => void open(item)}
+                  onReport={
+                    item.mine || item.kind === "SYSTEM"
+                      ? undefined
+                      : () => setReportTarget({ type: "MESSAGE", id: item.id })
+                  }
+                />
+              </View>
+            );
+          }}
         />
         {error === null ? null : (
           <AppText tone="danger" accessibilityRole="alert" style={styles.error}>
@@ -370,6 +391,7 @@ export function ConversationScreen({ route, navigation }: Props) {
               onPress={() => setAttachOpen(true)}
             />
             <TextInput
+              keyboardAppearance={colorScheme}
               value={draft}
               onChangeText={setDraft}
               placeholder={t("messaging.composer.placeholder")}
@@ -517,7 +539,7 @@ function MessageBubble({
     return (
       <View style={styles.system}>
         <AppText variant="caption" tone="muted" style={styles.center}>
-          {text} · {timeLabel(message.createdAt)}
+          {text} · {hourLabel(message.createdAt)}
         </AppText>
       </View>
     );
@@ -525,11 +547,20 @@ function MessageBubble({
   const size = message.attachment === null ? null : formatSize(message.attachment.sizeBytes);
   return (
     <View style={[styles.row, message.mine ? styles.rowMine : styles.rowTheirs]}>
+      {/* Signalement par appui long (et action d'accessibilité) : aucun drapeau à côté de chaque message. */}
       <Pressable
         onLongPress={onReport}
         accessibilityHint={
           onReport === undefined ? undefined : t("messaging.actions.reportMessage")
         }
+        accessibilityActions={
+          onReport === undefined
+            ? undefined
+            : [{ name: "report", label: t("messaging.actions.reportMessage") }]
+        }
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === "report") onReport?.();
+        }}
         style={[styles.bubble, message.mine ? styles.mine : styles.theirs]}
       >
         {message.attachment === null || size === null ? (
@@ -564,17 +595,9 @@ function MessageBubble({
           variant="caption"
           style={[styles.time, message.mine ? styles.mineMuted : styles.muted]}
         >
-          {timeLabel(message.createdAt)}
+          {hourLabel(message.createdAt)}
         </AppText>
       </Pressable>
-      {onReport === undefined ? null : (
-        <IconButton
-          icon="flag"
-          size={36}
-          label={t("messaging.actions.reportMessage")}
-          onPress={onReport}
-        />
-      )}
     </View>
   );
 }
@@ -609,6 +632,14 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
     // Liste inversée : contenu remis à l'endroit.
     transform: [{ scaleY: -1 }],
+  },
+  cell: {
+    gap: spacing.sm,
+  },
+  day: {
+    alignSelf: "center",
+    marginVertical: spacing.sm,
+    fontWeight: "600",
   },
   system: {
     alignSelf: "center",
@@ -649,7 +680,8 @@ const styles = StyleSheet.create({
     color: colors.onPrimary,
   },
   mineMuted: {
-    color: "rgba(255, 255, 255, 0.8)",
+    color: colors.onPrimary,
+    opacity: 0.75,
   },
   muted: {
     color: colors.textSecondary,

@@ -97,7 +97,7 @@ function StateIcon({ name, tone }: { name: IconName; tone: "error" | "neutral" |
   const look = {
     error: { backgroundColor: colors.errorTint, color: colors.error },
     neutral: { backgroundColor: colors.surfaceMuted, color: colors.textSecondary },
-    inverse: { backgroundColor: colors.glass, color: colors.onPrimary },
+    inverse: { backgroundColor: colors.glass, color: colors.onVideo },
   }[tone];
   return (
     <View style={[styles.icon, { backgroundColor: look.backgroundColor }]}>

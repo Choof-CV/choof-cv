@@ -106,7 +106,7 @@ export function FeedVideo({
       ) : null}
       {state === "play" && (status === "error" || retryFailed) ? (
         <View style={[styles.center, styles.veil]}>
-          <Icon name="alert" size={34} color={colors.onPrimary} />
+          <Icon name="alert" size={34} color={colors.onVideo} />
           <AppText tone="inverse" variant="label" style={styles.text}>
             {t("videoCv.playbackFailed")}
           </AppText>

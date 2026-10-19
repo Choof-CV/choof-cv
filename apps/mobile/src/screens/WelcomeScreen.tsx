@@ -125,7 +125,7 @@ function Hero() {
       <VideoIllustration variant={variant} />
       <Scrim style={styles.fanShade} toOpacity={0.88} />
       <View style={styles.fanPlay}>
-        <Icon name="play" size={12} color={colors.onPrimary} />
+        <Icon name="play" size={12} color={colors.onVideo} />
       </View>
       <View style={styles.fanMeta}>
         {position === "center" ? (
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     flex: 1,
-    color: "#0A0A0A",
+    color: colors.text,
   },
   hero: {
     height: 290,
