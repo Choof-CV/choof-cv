@@ -4,6 +4,7 @@ import {
 } from "../screens/campaigns/CampaignsScreen.tsx";
 import { CampaignEditorScreen } from "../screens/campaigns/CampaignEditorScreen.tsx";
 import {
+  DarkTheme,
   DefaultTheme,
   NavigationContainer,
   type Theme,
@@ -19,7 +20,7 @@ import { I18nManager, StatusBar, StyleSheet, View } from "react-native";
 import {
   Button,
   ErrorState,
-  Loading,
+  LaunchScreen,
   SpeedMeetingAccent,
   useNavigationFont,
   useToast,
@@ -65,16 +66,17 @@ import { GuestTalentsScreen } from "../screens/talents/GuestTalentsScreen.tsx";
 import { WelcomeScreen } from "../screens/WelcomeScreen.tsx";
 import { sessionAccess } from "../services/auth/session.ts";
 import { useSession } from "../state/SessionProvider.tsx";
-import { colors, spacing } from "../theme/tokens.ts";
+import { colors, colorScheme, spacing, statusBarStyle } from "../theme/tokens.ts";
 import { CandidateTabs, RecruiterTabs } from "./SpaceTabs.tsx";
 import type { RootStackParamList } from "./types.ts";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+const baseTheme = colorScheme === "dark" ? DarkTheme : DefaultTheme;
 const navigationTheme: Theme = {
-  ...DefaultTheme,
+  ...baseTheme,
   colors: {
-    ...DefaultTheme.colors,
+    ...baseTheme.colors,
     primary: colors.primary,
     background: colors.background,
     card: colors.surface,
@@ -118,7 +120,7 @@ function SessionUnreachable() {
   const { retryRestore, continueSignedOut } = useSession();
   return (
     <View style={styles.unreachable}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={statusBarStyle} />
       <ErrorState
         title={t("session.unreachableTitle")}
         message={t("session.unreachableMessage")}
@@ -165,7 +167,8 @@ export function RootNavigator() {
   }, [state, showToast, t]);
 
   if (access === "loading") {
-    return <Loading fullScreen label={t("session.restoring")} />;
+    // Même écran que le démarrage (logo) : aucune rupture entre le lancement et la restauration de la session.
+    return <LaunchScreen label={t("session.restoring")} />;
   }
   if (access === "unreachable") {
     return <SessionUnreachable />;
@@ -180,7 +183,7 @@ export function RootNavigator() {
       theme={navigationTheme}
       direction={I18nManager.isRTL ? "rtl" : "ltr"}
     >
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={statusBarStyle} />
       <Stack.Navigator
         screenOptions={{
           ...screenOptions,

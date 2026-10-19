@@ -39,7 +39,7 @@ import { colors, spacing } from "../../../theme/tokens.ts";
 import { matchingApi } from "../../../services/matching/index.ts";
 import { MatchPanel, useMatch } from "../../matching/MatchParts.tsx";
 import { ReportSheet } from "../../messaging/MessagingParts.tsx";
-import { experienceText, FactChip, useCandidateSession } from "./JobParts.tsx";
+import { experienceText, useCandidateSession } from "./JobParts.tsx";
 
 type Props = NativeStackScreenProps<RootStackParamList, "JobDetail">;
 type Load =
@@ -222,6 +222,7 @@ export function JobDetailScreen({ route, navigation }: Props) {
 
   return (
     <Screen footer={footer}>
+      {/* En-tête épuré : entreprise, intitulé et une ligne d'essentiel (aucune information répétée plus bas). */}
       <View style={styles.hero}>
         <Monogram name={job.company.name} size={64} />
         <AppText variant="label" style={styles.company}>
@@ -234,97 +235,130 @@ export function JobDetailScreen({ route, navigation }: Props) {
         <AppText variant="h1" accessibilityRole="header" style={styles.center}>
           {job.title}
         </AppText>
-        {job.city === null ? null : (
-          <FactChip
-            icon="mapPin"
-            label={[label(job.city), job.remotePossible ? t("jobs.card.remote") : null]
-              .filter((part): part is string => part !== null)
-              .join(" · ")}
-          />
+        <AppText tone="muted" style={styles.center}>
+          {[
+            job.contractType === null ? null : label(job.contractType),
+            job.city === null ? null : label(job.city),
+            job.remotePossible ? t("jobs.card.remote") : null,
+          ]
+            .filter((part): part is string => part !== null)
+            .join(" · ")}
+        </AppText>
+        {closing === null && job.availability === "OPEN" ? null : (
+          <View style={styles.badges}>
+            {closing === null ? null : (
+              <Badge
+                label={
+                  closing === 0
+                    ? t("jobs.card.closesToday")
+                    : t("jobs.card.closesIn", { count: closing })
+                }
+                tone="warning"
+              />
+            )}
+            {job.availability === "OPEN" ? null : (
+              <Badge label={t(`jobs.card.availability.${job.availability}`)} tone="warning" />
+            )}
+          </View>
         )}
-        <View style={styles.badges}>
-          {job.contractType === null ? null : (
-            <Badge label={label(job.contractType)} tone="primary" dot={false} />
-          )}
-          {job.publishedAt === null ? null : (
-            <Badge
-              label={t("jobs.detail.published", { date: formatDate(job.publishedAt) })}
-              dot={false}
-            />
-          )}
-          {closing === null ? null : (
-            <Badge
-              label={
-                closing === 0
-                  ? t("jobs.card.closesToday")
-                  : t("jobs.card.closesIn", { count: closing })
-              }
-              tone="warning"
-            />
-          )}
-          {job.availability === "OPEN" ? null : (
-            <Badge label={t(`jobs.card.availability.${job.availability}`)} tone="warning" />
-          )}
-        </View>
       </View>
 
-      <Card padded={false}>
-        <View style={styles.grid}>
-          <GridCell
-            icon="fileText"
-            label={t("jobs.detail.contract")}
-            value={label(job.contractType)}
-          />
-          <GridCell
-            icon="clock"
-            label={t("jobs.detail.experience")}
-            value={experienceText(t, job.minExperienceYears)}
-          />
-          <GridCell icon="mapPin" label={t("jobs.detail.location")} value={label(job.city)} />
-          <GridCell
-            icon="building"
-            label={t("jobs.detail.remote")}
-            value={job.remotePossible ? t("jobs.detail.remoteYes") : t("jobs.detail.remoteNo")}
-          />
-          <GridCell
-            icon="calendar"
-            label={t("jobs.detail.deadline")}
-            value={job.closesAt === null ? t("jobs.detail.notSpecified") : formatDate(job.closesAt)}
-          />
-          <GridCell icon="tag" label={t("jobs.detail.occupation")} value={label(job.occupation)} />
-          <GridCell icon="briefcase" label={t("jobs.detail.sector")} value={label(job.sector)} />
-          <GridCell
-            icon="globe"
-            label={t("jobs.detail.mobility")}
-            value={
-              job.requiresMobility ? t("jobs.detail.mobilityYes") : t("jobs.detail.mobilityNo")
-            }
-          />
-          <GridCell
-            icon="calendar"
-            label={t("jobs.detail.startDate")}
-            value={
-              job.startDate === null
-                ? t("jobs.detail.notSpecified")
-                : formatCalendarDate(job.startDate)
-            }
-          />
-          <GridCell
-            icon="grad"
-            label={t("jobs.detail.educationLevel")}
-            value={label(job.educationLevel)}
-          />
-        </View>
-      </Card>
-
+      {/* D'abord : pourquoi cette offre vous correspond (score explicable du matching). */}
       <MatchPanel state={match.state} onRetry={() => void match.reload()} />
 
       <View style={styles.section}>
-        <View style={styles.sectionHead}>
+        <AppText variant="h3" accessibilityRole="header">
+          {t("jobs.detail.description")}
+        </AppText>
+        <AppText numberOfLines={expanded ? undefined : 5}>{job.description}</AppText>
+        {job.description.length > 240 ? (
+          <TextLink
+            label={expanded ? t("jobs.detail.readLess") : t("jobs.detail.readMore")}
+            onPress={() => setExpanded(!expanded)}
+          />
+        ) : null}
+      </View>
+      {job.missions === null ? null : (
+        <View style={styles.section}>
           <AppText variant="h3" accessibilityRole="header">
-            {t("jobs.detail.skills")}
+            {t("jobs.detail.missions")}
           </AppText>
-          {job.skills.length === 0 ? null : (
+          <AppText>{job.missions}</AppText>
+        </View>
+      )}
+
+      {/* Informations connues seulement : une case « Non précisé » n'apprend rien au candidat. */}
+      <View style={styles.section}>
+        <AppText variant="h3" accessibilityRole="header">
+          {t("jobs.detail.facts")}
+        </AppText>
+        <Card padded={false}>
+          <View style={styles.grid}>
+            {(
+              [
+                [
+                  "fileText",
+                  t("jobs.detail.contract"),
+                  job.contractType === null ? null : label(job.contractType),
+                ],
+                ["clock", t("jobs.detail.experience"), experienceText(t, job.minExperienceYears)],
+                ["mapPin", t("jobs.detail.location"), job.city === null ? null : label(job.city)],
+                [
+                  "building",
+                  t("jobs.detail.remote"),
+                  job.remotePossible ? t("jobs.detail.remoteYes") : null,
+                ],
+                [
+                  "tag",
+                  t("jobs.detail.occupation"),
+                  job.occupation === null ? null : label(job.occupation),
+                ],
+                [
+                  "briefcase",
+                  t("jobs.detail.sector"),
+                  job.sector === null ? null : label(job.sector),
+                ],
+                [
+                  "globe",
+                  t("jobs.detail.mobility"),
+                  job.requiresMobility ? t("jobs.detail.mobilityYes") : null,
+                ],
+                [
+                  "calendar",
+                  t("jobs.detail.startDate"),
+                  job.startDate === null ? null : formatCalendarDate(job.startDate),
+                ],
+                [
+                  "calendar",
+                  t("jobs.detail.deadline"),
+                  job.closesAt === null ? null : formatDate(job.closesAt),
+                ],
+                [
+                  "grad",
+                  t("jobs.detail.educationLevel"),
+                  job.educationLevel === null ? null : label(job.educationLevel),
+                ],
+                [
+                  "clock",
+                  t("jobs.detail.publishedOn"),
+                  job.publishedAt === null ? null : formatDate(job.publishedAt),
+                ],
+              ] as [IconName, string, string | null][]
+            )
+              .filter((cell): cell is [IconName, string, string] => cell[2] !== null)
+              .map(([icon, cellLabel, value]) => (
+                <GridCell key={cellLabel} icon={icon} label={cellLabel} value={value} />
+              ))}
+          </View>
+        </Card>
+      </View>
+
+      {job.skills.length === 0 ? null : (
+        <View style={styles.section}>
+          <View style={styles.sectionHead}>
+            <AppText variant="h3" accessibilityRole="header">
+              {t("jobs.detail.skills")}
+            </AppText>
             <View style={styles.legend}>
               <View style={[styles.legendSwatch, styles.legendRequired]} />
               <AppText variant="caption" tone="muted">
@@ -335,11 +369,7 @@ export function JobDetailScreen({ route, navigation }: Props) {
                 {t("jobs.detail.preferredLegend")}
               </AppText>
             </View>
-          )}
-        </View>
-        {job.skills.length === 0 ? (
-          <AppText tone="muted">{t("jobs.detail.criteriaNone")}</AppText>
-        ) : (
+          </View>
           <TagList>
             {requiredSkills.map((skill) => (
               <Tag key={skill.id} label={referentialLabel(skill, language)} kind="required" />
@@ -348,16 +378,14 @@ export function JobDetailScreen({ route, navigation }: Props) {
               <Tag key={skill.id} label={referentialLabel(skill, language)} kind="optional" />
             ))}
           </TagList>
-        )}
-      </View>
+        </View>
+      )}
 
-      <View style={styles.section}>
-        <AppText variant="h3" accessibilityRole="header">
-          {t("jobs.detail.languages")}
-        </AppText>
-        {job.languages.length === 0 ? (
-          <AppText tone="muted">{t("jobs.detail.criteriaNone")}</AppText>
-        ) : (
+      {job.languages.length === 0 ? null : (
+        <View style={styles.section}>
+          <AppText variant="h3" accessibilityRole="header">
+            {t("jobs.detail.languages")}
+          </AppText>
           <Card padded={false}>
             {job.languages.map((item, index) => (
               <View key={item.id} style={[styles.langRow, index > 0 && styles.rowBorder]}>
@@ -381,27 +409,6 @@ export function JobDetailScreen({ route, navigation }: Props) {
               </View>
             ))}
           </Card>
-        )}
-      </View>
-
-      <View style={styles.section}>
-        <AppText variant="h3" accessibilityRole="header">
-          {t("jobs.detail.description")}
-        </AppText>
-        <AppText numberOfLines={expanded ? undefined : 5}>{job.description}</AppText>
-        {job.description.length > 240 ? (
-          <TextLink
-            label={expanded ? t("jobs.detail.readLess") : t("jobs.detail.readMore")}
-            onPress={() => setExpanded(!expanded)}
-          />
-        ) : null}
-      </View>
-      {job.missions === null ? null : (
-        <View style={styles.section}>
-          <AppText variant="h3" accessibilityRole="header">
-            {t("jobs.detail.missions")}
-          </AppText>
-          <AppText>{job.missions}</AppText>
         </View>
       )}
       <ReportSheet

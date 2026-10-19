@@ -25,7 +25,7 @@ const TONES: Record<BadgeTone, { background: string; color: string }> = {
   error: { background: colors.errorTint, color: colors.error },
   accent: { background: colors.accentTint, color: colors.accentInk },
   accentSolid: { background: colors.accent, color: colors.onAccent },
-  glass: { background: "rgba(255, 255, 255, 0.18)", color: colors.onPrimary },
+  glass: { background: "rgba(255, 255, 255, 0.18)", color: colors.onVideo },
 };
 
 export interface BadgeProps {
@@ -40,7 +40,7 @@ export interface BadgeProps {
 /** Badge de statut : couleur ET libellé (le sens ne repose jamais sur la seule couleur). */
 /** Accent Speed Meeting : les pastilles d'accent (ex. « Recrutement urgent ») passent en rouge. */
 const SPEED_MEETING_TONES: Partial<Record<BadgeTone, { background: string; color: string }>> = {
-  accentSolid: { background: colors.speedMeeting, color: colors.onPrimary },
+  accentSolid: { background: colors.speedMeeting, color: colors.onVideo },
   accent: { background: colors.speedMeetingTint, color: colors.speedMeeting },
   primary: { background: colors.speedMeetingTint, color: colors.speedMeeting },
 };
@@ -141,6 +141,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   tagGlass: {
-    color: colors.onPrimary,
+    color: colors.onVideo,
   },
 });

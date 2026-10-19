@@ -43,15 +43,18 @@ export function IconButton({
   style,
 }: IconButtonProps) {
   const accent = useAccent();
+  // Sur la vidéo (glass, light) et sur le rouge : couleurs fixes ; ailleurs, celles du mode clair ou sombre.
   const color =
     variant === "solid"
-      ? colors.onPrimary
+      ? accent === "speedMeeting"
+        ? colors.onVideo
+        : colors.onPrimary
       : variant === "light"
-        ? colors.primary
+        ? colors.videoInk
         : accent === "speedMeeting"
           ? colors.speedMeeting
           : variant === "glass"
-            ? colors.onPrimary
+            ? colors.onVideo
             : active
               ? colors.primary
               : colors.text;
@@ -73,7 +76,7 @@ export function IconButton({
         variant === "tinted" && styles.tinted,
         variant === "tinted" && active && styles.tintedActive,
         variant === "glass" && styles.glass,
-        variant === "light" && { backgroundColor: colors.onPrimary },
+        variant === "light" && { backgroundColor: colors.onVideo },
         variant === "solid" && [
           styles.solid,
           {

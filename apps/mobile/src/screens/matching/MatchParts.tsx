@@ -66,7 +66,7 @@ export function MatchSummary({
             size={16}
             color={
               inverse
-                ? colors.onPrimary
+                ? colors.onVideo
                 : reason.kind === "STRENGTH"
                   ? colors.success
                   : colors.textSecondary

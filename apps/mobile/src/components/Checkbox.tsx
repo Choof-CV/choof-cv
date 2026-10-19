@@ -53,7 +53,14 @@ export function Checkbox({
           invalid && !checked && styles.invalid,
         ]}
       >
-        {checked ? <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} /> : null}
+        {checked ? (
+          <Icon
+            name="check"
+            size={16}
+            color={accent === "speedMeeting" ? colors.onVideo : colors.onPrimary}
+            strokeWidth={3}
+          />
+        ) : null}
       </View>
       <AppText variant={card ? "label" : "body"} style={styles.label}>
         {label}

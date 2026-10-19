@@ -56,7 +56,7 @@ import {
 } from "../../../services/recruiter/index.ts";
 import { referentialLabel } from "../../../services/referentials/index.ts";
 import { useLanguage } from "../../../state/LanguageProvider.tsx";
-import { colors, radius, spacing } from "../../../theme/tokens.ts";
+import { colors, radius, spacing, statusBarStyle } from "../../../theme/tokens.ts";
 import { ListFooter, useCandidateSession, usePagedList } from "../../candidate/jobs/JobParts.tsx";
 import { candidateAvailability, candidateExperience } from "./CandidateParts.tsx";
 import { DiscoveryFiltersPanel } from "./DiscoveryFiltersPanel.tsx";
@@ -164,7 +164,7 @@ export function DiscoveryFeedScreen() {
       setFavorites((previous) => ({ ...previous, ...confirmedFavoriteStates() }));
       return () => {
         setFocused(false);
-        StatusBar.setBarStyle("dark-content");
+        StatusBar.setBarStyle(statusBarStyle);
       };
     }, []),
   );
@@ -435,7 +435,7 @@ export function DiscoveryFeedScreen() {
                 setFavorites({});
                 void refresh();
               }}
-              tintColor={colors.onPrimary}
+              tintColor={colors.onVideo}
             />
           }
           ListFooterComponent={<ListFooter state={state} onRetry={() => void loadMore()} />}
@@ -764,7 +764,7 @@ function Reel({
         {active && paused ? (
           <View style={styles.centerIcon}>
             <View style={styles.playCircle}>
-              <Icon name="play" size={34} color={colors.onPrimary} style={styles.playGlyph} />
+              <Icon name="play" size={34} color={colors.onVideo} style={styles.playGlyph} />
             </View>
           </View>
         ) : null}
@@ -847,7 +847,7 @@ function Reel({
                   ? t("matching.relevance.proposedFor", { title: proposedFor.title })
                   : t("matching.relevance.proposedForCompany")}
             </AppText>
-            <Icon name="info" size={16} color={colors.onPrimary} />
+            <Icon name="info" size={16} color={colors.onVideo} />
           </Pressable>
         )}
         {active ? <ProgressBar store={progress} fallback={item.video.durationMs / 1000} /> : null}
@@ -1004,7 +1004,7 @@ const styles = StyleSheet.create({
   },
   fill: {
     height: "100%",
-    backgroundColor: colors.onPrimary,
+    backgroundColor: colors.onVideo,
   },
   time: {
     fontVariant: ["tabular-nums"],
@@ -1020,6 +1020,6 @@ const styles = StyleSheet.create({
   },
   objectiveText: {
     flex: 1,
-    color: "#0A0A0A",
+    color: colors.text,
   },
 });

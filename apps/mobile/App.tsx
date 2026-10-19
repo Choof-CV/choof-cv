@@ -4,6 +4,7 @@ import "./src/i18n/index.ts";
 import { useFonts } from "expo-font";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { LaunchScreen } from "./src/components/LaunchScreen.tsx";
 import { RootNavigator } from "./src/navigation/RootNavigator.tsx";
 import { listenForSignupLinks } from "./src/services/acquisition/index.ts";
 import { errorReporter, installGlobalErrorHandler } from "./src/services/errorReporting/index.ts";
@@ -16,11 +17,11 @@ installGlobalErrorHandler(errorReporter);
 export default function App() {
   // Origine des inscriptions (§14, A14) : source du lien qui a ouvert l'application.
   useEffect(() => listenForSignupLinks(), []);
-  // Polices de la maquette (D-062) : l'écran de démarrage reste affiché pendant le chargement ; en cas d'échec,
-  // l'application continue avec les polices système.
+  // Polices de la maquette (D-062) : l'écran de démarrage (logo) reste affiché pendant le chargement ; en cas
+  // d'échec, l'application continue avec les polices système.
   const [loaded, error] = useFonts(fontAssets);
   if (!loaded && error === null) {
-    return null;
+    return <LaunchScreen />;
   }
   setFontsAvailable(loaded);
   return (

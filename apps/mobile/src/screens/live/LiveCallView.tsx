@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     overflow: "hidden",
     borderWidth: 1.5,
-    borderColor: colors.onPrimary,
+    borderColor: colors.onVideo,
     backgroundColor: colors.primaryDark,
   },
   controls: {

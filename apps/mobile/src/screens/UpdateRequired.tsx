@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StatusBar, StyleSheet, View } from "react-native";
 import { EmptyState } from "../components/index.ts";
 import { contentApi, isBelowMinimum } from "../services/content/index.ts";
-import { colors, spacing } from "../theme/tokens.ts";
+import { colors, spacing, statusBarStyle } from "../theme/tokens.ts";
 
 /** Version de l'application installée (`app.json`). */
 export function installedVersion(): string | null {
@@ -33,7 +33,7 @@ export function UpdateRequired() {
   const { t } = useTranslation();
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={statusBarStyle} />
       <EmptyState icon="download" title={t("update.title")} message={t("update.message")} />
     </View>
   );

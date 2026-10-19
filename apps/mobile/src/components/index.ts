@@ -38,6 +38,7 @@ export { IconButton, type IconButtonProps } from "./IconButton.tsx";
 export { Scrim, VideoIllustration } from "./Illustration.tsx";
 export { Input, type InputProps } from "./Input.tsx";
 export { LargeHeader, TextLink, Wordmark, type LargeHeaderProps } from "./LargeHeader.tsx";
+export { LaunchScreen } from "./LaunchScreen.tsx";
 export { Logo, LOGO_LETTERS_PATH, LOGO_TILE_RADIUS } from "./Logo.tsx";
 export { Loading, Skeleton, SkeletonCard, type LoadingProps } from "./Loading.tsx";
 export { ProgressRing, type ProgressRingProps } from "./ProgressRing.tsx";

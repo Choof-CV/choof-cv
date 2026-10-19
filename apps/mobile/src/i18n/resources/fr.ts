@@ -895,6 +895,8 @@ export const fr = {
       requiredLegend: "Obligatoire",
       preferredLegend: "Souhaitée",
       readMore: "Lire la suite",
+      facts: "En bref",
+      publishedOn: "Publiée le",
       readLess: "Réduire",
     },
     favorite: {
@@ -1421,6 +1423,8 @@ export const fr = {
     you: "Vous : {{text}}",
     attachment: "Pièce jointe : {{name}}",
     noMessage: "Aucun message pour le moment",
+    today: "Aujourd'hui",
+    yesterday: "Hier",
     start: "Écrivez votre premier message.",
     loadingMessages: "Chargement des messages…",
     loadOlder: "Messages plus anciens",

@@ -204,3 +204,30 @@ export function formatSize(bytes: number): { value: string; unit: "KB" | "MB" } 
     return { value: String(Math.max(1, Math.round(bytes / 1024))), unit: "KB" };
   return { value: (bytes / (1024 * 1024)).toFixed(1).replace(".", ","), unit: "MB" };
 }
+
+/** Heure locale « 14:05 » d'un message (la date est portée par le séparateur de jour). */
+export function hourLabel(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Jour local d'un message (« 2026-10-18 »), pour regrouper la conversation par jour. */
+export function dayKey(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Séparateur de jour : « today », « yesterday » (à traduire), ou la date « 18/10/2026 ». */
+export function dayKind(iso: string, now: Date = new Date()): string {
+  const key = dayKey(iso);
+  if (key === dayKey(now.toISOString())) return "today";
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (key === dayKey(yesterday.toISOString())) return "yesterday";
+  const [year, month, day] = key.split("-");
+  return `${day ?? ""}/${month ?? ""}/${year ?? ""}`;
+}

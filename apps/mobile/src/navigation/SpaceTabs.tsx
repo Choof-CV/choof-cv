@@ -50,7 +50,7 @@ const TABS: Readonly<Record<Space, readonly TabDefinition[]>> = {
 /** Barre sombre et translucide au-dessus du fil vidéo (Talents). */
 const DARK_TAB: BottomTabNavigationOptions = {
   tabBarStyle: { backgroundColor: colors.video, borderTopColor: "rgba(255, 255, 255, 0.08)" },
-  tabBarActiveTintColor: colors.onPrimary,
+  tabBarActiveTintColor: colors.onVideo,
   tabBarInactiveTintColor: "rgba(255, 255, 255, 0.6)",
 };
 

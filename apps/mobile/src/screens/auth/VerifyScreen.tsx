@@ -7,7 +7,7 @@ import { AppText, Button, Icon, Screen, TextLink } from "../../components/index.
 import type { RootStackParamList } from "../../navigation/types.ts";
 import { authApi, describeAuthError, type AuthErrorView } from "../../services/auth/index.ts";
 import { useSession } from "../../state/SessionProvider.tsx";
-import { colors, radius, spacing } from "../../theme/tokens.ts";
+import { colors, colorScheme, radius, spacing } from "../../theme/tokens.ts";
 import { FormError } from "./FormError.tsx";
 import { haptic } from "../../services/haptics.ts";
 
@@ -153,6 +153,7 @@ export function VerifyScreen({ navigation, route }: Props) {
           );
         })}
         <TextInput
+          keyboardAppearance={colorScheme}
           ref={inputRef}
           value={code}
           onChangeText={onChangeCode}

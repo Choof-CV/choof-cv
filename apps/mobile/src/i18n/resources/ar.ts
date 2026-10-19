@@ -876,6 +876,8 @@ export const ar = {
       requiredLegend: "إلزامية",
       preferredLegend: "مرغوبة",
       readMore: "قراءة المزيد",
+      facts: "باختصار",
+      publishedOn: "تاريخ النشر",
       readLess: "عرض أقل",
     },
     favorite: {
@@ -1389,6 +1391,8 @@ export const ar = {
     you: "أنت: {{text}}",
     attachment: "مرفق: {{name}}",
     noMessage: "لا توجد رسائل حاليًا",
+    today: "اليوم",
+    yesterday: "أمس",
     start: "اكتب رسالتك الأولى.",
     loadingMessages: "جارٍ تحميل الرسائل…",
     loadOlder: "رسائل أقدم",

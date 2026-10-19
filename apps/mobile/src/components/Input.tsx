@@ -8,7 +8,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { useTranslation } from "react-i18next";
-import { colors, radius, spacing, typography } from "../theme/tokens.ts";
+import { colors, colorScheme, radius, spacing, typography } from "../theme/tokens.ts";
 import { AppText, useInputFont } from "./AppText.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 
@@ -62,6 +62,7 @@ export function Input({
           </View>
         )}
         <TextInput
+          keyboardAppearance={colorScheme}
           accessibilityLabel={label}
           placeholderTextColor={colors.textTertiary}
           secureTextEntry={secureTextEntry === true && !revealed}

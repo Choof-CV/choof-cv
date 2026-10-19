@@ -1,4 +1,5 @@
 import Svg, { Path, Rect } from "react-native-svg";
+import { colorScheme } from "../theme/tokens.ts";
 
 /**
  * Logo de Choof CV (fourni par Choof CV le 16/10/2026) : « OO » blanc sur une tuile noire aux coins arrondis.
@@ -19,7 +20,17 @@ export function Logo({ size = 40 }: { size?: number }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Rect width={100} height={100} rx={LOGO_TILE_RADIUS} fill="#000000" />
+      <Rect
+        x={1}
+        y={1}
+        width={98}
+        height={98}
+        rx={LOGO_TILE_RADIUS}
+        fill="#000000"
+        // Mode sombre : fin contour, sinon la tuile noire se confond avec le fond.
+        stroke={colorScheme === "dark" ? "#3A3A3A" : "#000000"}
+        strokeWidth={2}
+      />
       <Path d={LOGO_LETTERS_PATH} fill="#FFFFFF" fillRule="evenodd" />
     </Svg>
   );

@@ -42,7 +42,7 @@ const VARIANTS: Record<
   primary: {
     box: { backgroundColor: colors.primary },
     pressed: { backgroundColor: colors.primaryDark },
-    text: "inverse",
+    text: "onPrimary",
     color: colors.onPrimary,
   },
   secondary: {
@@ -58,22 +58,22 @@ const VARIANTS: Record<
     color: colors.primary,
   },
   danger: {
-    box: { backgroundColor: colors.surface, borderWidth: 1, borderColor: "#F0C6C2" },
+    box: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.dangerBorder },
     pressed: { backgroundColor: colors.errorTint },
     text: "danger",
     color: colors.error,
   },
   dangerSolid: {
     box: { backgroundColor: colors.error },
-    pressed: { backgroundColor: "#912018" },
+    pressed: { backgroundColor: colors.speedMeetingPressed },
     text: "inverse",
-    color: colors.onPrimary,
+    color: colors.onVideo,
   },
   glass: {
     box: { backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder },
     pressed: { backgroundColor: "rgba(255, 255, 255, 0.26)" },
     text: "inverse",
-    color: colors.onPrimary,
+    color: colors.onVideo,
   },
   light: {
     box: { backgroundColor: colors.surface },
@@ -93,7 +93,7 @@ const SPEED_MEETING: Partial<
   primary: {
     box: { backgroundColor: colors.speedMeeting },
     pressed: { backgroundColor: colors.speedMeetingPressed },
-    color: colors.onPrimary,
+    color: colors.onVideo,
   },
   secondary: {
     box: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.speedMeeting },
