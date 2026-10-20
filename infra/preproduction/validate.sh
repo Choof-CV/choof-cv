@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Validation du lancement du serveur (infra/preproduction/compose.yaml) avec les vraies images, sur un poste
 # Ubuntu/WSL ou en CI : base PostgreSQL jetable (image épinglée de compose.yaml), migrations par le service
-# « migrate », API, worker et relais Caddy en HTTP local (sans certificat), puis contrôles par le relais.
-# Usage : bash infra/preproduction/validate.sh <image API> <image des migrations> <image du relais>
+# « migrate », API, worker et relais Caddy en HTTP local (sans certificat), contrôles par le relais, puis sauvegarde
+# et exercice de restauration par le service « backup ».
+# Usage : bash infra/preproduction/validate.sh <image API> <image des migrations> <image du relais> <image de sauvegarde>
 # Projet Compose temporaire préfixé « choofcv-validate » et supprimé à la fin (volumes compris).
 set -euo pipefail
-API_IMAGE="${1:?Usage : validate.sh <image API> <image des migrations> <image du relais>}"
+API_IMAGE="${1:?Usage : validate.sh <image API> <image des migrations> <image du relais> <image de sauvegarde>}"
 MIGRATE_IMAGE="${2:?image des migrations manquante}"
 PROXY_IMAGE="${3:?image du relais manquante}"
+BACKUP_IMAGE="${4:?image de sauvegarde manquante}"
 cd "$(dirname "$0")/../.."
 PROJECT="choofcv-validate-$$"
 PORT="${VALIDATE_PORT:-38180}"
@@ -17,6 +19,7 @@ API_HOST="api.choofcv.localhost"
 ADMIN_HOST="admin.choofcv.localhost"
 
 export CHOOFCV_API_IMAGE="$API_IMAGE" CHOOFCV_MIGRATE_IMAGE="$MIGRATE_IMAGE" CHOOFCV_PROXY_IMAGE="$PROXY_IMAGE"
+export CHOOFCV_BACKUP_IMAGE="$BACKUP_IMAGE" CHOOFCV_BACKUP_DIR="$WORK/backups" CHOOFCV_BACKUP_KEEP=2
 export CHOOFCV_ENV_FILE="$WORK/choofcv.env" CHOOFCV_SECRETS_DIR="$WORK/secrets"
 export CHOOFCV_API_SITE="http://$API_HOST" CHOOFCV_ADMIN_SITE="http://$ADMIN_HOST"
 export CHOOFCV_HTTP_PORT="127.0.0.1:$PORT" CHOOFCV_HTTPS_PORT="127.0.0.1:$((PORT + 1))"
@@ -27,6 +30,11 @@ compose() {
 }
 
 cleanup() {
+  # Sauvegardes écrites par le compte « node » du conteneur (0700) : supprimées par ce même compte (le root du
+  # conteneur, sans aucune capacité, ne le pourrait pas).
+  if [ -d "$WORK/backups" ]; then
+    compose run --rm --no-deps backup sh -c "rm -rf /backups/*" >/dev/null 2>&1 || true
+  fi
   compose --profile outils down -v --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
@@ -77,7 +85,7 @@ DATABASE_PASSWORD_FILE=/run/secrets/database-password
 DATABASE_SSL_MODE=disable
 ENV
 
-echo "images : $API_IMAGE, $MIGRATE_IMAGE, $PROXY_IMAGE"
+echo "images : $API_IMAGE, $MIGRATE_IMAGE, $PROXY_IMAGE, $BACKUP_IMAGE"
 compose config --quiet || fail "compose.yaml invalide"
 
 compose up -d --wait db >/dev/null 2>&1 || fail "PostgreSQL de validation indisponible"
@@ -130,4 +138,22 @@ sleep 5
 [ "$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$(compose ps -q worker)")" = "running 0" ] \
   || fail "worker arrêté ou redémarré"
 echo "worker : actif, aucun redémarrage"
+
+# Sauvegardes : trois de suite avec une conservation de 2, puis exercice de restauration sur la plus récente.
+mkdir -p "$WORK/backups" && chmod 777 "$WORK/backups"
+for _ in 1 2 3; do
+  out="$(compose run --rm --no-deps backup 2>&1)" || { tail -10 <<<"$out" >&2; fail "sauvegarde en échec"; }
+  sleep 1
+done
+grep -q "^Sauvegarde complète" <<<"$out" || fail "sauvegarde : sortie inattendue"
+in_backup() { compose run --rm --no-deps backup sh -c "$1" 2>/dev/null | tr -d '\r'; }
+count="$(in_backup 'ls -d /backups/choofcv-* | wc -l' | tr -d '[:space:]')"
+[ "$count" = 2 ] || fail "conservation : 2 sauvegardes attendues, $count trouvées"
+latest="$(in_backup 'ls -d /backups/choofcv-* | tail -1')"
+echo "sauvegardes (service backup) : complètes, conservation des 2 plus récentes"
+drill="$(compose run --rm --no-deps backup sh scripts/restore-drill-local.sh "$latest" 2>&1)" \
+  || { tail -15 <<<"$drill" >&2; fail "exercice de restauration en échec"; }
+grep -q "^Restauration terminée" <<<"$drill" || fail "exercice de restauration : sortie inattendue"
+grep -q "^Exercice réussi" <<<"$drill" || fail "exercice de restauration : fin inattendue"
+echo "exercice de restauration (serveur PostgreSQL jetable dans le conteneur) : $(grep -o "[0-9]* tables vérifiées" <<<"$drill")"
 echo "VALIDATION DU LANCEMENT DU SERVEUR : OK"

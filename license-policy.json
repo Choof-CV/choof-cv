@@ -159,7 +159,7 @@
       "name": "Image Docker postgres (docker.io/library/postgres)",
       "version": "18.6-trixie (linux/amd64 sha256:0377e72c5289ed2f98cf61b1a9c2db9eb9d300317fe14244492fbc94343b3d04)",
       "license": "PostgreSQL (logiciel PostgreSQL, D-040) ; Dockerfiles docker-library/postgres : MIT ; couches Debian 13 « trixie » et autres composants de l'image : LICENCE À VÉRIFIER",
-      "usage": "PostgreSQL local de développement (LOT 02, D-006) ; registre Docker Hub, programme Docker Official Images (D-044) ; image épinglée par empreinte (D-043) ; logiciel autorisé"
+      "usage": "PostgreSQL local de développement (LOT 02, D-006) ; base de l'image des sauvegardes du serveur (pg_dump, pg_restore, serveur jetable de l'exercice de restauration, D-073) ; registre Docker Hub, programme Docker Official Images (D-044) ; image épinglée par empreinte (D-043) ; logiciel autorisé"
     },
     {
       "name": "Image Docker chrislusf/seaweedfs (docker.io/chrislusf/seaweedfs)",

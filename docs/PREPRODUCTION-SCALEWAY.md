@@ -113,6 +113,7 @@ V=$(git rev-parse --short HEAD)
 docker build -f apps/api/Dockerfile -t choofcv-api:preproduction .
 docker build -f apps/api/Dockerfile --target migrate -t choofcv-migrate:preproduction .
 docker build -f apps/admin/Dockerfile -t choofcv-proxy:preproduction .
+docker build -f apps/api/Dockerfile --target backup -t choofcv-backup:preproduction .
 docker tag choofcv-api:preproduction choofcv-api:$V   # version gardée pour un retour arrière
 
 dc run --rm --no-deps api node dist/preflight.js --connect   # code 0 attendu (TLS, PostgreSQL ≥ 18, rôle non admin)
@@ -138,10 +139,42 @@ shred -u /root/staff-password
 
 Puis se connecter à `https://admin-recette.<domaine>` ; même commande avec `--role MODERATOR` si besoin.
 
+## Étape 8 — Sauvegardes et exercice de restauration (§15 « Sauvegarde »)
+
+Service `backup` du lancement du serveur (D-073) : base **et** fichiers, même instantané, empreintes SHA-256
+([BACKUP-RESTORE.md](BACKUP-RESTORE.md)). Dossier des sauvegardes, réservé au compte des conteneurs :
+
+```sh
+install -d -m 0700 -o 1000 -g 1000 /var/backups/choofcv
+dc --profile outils run --rm backup        # première sauvegarde : « Sauvegarde complète : /backups/choofcv-… »
+```
+
+Chaque nuit à 3 h (heure du serveur), avec `crontab -e` :
+
+```cron
+0 3 * * * cd /opt/choofcv && docker compose -f infra/preproduction/compose.yaml --profile outils run --rm backup >> /var/log/choofcv-backup.log 2>&1
+```
+
+Conservation : les 14 dernières sauvegardes complètes (`CHOOFCV_BACKUP_KEEP` dans `infra/preproduction/.env` ; durée à
+décider par Choof CV, O-013). Une sauvegarde incomplète (fichier absent du stockage) n'est jamais supprimée et se
+voit dans le journal.
+
+**Exercice de restauration** (preuve exigée avant la production) : la dernière sauvegarde est restaurée dans un
+serveur PostgreSQL jetable lancé dans le conteneur, puis contrôlée (migrations, nombre de lignes de chaque table,
+empreintes des fichiers) ; aucune base existante n'est touchée.
+
+```sh
+dc --profile outils run --rm backup sh -c 'sh scripts/restore-drill-local.sh "$(ls -d /backups/choofcv-* | tail -1)"'
+```
+
+Copier la sortie (« Restauration terminée … tables vérifiées », « Exercice réussi ») dans `docs/evidence/`.
+
+**Copie hors site** : les sauvegardes restent sur le disque du serveur. En complément, les sauvegardes automatiques de
+la base gérée (étape 1) et le stockage des fichiers chez Scaleway sont indépendants du serveur. Copie chiffrée dans
+une autre région : à décider (O-001, O-013).
+
 ## Étapes suivantes
 
-- **Sauvegardes** : planification de `dist/backup.js create` et exercice de restauration sur cette préproduction
-  ([BACKUP-RESTORE.md](BACKUP-RESTORE.md)) — exigence §15 « Sauvegarde ».
 - **Supervision** : surveillance externe de `https://recette.<domaine>/health`.
 - **Envois réels** : e-mail du domaine, SMS, push, appel LiveKit, preuves dans `docs/evidence/`.
 - **Application** : `EXPO_PUBLIC_API_URL=https://recette.<domaine>` dans l'environnement EAS, puis
@@ -151,7 +184,7 @@ Puis se connecter à `https://admin-recette.<domaine>` ; même commande avec `--
 
 ```sh
 cd /opt/choofcv && GIT_SSH_COMMAND="ssh -i ~/.ssh/choofcv-deploy" git pull --ff-only
-# reconstruire les trois images (étape 6), puis :
+# reconstruire les quatre images (étape 6), puis :
 dc --profile outils run --rm migrate up && dc up -d
 ```
 
