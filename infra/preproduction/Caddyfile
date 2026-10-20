@@ -1,0 +1,39 @@
+# CHOOF CV — relais HTTPS du serveur (préproduction, puis production avec d'autres adresses), D-071.
+# Caddy obtient et renouvelle seul les certificats HTTPS (Let's Encrypt) des deux adresses ci-dessous, dès que
+# leurs enregistrements DNS pointent vers le serveur et que les ports 80 et 443 sont ouverts.
+#   CHOOFCV_API_SITE   : adresse de l'API appelée par l'application mobile (ex. recette.<domaine>)
+#   CHOOFCV_ADMIN_SITE : adresse de la console d'administration (ex. admin-recette.<domaine>)
+# La console appelle l'API sur sa propre origine (/v1), sans CORS (apps/admin/vite.config.ts).
+# L'API compte un relais devant elle (TRUST_PROXY_HOPS=1) : Caddy remplace X-Forwarded-For par l'adresse réelle
+# du client, qui ne peut donc pas être falsifiée.
+{
+	# Pas d'interface d'administration de Caddy : la configuration ne change qu'au redémarrage du conteneur.
+	admin off
+}
+
+(securite) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
+{$CHOOFCV_API_SITE} {
+	import securite
+	reverse_proxy api:3000
+}
+
+{$CHOOFCV_ADMIN_SITE} {
+	import securite
+	header X-Frame-Options "DENY"
+	handle /v1/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		root * /srv/admin
+		try_files {path} /index.html
+		file_server
+	}
+}

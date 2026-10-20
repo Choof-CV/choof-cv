@@ -1,0 +1,93 @@
+# CHOOF CV — lancement sur un serveur unique (préproduction ; production avec ses propres fichiers), D-071.
+# Guide pas à pas : docs/PREPRODUCTION-SCALEWAY.md. Base PostgreSQL et stockage S3 : services gérés de l'hébergeur.
+#
+#   api     : API HTTP (aucun port publié, joignable seulement par le relais)
+#   worker  : traitements de fond (vidéos, notifications push, rappels), même image que l'API
+#   proxy   : Caddy, HTTPS automatique, console d'administration compilée (apps/admin/Dockerfile)
+#   migrate : outillage des migrations, lancé à la demande (profil « outils »), jamais au démarrage de l'API
+#
+# Fichiers hors dépôt, sur le serveur (chemins modifiables par les variables ci-dessous) :
+#   CHOOFCV_ENV_FILE    configuration sans secret (modèle : infra/preproduction.env.example)
+#   CHOOFCV_SECRETS_DIR fichiers de secrets, montés en lecture seule sur /run/secrets (variables *_FILE)
+# Variables lues par Compose (fichier infra/preproduction/.env à côté de celui-ci, hors dépôt) : images et adresses.
+name: choofcv
+
+x-api: &api
+  image: ${CHOOFCV_API_IMAGE:-choofcv-api:preproduction}
+  env_file: ${CHOOFCV_ENV_FILE:-/etc/choofcv/choofcv.env}
+  volumes:
+    - ${CHOOFCV_SECRETS_DIR:-/etc/choofcv/secrets}:/run/secrets:ro
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  api:
+    <<: *api
+    environment:
+      # Les traitements de fond tournent dans le worker seul, jamais sur l'API HTTP.
+      BACKGROUND_JOBS_ENABLED: "false"
+      TRUST_PROXY_HOPS: "1"
+    tmpfs: [/tmp]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  worker:
+    <<: *api
+    command: ["node", "dist/worker.js"]
+    # Encodage des vidéos (fichiers temporaires de plusieurs centaines de Mo) : disque, pas mémoire.
+    volumes:
+      - ${CHOOFCV_SECRETS_DIR:-/etc/choofcv/secrets}:/run/secrets:ro
+      - worker-tmp:/tmp
+    depends_on:
+      api: { condition: service_healthy }
+
+  proxy:
+    image: ${CHOOFCV_PROXY_IMAGE:-choofcv-proxy:preproduction}
+    environment:
+      CHOOFCV_API_SITE: ${CHOOFCV_API_SITE:?adresse de l'API, ex. recette.<domaine>}
+      CHOOFCV_ADMIN_SITE: ${CHOOFCV_ADMIN_SITE:?adresse de la console, ex. admin-recette.<domaine>}
+    ports:
+      # Ports du serveur modifiables pour la seule validation locale (validate.sh).
+      - "${CHOOFCV_HTTP_PORT:-80}:80"
+      - "${CHOOFCV_HTTPS_PORT:-443}:443"
+      - "${CHOOFCV_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      # Certificats et comptes Let's Encrypt : à conserver entre les redémarrages.
+      - caddy-data:/data
+      - caddy-config:/config
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  migrate:
+    image: ${CHOOFCV_MIGRATE_IMAGE:-choofcv-migrate:preproduction}
+    profiles: [outils]
+    env_file: ${CHOOFCV_ENV_FILE:-/etc/choofcv/choofcv.env}
+    volumes:
+      - ${CHOOFCV_SECRETS_DIR:-/etc/choofcv/secrets}:/run/secrets:ro
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+volumes:
+  caddy-data:
+  caddy-config:
+  worker-tmp:

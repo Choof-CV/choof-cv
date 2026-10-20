@@ -71,6 +71,9 @@ Le [contrôle de préparation](PREPRODUCTION-PREPARATION.md) vérifie la configu
 
 ## 4. Premier déploiement
 
+Serveur unique (API, worker, relais HTTPS Caddy et console) : `infra/preproduction/compose.yaml` (D-071), validé par
+`infra/preproduction/validate.sh` ; guide Scaleway pas à pas : [PREPRODUCTION-SCALEWAY.md](PREPRODUCTION-SCALEWAY.md).
+
 1. **Créer les ressources** (comptes au nom de Choof CV, §12.3) : serveur ou conteneurs, PostgreSQL 18, compartiment
    S3 privé, nom de domaine, certificat HTTPS.
 2. **Base** : créer la base et un rôle dédié (pas le super-utilisateur) ; placer le mot de passe dans un fichier

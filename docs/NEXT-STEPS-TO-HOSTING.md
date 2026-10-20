@@ -52,6 +52,8 @@ dépôt : on les dépose dans des fichiers hors dépôt (variables `*_FILE`).
 ## 4. Mise en préproduction (dès que l'hébergeur et le domaine existent)
 
 Suivre [DEPLOIEMENT-ET-REPRISE.md](DEPLOIEMENT-ET-REPRISE.md) §3–§4 et [PREPRODUCTION-PREPARATION.md](PREPRODUCTION-PREPARATION.md).
+**Scaleway, pas à pas : [PREPRODUCTION-SCALEWAY.md](PREPRODUCTION-SCALEWAY.md)** (lancement du serveur par
+`infra/preproduction/compose.yaml`, D-071).
 
 1. **Créer un environnement séparé** de la future production : base PostgreSQL 18 dédiée (rôle applicatif non
    super-utilisateur), compartiment S3 **privé** dédié, et sous-domaines HTTPS.
