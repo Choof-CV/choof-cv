@@ -58,6 +58,13 @@ Planifier la commande sur la machine qui héberge l'API. Exemple Linux (`crontab
 Un code de sortie différent de 0 (échec ou sauvegarde incomplète) doit déclencher une alerte : à brancher sur la
 supervision de l'hébergeur (O-001).
 
+### Sur le serveur (préproduction, production)
+
+Image `choofcv-backup` (outils PostgreSQL 18.6 compris) et service `backup` de `infra/preproduction/compose.yaml`
+(D-073), planifié par la crontab du serveur ; exercice de restauration sans Docker supplémentaire
+(`scripts/restore-drill-local.sh`, serveur PostgreSQL jetable dans le conteneur). Commandes :
+[PREPRODUCTION-SCALEWAY.md](PREPRODUCTION-SCALEWAY.md), étape 8. Validé en CI par `infra/preproduction/validate.sh`.
+
 ## Vérifier une sauvegarde
 
 ```sh

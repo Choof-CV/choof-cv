@@ -5,6 +5,7 @@
 #   worker  : traitements de fond (vidéos, notifications push, rappels), même image que l'API
 #   proxy   : Caddy, HTTPS automatique, console d'administration compilée (apps/admin/Dockerfile)
 #   migrate : outillage des migrations, lancé à la demande (profil « outils »), jamais au démarrage de l'API
+#   backup  : sauvegarde et exercice de restauration (profil « outils »), planifiés par la crontab du serveur
 #
 # Fichiers hors dépôt, sur le serveur (chemins modifiables par les variables ci-dessous) :
 #   CHOOFCV_ENV_FILE    configuration sans secret (modèle : infra/preproduction.env.example)
@@ -84,6 +85,30 @@ services:
     env_file: ${CHOOFCV_ENV_FILE:-/etc/choofcv/choofcv.env}
     volumes:
       - ${CHOOFCV_SECRETS_DIR:-/etc/choofcv/secrets}:/run/secrets:ro
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+  # Sauvegarde cohérente base + fichiers (D-061, D-073), lancée chaque nuit par la crontab du serveur ; aussi l'exercice
+  # de restauration (scripts/restore-drill-local.sh). Conservation : CHOOFCV_BACKUP_KEEP sauvegardes complètes (O-013).
+  backup:
+    image: ${CHOOFCV_BACKUP_IMAGE:-choofcv-backup:preproduction}
+    profiles: [outils]
+    env_file: ${CHOOFCV_ENV_FILE:-/etc/choofcv/choofcv.env}
+    command:
+      [
+        "node",
+        "dist/backup.js",
+        "create",
+        "--dir",
+        "/backups",
+        "--keep",
+        "${CHOOFCV_BACKUP_KEEP:-14}",
+      ]
+    volumes:
+      - ${CHOOFCV_SECRETS_DIR:-/etc/choofcv/secrets}:/run/secrets:ro
+      - ${CHOOFCV_BACKUP_DIR:-/var/backups/choofcv}:/backups
+    read_only: true
+    tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
 

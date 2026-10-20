@@ -77,8 +77,10 @@ jobs:
         run: bash apps/api/scripts/validate-image.sh choofcv-api:ci choofcv-migrate:ci
       - name: Construire l'image du relais HTTPS avec la console (Caddy épinglé par empreinte, D-071)
         run: docker build -f apps/admin/Dockerfile -t choofcv-proxy:ci .
-      - name: Valider le lancement du serveur (Compose, migrations, API, worker, relais, console)
-        run: bash infra/preproduction/validate.sh choofcv-api:ci choofcv-migrate:ci choofcv-proxy:ci
+      - name: Construire l'image des sauvegardes (PostgreSQL 18.6 épinglé, D-073)
+        run: docker build -f apps/api/Dockerfile --target backup -t choofcv-backup:ci .
+      - name: Valider le lancement du serveur (Compose, migrations, API, worker, relais, console, sauvegarde, restauration)
+        run: bash infra/preproduction/validate.sh choofcv-api:ci choofcv-migrate:ci choofcv-proxy:ci choofcv-backup:ci
 
   secrets:
     name: Détection de secrets (historique complet)
