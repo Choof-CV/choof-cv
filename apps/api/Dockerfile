@@ -9,8 +9,9 @@
 #     docker build -f apps/api/Dockerfile --target migrate -t choofcv-migrate:local .
 #     docker run --rm -e DATABASE_HOST=... [...] choofcv-migrate:local up|down
 ARG NODE_IMAGE=docker.io/library/node:24.12.0-bookworm-slim@sha256:6d8047885b91084ceff824c02950be237dafcbfd3d1b6e69d49c919868e806be
-# FFmpeg (D-063, licence LGPL-3.0 validée) : build BtbN « lgpl » daté, même archive et même empreinte que la CI.
-ARG FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-19-13-06/ffmpeg-n8.1.3-18-g46d899d7a0-linux64-lgpl-8.1.tar.xz
+# FFmpeg (D-063, licence LGPL-3.0 validée) : build BtbN « lgpl » datée, copie durable Choof-CV/ffmpeg-build (D-072),
+# même archive et même empreinte que la CI.
+ARG FFMPEG_URL=https://github.com/Choof-CV/ffmpeg-build/releases/download/ffmpeg-n8.1.3-18-g46d899d7a0/ffmpeg-n8.1.3-18-g46d899d7a0-linux64-lgpl-8.1.tar.xz
 ARG FFMPEG_SHA256=92c4e998938ad72f8ec6b1b7e290efa0fef1d48261fb87ac43e942e6a6096bf0
 
 FROM ${NODE_IMAGE} AS base

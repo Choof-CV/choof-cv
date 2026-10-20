@@ -56,7 +56,7 @@ jobs:
           mkdir -p "$tool_dir"
           curl --fail --silent --show-error --location --retry 2 --max-time 180 \
             -o "$archive" \
-            "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-19-13-06/ffmpeg-n8.1.3-18-g46d899d7a0-linux64-lgpl-8.1.tar.xz"
+            "https://github.com/Choof-CV/ffmpeg-build/releases/download/ffmpeg-n8.1.3-18-g46d899d7a0/ffmpeg-n8.1.3-18-g46d899d7a0-linux64-lgpl-8.1.tar.xz"
           printf '%s  %s\n' '92c4e998938ad72f8ec6b1b7e290efa0fef1d48261fb87ac43e942e6a6096bf0' "$archive" | sha256sum -c -
           tar -xJf "$archive" --strip-components=1 -C "$tool_dir"
           "$tool_dir/bin/ffmpeg" -encoders 2>/dev/null | grep -F libopenh264
@@ -66,7 +66,7 @@ jobs:
   api-image:
     name: API — image Docker (construction et validation)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Construire l'image (base épinglée par empreinte, D-043 ; FFmpeg à empreinte vérifiée, D-063)
@@ -75,6 +75,10 @@ jobs:
         run: docker build -f apps/api/Dockerfile --target migrate -t choofcv-migrate:ci .
       - name: Valider l'image (non root, migrations, /health avec PostgreSQL, OpenAPI, RFC 9457, FFmpeg)
         run: bash apps/api/scripts/validate-image.sh choofcv-api:ci choofcv-migrate:ci
+      - name: Construire l'image du relais HTTPS avec la console (Caddy épinglé par empreinte, D-071)
+        run: docker build -f apps/admin/Dockerfile -t choofcv-proxy:ci .
+      - name: Valider le lancement du serveur (Compose, migrations, API, worker, relais, console)
+        run: bash infra/preproduction/validate.sh choofcv-api:ci choofcv-migrate:ci choofcv-proxy:ci
 
   secrets:
     name: Détection de secrets (historique complet)

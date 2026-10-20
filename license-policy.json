@@ -115,7 +115,7 @@
   "nonNpmTools": [
     {
       "name": "FFmpeg (build BtbN « lgpl »)",
-      "version": "n8.1.3-18-g46d899d7a0 (tag autobuild-2026-10-19-13-06, archive ffmpeg-n8.1.3-18-g46d899d7a0-linux64-lgpl-8.1.tar.xz, SHA-256 92c4e998938ad72f8ec6b1b7e290efa0fef1d48261fb87ac43e942e6a6096bf0)",
+      "version": "n8.1.3-18-g46d899d7a0 (tag autobuild-2026-10-19-13-06, archive ffmpeg-n8.1.3-18-g46d899d7a0-linux64-lgpl-8.1.tar.xz, SHA-256 92c4e998938ad72f8ec6b1b7e290efa0fef1d48261fb87ac43e942e6a6096bf0 ; copie durable identique : github.com/Choof-CV/ffmpeg-build, version ffmpeg-n8.1.3-18-g46d899d7a0, avec les sources, D-072)",
       "license": "LGPL-3.0-or-later (configuration --enable-version3, sans GPL ni nonfree ; H.264 par OpenH264, BSD-2-Clause) ; bibliothèques incluses dans le build : LICENCE À VÉRIFIER une à une ; brevets H.264 : À VÉRIFIER",
       "usage": "Traitement vidéo de l'API (compression, miniature, streaming HLS 360p/540p/720p), programme séparé désigné par VIDEO_FFMPEG_PATH ; décision D-063"
     },
@@ -172,6 +172,12 @@
       "version": "v1.31.2 (linux/amd64 sha256:45e5823c8e8f4b948f62e7fac4558490b36992e25f4a8e9e8a8647eecba35624)",
       "license": "MIT (logiciel Mailpit) ; couches Alpine Linux 3.24.2 et dépendances Go incluses dans l'image : LICENCE À VÉRIFIER",
       "usage": "E-mail local de développement (LOT 02, D-042) ; registre Docker Hub, image publiée par le projet github.com/axllent/mailpit, attestation SLSA (D-044) ; image épinglée par empreinte (D-043) ; logiciel autorisé"
+    },
+    {
+      "name": "Image Docker caddy (docker.io/library/caddy)",
+      "version": "2.11.7-alpine (linux/amd64 sha256:173b26306d711395accaeba8b67afcaad2a085ccb1e6bf26010bfe8c095a5229)",
+      "license": "Apache-2.0 (logiciel Caddy) ; Dockerfiles docker-library : MIT ; couches Alpine Linux 3.23.6 et dépendances Go incluses dans l'image : LICENCE À VÉRIFIER",
+      "usage": "Relais HTTPS du serveur et service de la console d'administration (préproduction et production, D-071) ; registre Docker Hub, programme Docker Official Images (D-044) ; image épinglée par empreinte (D-043) ; logiciel autorisé"
     },
     {
       "name": "Image Docker node (docker.io/library/node)",
