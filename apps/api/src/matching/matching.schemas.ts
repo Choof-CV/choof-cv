@@ -164,6 +164,15 @@ export const bestCandidatesPageSchema = z.object({
 });
 export type BestCandidatesPage = z.infer<typeof bestCandidatesPageSchema>;
 
+/**
+ * « Nouveaux talents pour vous » (D-074) : fréquence de la notification des nouveaux CV vidéo compatibles, choisie
+ * par le recruteur (§5) ; chaque semaine par défaut.
+ */
+export const TALENT_DIGEST_FREQUENCIES = ["WEEKLY", "DAILY", "OFF"] as const;
+export type TalentDigestFrequency = (typeof TALENT_DIGEST_FREQUENCIES)[number];
+export const talentDigestSchema = z.strictObject({ frequency: z.enum(TALENT_DIGEST_FREQUENCIES) });
+export type TalentDigestSettings = z.output<typeof talentDigestSchema>;
+
 export const weightsSchema = z.object({
   version: z.int(),
   skills: z.int(),

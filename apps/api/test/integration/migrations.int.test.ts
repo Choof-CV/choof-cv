@@ -47,6 +47,7 @@ const LIVE_EVENTS = "20261026090000000_live_events";
 const COMPANY_TEAM = "20261027090000000_company_team";
 const MODERATION_TYPES_FIX = "20261028090000000_moderation_object_types_fix";
 const GUEST_TALENTS = "20261029090000000_guest_talents";
+const TALENT_DIGEST = "20261030090000000_talent_digest";
 /** Toutes les migrations, dans l'ordre d'application. */
 const ALL = [
   LOT08,
@@ -85,6 +86,7 @@ const ALL = [
   COMPANY_TEAM,
   MODERATION_TYPES_FIX,
   GUEST_TALENTS,
+  TALENT_DIGEST,
 ];
 const AUTH_TABLES = ["sessions", "user_consents", "users", "verification_codes"];
 const PROFILE_TABLES = [
@@ -150,6 +152,8 @@ const JOB_TABLES = [
   "live_event_bans",
   "company_member_invitations",
   "team_shares",
+  // Nouveaux talents : fréquence et dernier examen du recruteur (D-074).
+  "recruiter_talent_digests",
 ];
 // Lot 3.J : messagerie, blocage, signalement, notifications, appareils push, limites anti-spam.
 const MESSAGING_TABLES = [
@@ -289,6 +293,7 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
 
   it("rollback complet : down supprime tables, déclencheurs, index et fonctions du LOT 08", async () => {
     expect(await run("down")).toEqual([
+      TALENT_DIGEST,
       GUEST_TALENTS,
       MODERATION_TYPES_FIX,
       COMPANY_TEAM,
@@ -397,12 +402,12 @@ describe("migrations SQL versionnées (Testcontainers)", () => {
     it("down annule la dernière migration, up la réapplique, un second up ne fait rien", async () => {
       const down = cli("down");
       expect(down.status, down.stderr).toBe(0);
-      expect(down.stdout).toContain(`Annulées : ${GUEST_TALENTS}`);
+      expect(down.stdout).toContain(`Annulées : ${TALENT_DIGEST}`);
       expect(await appliedMigrations()).toEqual(ALL.slice(0, -1));
 
       const up = cli("up");
       expect(up.status, up.stderr).toBe(0);
-      expect(up.stdout).toContain(`Appliquées : ${GUEST_TALENTS}`);
+      expect(up.stdout).toContain(`Appliquées : ${TALENT_DIGEST}`);
       expect(await appliedMigrations()).toEqual(ALL);
 
       const again = cli("up");

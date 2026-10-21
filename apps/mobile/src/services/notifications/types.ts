@@ -21,6 +21,8 @@ export const NOTIFICATION_TYPES = [
   "ANNOUNCEMENT",
   "JOB_OFFER_REMOVED",
   "SKILL_PROPOSAL",
+  // Recruteur (D-074) : nouveaux CV vidéo compatibles avec ses offres ou son entreprise (« Nouveaux talents »).
+  "TALENT_DIGEST",
 ] as const;
 export const SPEED_MEETING_NOTIFICATION_KINDS = [
   "ALERT",
@@ -54,7 +56,7 @@ export interface AppNotification {
   type: NotificationType;
   read: boolean;
   createdAt: string;
-  /** Nouveaux messages regroupés par conversation. */
+  /** Nouveaux messages regroupés par conversation ; nouveaux talents compatibles (TALENT_DIGEST). */
   count: number | null;
   /** Statut de la candidature (APPLICATION_STATUS) ou de l'invitation (INVITATION_RESPONSE). */
   status: ApplicationStatus | InvitationStatus | DecisionStatus | null;

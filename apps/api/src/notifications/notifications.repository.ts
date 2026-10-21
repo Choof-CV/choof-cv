@@ -46,7 +46,7 @@ export interface PendingPush {
   id: string;
   user_id: string;
   type: NotificationType;
-  data: { kind?: string; title?: string; body?: string };
+  data: { kind?: string; title?: string; body?: string; count?: number };
   conversation_id: string | null;
   invitation_id: string | null;
   speed_meeting_id: string | null;

@@ -10,6 +10,12 @@ export interface AccountPreferences {
   push: { messages: boolean; invitations: boolean; speedMeetings: boolean };
 }
 
+/** « Nouveaux talents pour vous » (`/v1/recruiter/talent-digest`, D-074) : fréquence choisie par le recruteur. */
+export const TALENT_DIGEST_FREQUENCIES = ["WEEKLY", "DAILY", "OFF"] as const;
+export type TalentDigestFrequency = (typeof TALENT_DIGEST_FREQUENCIES)[number];
+const isTalentDigest = (value: unknown): value is { frequency: TalentDigestFrequency } =>
+  isRecord(value) && isOneOf(TALENT_DIGEST_FREQUENCIES, value["frequency"]);
+
 export interface DataRequest {
   id: string;
   kind: "EXPORT" | "DELETION";
@@ -58,6 +64,16 @@ export function createAccountApi(client: ApiClient) {
       expectShape(
         await client.put("/v1/account/preferences", preferences, { token }),
         isPreferences,
+      ),
+    talentDigest: async (token: string): Promise<ApiResult<{ frequency: TalentDigestFrequency }>> =>
+      expectShape(await client.get("/v1/recruiter/talent-digest", { token }), isTalentDigest),
+    setTalentDigest: async (
+      token: string,
+      frequency: TalentDigestFrequency,
+    ): Promise<ApiResult<{ frequency: TalentDigestFrequency }>> =>
+      expectShape(
+        await client.put("/v1/recruiter/talent-digest", { frequency }, { token }),
+        isTalentDigest,
       ),
     exportData: async (token: string): Promise<ApiResult<Record<string, unknown>>> =>
       expectShape(await client.get("/v1/account/data-export", { token }), isDataExport),

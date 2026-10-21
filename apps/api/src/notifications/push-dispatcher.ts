@@ -51,6 +51,18 @@ export function pushMessageFor(notification: PendingPush): PushMessage | null {
       return notification.data.title === undefined || notification.data.body === undefined
         ? null
         : { title: notification.data.title, body: notification.data.body.slice(0, 180), data };
+    case "TALENT_DIGEST":
+      // Nombre seulement : aucun nom de candidat sur l'écran verrouillé.
+      return notification.data.count === undefined || notification.data.count < 1
+        ? null
+        : {
+            title: "Nouveaux talents pour vous",
+            body:
+              notification.data.count === 1
+                ? "1 nouveau profil correspond à votre entreprise sur Choof CV."
+                : `${String(notification.data.count)} nouveaux profils correspondent à votre entreprise sur Choof CV.`,
+            data,
+          };
     case "SPEED_MEETING":
       return SPEED_MEETING_PUSH[notification.data.kind ?? ""] === undefined
         ? null

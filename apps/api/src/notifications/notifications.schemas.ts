@@ -25,6 +25,8 @@ export const NOTIFICATION_TYPES = [
   "ANNOUNCEMENT",
   "JOB_OFFER_REMOVED",
   "SKILL_PROPOSAL",
+  // Recruteur (D-074) : nouveaux CV vidéo compatibles avec ses offres ou son entreprise, à la fréquence choisie.
+  "TALENT_DIGEST",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -76,7 +78,7 @@ export const notificationSchema = z.object({
   type: z.enum(NOTIFICATION_TYPES),
   read: z.boolean(),
   createdAt: z.string(),
-  /** Nouveaux messages regroupés par conversation (MESSAGE). */
+  /** Nouveaux messages regroupés par conversation (MESSAGE) ; nouveaux talents compatibles (TALENT_DIGEST). */
   count: z.int().nullable(),
   /** Statut de la candidature (APPLICATION_STATUS) ou de l'invitation (INVITATION_RESPONSE). */
   status: z

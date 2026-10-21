@@ -15,6 +15,7 @@ import { encodeCursor } from "../../src/candidate-jobs/pagination.js";
 import { MEDIA_STORAGE } from "../../src/media/media-storage.js";
 import { S3MediaStorage } from "../../src/media/s3-media-storage.js";
 import { VerificationVideoProcessor, VIDEO_PROCESSOR } from "../../src/media/video-processor.js";
+import { TalentDigests } from "../../src/matching/talent-digest.service.js";
 import { createTestApp, testConfig } from "../helpers.js";
 import { jpeg, mp4 } from "../media-fixtures.js";
 import { connect, connectionConfig, expectViolation, SQLSTATE, startPostgres } from "./database.js";
@@ -763,6 +764,140 @@ describe("matching (API + PostgreSQL + S3)", () => {
       await call("recruiterB", "post", `recruiter/jobs/${jobs["b1"]}/resume`, 200);
       const noCompany = await call("recruiterC", "get", "recruiter/matching/candidates", 409);
       expect(noCompany["errors"]).toEqual([{ path: "company", code: "required" }]);
+    });
+  });
+
+  describe("nouveaux talents pour vous (D-074)", () => {
+    // Lundi 1er novembre 2027, 11 h au Maroc (UTC+1) ; publications placées dans la période examinée.
+    const at = (iso: string) => new Date(iso);
+    const MONDAY = at("2027-11-01T10:00:00Z");
+    const day = 24 * 3600_000;
+    const shift = (date: Date, ms: number) => new Date(date.getTime() + ms);
+    const digests = () => {
+      if (!app) throw new Error("application non démarrée");
+      return app.get(TalentDigests);
+    };
+    const published = async (who: Candidate[], when: Date) => {
+      await sql().query("UPDATE video_cvs SET published_at = $1 WHERE id = ANY($2::uuid[])", [
+        when,
+        who.map((name) => video[name]),
+      ]);
+    };
+    const digestsOf = async (who: Recruiter) =>
+      (
+        await sql().query<{ count: number; job_offer_id: string | null; push_status: string }>(
+          `SELECT (data ->> 'count')::int AS count, job_offer_id, push_status FROM notifications
+           WHERE user_id = $1 AND type = 'TALENT_DIGEST' ORDER BY notified_at, id`,
+          [accounts[who].userId],
+        )
+      ).rows;
+    let original: { id: string; published_at: Date }[] = [];
+
+    beforeAll(async () => {
+      original = (
+        await sql().query<{ id: string; published_at: Date }>(
+          "SELECT id, published_at FROM video_cvs WHERE published_at IS NOT NULL",
+        )
+      ).rows;
+      // Publications anciennes : aucune n'est « nouvelle » au premier passage, sauf celles replacées par un test.
+      await published(["alice", "bob", "carol", "dora"], shift(MONDAY, -30 * day));
+    });
+
+    afterAll(async () => {
+      for (const row of original) {
+        await sql().query("UPDATE video_cvs SET published_at = $2 WHERE id = $1", [
+          row.id,
+          row.published_at,
+        ]);
+      }
+      await sql().query("DELETE FROM notifications WHERE type = 'TALENT_DIGEST'");
+      await sql().query("DELETE FROM recruiter_talent_digests");
+    });
+
+    it("fréquence du recruteur : chaque semaine par défaut, modifiable ; valeur inconnue 400 ; candidat 403", async () => {
+      expect(await call("recruiterA", "get", "recruiter/talent-digest", 200)).toEqual({
+        frequency: "WEEKLY",
+      });
+      expect(
+        await call("recruiterA", "put", "recruiter/talent-digest", 200, { frequency: "DAILY" }),
+      ).toEqual({ frequency: "DAILY" });
+      await call("recruiterA", "put", "recruiter/talent-digest", 400, { frequency: "HOURLY" });
+      await call("recruiterA", "put", "recruiter/talent-digest", 400, {
+        frequency: "WEEKLY",
+        extra: true,
+      });
+      await call("alice", "get", "recruiter/talent-digest", 403);
+      await call("recruiterA", "put", "recruiter/talent-digest", 200, { frequency: "WEEKLY" });
+    });
+
+    it("nouveaux CV vidéo compatibles (≥ 50) notifiés avec l'offre du plus pertinent ; profil masqué jamais compté", async () => {
+      await published(["alice", "bob", "carol", "dora"], shift(MONDAY, -2 * day));
+      // Avant 9 h (heure du Maroc) : la période n'a pas commencé.
+      expect(await digests().sendDue(shift(MONDAY, -3 * 3600_000))).toEqual({
+        sent: 0,
+        checked: 0,
+      });
+      const first = await digests().sendDue(MONDAY);
+      // recruiterA et recruiterB examinés ; recruiterC (sans entreprise), candidats et personnel jamais.
+      expect(first.checked).toBe(2);
+      // alice (100) et bob (60) ; carol (33) sous le seuil ; dora (profil masqué) jamais visible.
+      expect(await digestsOf("recruiterA")).toEqual([
+        { count: 2, job_offer_id: jobs["a1"], push_status: "PENDING" },
+      ]);
+      const page = (await call("recruiterA", "get", "notifications", 200)) as {
+        items: Json[];
+      };
+      const notification = page.items.find((item) => item["type"] === "TALENT_DIGEST");
+      expect(notification).toMatchObject({
+        count: 2,
+        status: null,
+        jobTitle: "Offre a1",
+        // Vue entreprise : le nom de l'entreprise n'est donné qu'au candidat.
+        companyName: null,
+        candidateName: null,
+        target: { jobOfferId: jobs["a1"] },
+      });
+      // Même période : rien de plus, même plus tard dans la semaine.
+      expect(await digests().sendDue(shift(MONDAY, 2 * day))).toEqual({ sent: 0, checked: 0 });
+    });
+
+    it("période suivante : seuls les CV vidéo publiés depuis ; profil ignoré exclu ; fréquence « jamais » respectée", async () => {
+      const next = shift(MONDAY, 7 * day);
+      await published(["bob"], shift(MONDAY, 3 * day));
+      await call("recruiterB", "put", "recruiter/talent-digest", 200, { frequency: "OFF" });
+      expect(await digests().sendDue(next)).toEqual({ sent: 1, checked: 1 });
+      expect((await digestsOf("recruiterA")).at(-1)).toMatchObject({ count: 1 });
+      const bDigests = (await digestsOf("recruiterB")).length;
+
+      // Profil ignoré par le recruteur : jamais compté, la période est tout de même examinée.
+      const third = shift(next, 7 * day);
+      await published(["bob"], shift(next, 1 * day));
+      await call("recruiterA", "post", `recruiter/candidates/${video.bob}/dismiss`, 204);
+      expect(await digests().sendDue(third)).toEqual({ sent: 0, checked: 1 });
+      await call("recruiterA", "delete", `recruiter/candidates/${video.bob}/dismiss`, 204);
+      expect(await digestsOf("recruiterB")).toHaveLength(bDigests);
+    });
+
+    it("chaque jour : une notification par jour à partir de 9 h, la popularité n'intervient pas", async () => {
+      await call("recruiterA", "put", "recruiter/talent-digest", 200, { frequency: "DAILY" });
+      const tuesday = shift(MONDAY, 22 * day);
+      await published(["carol", "alice"], shift(tuesday, -3 * 3600_000));
+      // 500 vues de carol : sans effet (carol reste sous le seuil, alice seule comptée).
+      await sql().query(
+        "INSERT INTO recruiter_video_views (recruiter_user_id, video_cv_id, views) VALUES ($1, $2, 500)",
+        [accounts.recruiterA.userId, video.carol],
+      );
+      expect(await digests().sendDue(tuesday)).toEqual({ sent: 1, checked: 1 });
+      expect((await digestsOf("recruiterA")).at(-1)).toMatchObject({
+        count: 1,
+        job_offer_id: jobs["a1"],
+      });
+      expect(await digests().sendDue(shift(tuesday, 3 * 3600_000))).toEqual({
+        sent: 0,
+        checked: 0,
+      });
+      await sql().query("DELETE FROM recruiter_video_views WHERE video_cv_id = $1", [video.carol]);
+      await call("recruiterA", "put", "recruiter/talent-digest", 200, { frequency: "WEEKLY" });
     });
   });
 

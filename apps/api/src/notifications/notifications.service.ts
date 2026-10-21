@@ -22,7 +22,12 @@ export function notificationView(row: NotificationRow, role: Role): Notification
     type: row.type,
     read: row.read_at !== null,
     createdAt: row.notified_at.toISOString(),
-    count: row.type === "MESSAGE" ? (row.data.count ?? 1) : null,
+    count:
+      row.type === "MESSAGE"
+        ? (row.data.count ?? 1)
+        : row.type === "TALENT_DIGEST"
+          ? (row.data.count ?? 0)
+          : null,
     // Statut : candidature, invitation, ou décision de l'administration (entreprise, CV vidéo, signalement).
     status:
       row.type === "MESSAGE" ||
@@ -32,7 +37,8 @@ export function notificationView(row: NotificationRow, role: Role): Notification
       row.type === "SPEED_MEETING" ||
       row.type === "ANNOUNCEMENT" ||
       row.type === "JOB_OFFER_REMOVED" ||
-      row.type === "SKILL_PROPOSAL"
+      row.type === "SKILL_PROPOSAL" ||
+      row.type === "TALENT_DIGEST"
         ? null
         : ((row.data.status ?? null) as NotificationView["status"]),
     invitationKind:

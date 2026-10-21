@@ -22,6 +22,7 @@ import {
   DataRightsCard,
   InformationCard,
   NotificationPreferencesCard,
+  TalentDigestCard,
 } from "./account/AccountSettings.tsx";
 
 export function SettingsScreen() {
@@ -33,6 +34,7 @@ export function SettingsScreen() {
         <SessionStatus />
       </Card>
       <NotificationPreferencesCard />
+      <TalentDigestCard />
       <DataRightsCard />
       <InformationCard />
       {/* Diagnostic de connexion à l'API : réservé au développement (décision de la refonte UI). */}
