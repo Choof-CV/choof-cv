@@ -10,6 +10,7 @@ import {
   Card,
   Checkbox,
   Input,
+  SegmentedControl,
   TextLink,
   useToast,
 } from "../../components/index.ts";
@@ -18,6 +19,8 @@ import {
   type AccountPreferences,
   accountApi,
   describeAccountError,
+  TALENT_DIGEST_FREQUENCIES,
+  type TalentDigestFrequency,
 } from "../../services/account/index.ts";
 import { apiClient } from "../../services/api/index.ts";
 import { CONTENT_KINDS } from "../../services/content/index.ts";
@@ -100,6 +103,54 @@ export function NotificationPreferencesCard() {
           onChange={(value) => void toggle(key, value)}
         />
       ))}
+    </Card>
+  );
+}
+
+/**
+ * Recruteur : fréquence de « Nouveaux talents pour vous » (D-074), notification des nouveaux CV vidéo compatibles
+ * avec ses offres ou son entreprise (§5 « contrôle sur … ses notifications »).
+ */
+export function TalentDigestCard() {
+  const { t } = useTranslation();
+  const { state, signOut } = useSession();
+  const { showToast } = useToast();
+  const token = state.status === "signedIn" && state.user.role === "RECRUITER" ? state.token : null;
+  const [frequency, setFrequency] = useState<TalentDigestFrequency | null>(null);
+
+  useEffect(() => {
+    if (token === null) return;
+    void accountApi.talentDigest(token).then((result) => {
+      if (result.ok) setFrequency(result.data.frequency);
+    });
+  }, [token]);
+
+  if (token === null || frequency === null) return null;
+  const change = async (next: TalentDigestFrequency) => {
+    const previous = frequency;
+    setFrequency(next);
+    const result = await accountApi.setTalentDigest(token, next);
+    if (!result.ok) {
+      setFrequency(previous);
+      const view = describeAccountError(result.error);
+      if (view.sessionExpired) void signOut("expired");
+      showToast(t(view.key), { icon: "alert" });
+    }
+  };
+  return (
+    <Card title={t("account.talentDigest.title")}>
+      <AppText variant="caption" tone="muted">
+        {t("account.talentDigest.hint")}
+      </AppText>
+      <SegmentedControl
+        label={t("account.talentDigest.label")}
+        value={frequency}
+        onChange={(next) => void change(next)}
+        options={TALENT_DIGEST_FREQUENCIES.map((value) => ({
+          value,
+          label: t(`account.talentDigest.${value}`),
+        }))}
+      />
     </Card>
   );
 }

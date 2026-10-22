@@ -282,6 +282,32 @@ describe("notifications : écran ouvert selon le type et le rôle", () => {
     assert.equal(pushTarget(undefined, "CANDIDATE"), null);
   });
 
+  it("nouveaux talents (D-074) : nombre et offre lus ; fil des talents du recruteur ; textes FR et singulier", () => {
+    const digest: AppNotification = {
+      ...NOTIFICATION,
+      type: "TALENT_DIGEST",
+      count: 3,
+      companyName: null,
+      target: { ...NOTIFICATION.target, conversationId: null, jobOfferId: "j1" },
+    };
+    assert.equal(isNotification(digest), true);
+    assert.deepEqual(notificationTarget(digest, "RECRUITER"), {
+      screen: "TalentsTab",
+      params: undefined,
+    });
+    assert.equal(notificationTarget(digest, "CANDIDATE"), null);
+    assert.deepEqual(pushTarget({ notificationId: "n2", type: "TALENT_DIGEST" }, "RECRUITER"), {
+      screen: "TalentsTab",
+      params: undefined,
+    });
+    const keys = new Set(flattenKeys(fr));
+    assert.ok(keys.has("notifications.items.TALENT_DIGEST_ONE"));
+    assert.ok(fr.notifications.items.TALENT_DIGEST.includes("{{count}}"));
+    for (const key of ["title", "hint", "label", "WEEKLY", "DAILY", "OFF"]) {
+      assert.ok(keys.has(`account.talentDigest.${key}`), key);
+    }
+  });
+
   it("formes du contrat ; textes FR de chaque type", () => {
     assert.equal(isNotification(NOTIFICATION), true);
     assert.equal(

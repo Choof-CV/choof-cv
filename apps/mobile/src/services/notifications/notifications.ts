@@ -144,6 +144,7 @@ export type NotificationTarget =
   | { screen: "InvitationDetail"; params: { invitationId: string } }
   | { screen: "RecruiterInvitations"; params: undefined }
   | { screen: "ProfileTab"; params: undefined }
+  | { screen: "TalentsTab"; params: undefined }
   | { screen: "SpeedMeetingDetail"; params: { speedMeetingId: string } }
   | { screen: "RecruiterSpeedMeeting"; params: { speedMeetingId: string } }
   | { screen: "RecruiterJobDetail"; params: { jobId: string } };
@@ -194,6 +195,9 @@ export function notificationTarget(
       return role === "CANDIDATE" ? { screen: "ProfileTab", params: undefined } : null;
     case "ANNOUNCEMENT":
       return null;
+    case "TALENT_DIGEST":
+      // Fil des talents, classé par meilleure correspondance (D-069).
+      return role === "RECRUITER" ? { screen: "TalentsTab", params: undefined } : null;
   }
 }
 

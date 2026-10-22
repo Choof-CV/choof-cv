@@ -39,11 +39,14 @@ import {
   relevantCandidateSchema,
   type RelevantCandidateView,
   scoresQuerySchema,
+  talentDigestSchema,
+  type TalentDigestSettings,
   weightsInputSchema,
   weightsSchema,
   type WeightsView,
 } from "./matching.schemas.js";
 import { MatchingService } from "./matching.service.js";
+import { TalentDigests } from "./talent-digest.service.js";
 
 /** Réponses propres au compte : jamais de cache partagé ni conservé. */
 const NO_STORE = "private, no-store";
@@ -145,7 +148,33 @@ export class CandidateMatchingController {
 @RecruiterOnly()
 @problem(HttpStatus.CONFLICT, "CONFLICT : entreprise à créer d'abord (company.required)")
 export class RecruiterMatchingController {
-  constructor(@Inject(MatchingService) private readonly matching: MatchingService) {}
+  constructor(
+    @Inject(MatchingService) private readonly matching: MatchingService,
+    @Inject(TalentDigests) private readonly digests: TalentDigests,
+  ) {}
+
+  @Get("talent-digest")
+  @Header("Cache-Control", NO_STORE)
+  @ok(
+    talentDigestSchema,
+    "Fréquence de la notification « Nouveaux talents pour vous » (chaque semaine par défaut)",
+  )
+  async talentDigest(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+  ): Promise<TalentDigestSettings> {
+    return this.digests.settings(recruiter);
+  }
+
+  @Put("talent-digest")
+  @ApiBody({ schema: zodToOpenApi(talentDigestSchema) })
+  @ok(talentDigestSchema, "Fréquence enregistrée (WEEKLY, DAILY ou OFF)")
+  @problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED : fréquence inconnue, champ inconnu")
+  async setTalentDigest(
+    @CurrentRecruiter() recruiter: RecruiterIdentity,
+    @Body(new ZodValidationPipe(talentDigestSchema)) input: z.output<typeof talentDigestSchema>,
+  ): Promise<TalentDigestSettings> {
+    return this.digests.setSettings(recruiter, input);
+  }
 
   @Get("matching/candidates")
   @Header("Cache-Control", NO_STORE)

@@ -39,6 +39,8 @@ export function usePushNavigation(
             navigation.navigate("SpeedMeetingDetail", target.params);
           } else if (target.screen === "RecruiterSpeedMeeting") {
             navigation.navigate("RecruiterSpeedMeeting", target.params);
+          } else if (target.screen === "TalentsTab") {
+            navigation.navigate("Recruiter", { screen: "Discover" });
           } else if (target.screen === "ProfileTab") {
             navigation.navigate(role === "CANDIDATE" ? "Candidate" : "Recruiter", {
               screen: "Profile",

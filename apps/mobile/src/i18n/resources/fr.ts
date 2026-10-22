@@ -1584,6 +1584,8 @@ export const fr = {
         APPROVED: "Compétence « {{label}} » validée et ajoutée à votre profil",
         REJECTED: "Compétence « {{label}} » refusée : {{reason}}",
       },
+      TALENT_DIGEST: "{{count}} nouveaux talents correspondent à votre entreprise",
+      TALENT_DIGEST_ONE: "1 nouveau talent correspond à votre entreprise",
       REPORT_HANDLED: {
         RESOLVED: "Votre signalement a été traité : mesure prise",
         DISMISSED: "Votre signalement a été examiné : aucune mesure",
@@ -2097,6 +2099,14 @@ export const fr = {
       messages: "Nouveaux messages",
       invitations: "Invitations à un entretien",
       speedMeetings: "Speed Meetings (alertes, rappels, appel)",
+    },
+    talentDigest: {
+      title: "Nouveaux talents pour vous",
+      hint: "Nous vous signalons les nouveaux CV vidéo compatibles avec vos offres ou votre entreprise, selon le score de correspondance uniquement, jamais selon la popularité.",
+      label: "Fréquence",
+      WEEKLY: "Chaque semaine",
+      DAILY: "Chaque jour",
+      OFF: "Jamais",
     },
     data: {
       title: "Mes données",

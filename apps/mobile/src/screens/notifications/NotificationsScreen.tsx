@@ -33,6 +33,7 @@ const ICONS: Record<AppNotification["type"], IconName> = {
   ANNOUNCEMENT: "info",
   JOB_OFFER_REMOVED: "ban",
   SKILL_PROPOSAL: "tag",
+  TALENT_DIGEST: "playSquare",
 };
 
 /**
@@ -152,6 +153,10 @@ export function NotificationsScreen({ navigation }: Props) {
           title: item.jobTitle ?? "",
           reason: item.removalReason ?? "",
         });
+      case "TALENT_DIGEST":
+        return (item.count ?? 0) === 1
+          ? t("notifications.items.TALENT_DIGEST_ONE")
+          : t("notifications.items.TALENT_DIGEST", { count: item.count ?? 0 });
       case "SKILL_PROPOSAL":
         return item.skillProposal === null
           ? ""
@@ -179,6 +184,8 @@ export function NotificationsScreen({ navigation }: Props) {
       navigation.navigate("SpeedMeetingDetail", target.params);
     } else if (target.screen === "RecruiterSpeedMeeting") {
       navigation.navigate("RecruiterSpeedMeeting", target.params);
+    } else if (target.screen === "TalentsTab") {
+      navigation.navigate("Recruiter", { screen: "Discover" });
     } else if (target.screen === "ProfileTab") {
       navigation.navigate(role === "CANDIDATE" ? "Candidate" : "Recruiter", { screen: "Profile" });
     } else if (target.screen === "RecruiterInvitations")
