@@ -1,6 +1,6 @@
 # Application mobile CHOOF CV
 
-Expo SDK 57 (React Native 0.86.3, React 19.2.3). Les espaces candidat et recruteur
+Expo SDK 58 (React Native 0.88.1, React 19.3.0). Les espaces candidat et recruteur
 communiquent avec l’API réelle : authentification, profil, CV vidéo, découverte,
 offres, candidatures, messagerie et Speed Meetings. Les limites de recette sont
 consignées dans [le rapport de pré-livraison](../../docs/FINAL-V1-MVP-PRE-DELIVERY-REPORT.md).
@@ -80,7 +80,7 @@ La langue est enregistrée dans AsyncStorage avant i18next et les préférences 
 AR demande allowRTL(true) / forceRTL(true), indépendamment de la langue du téléphone.
 La configuration Expo existante produit déjà android:supportsRtl="true".
 
-React Native 0.86 conserve ces préférences (SharedPreferences Android, NSUserDefaults iOS).
+React Native 0.88 conserve ces préférences (SharedPreferences Android, NSUserDefaults iOS).
 I18nManager.isRTL est lu au démarrage du runtime : les setters ne changent pas le sens
 actif. Quand il diffère du choix, les paramètres demandent de fermer complètement
 l'application puis de la rouvrir. Ce mécanisme est identique en développement et en production ;

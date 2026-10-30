@@ -326,7 +326,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           onEndReached={() => void loadOlder()}
           onEndReachedThreshold={0.3}
           ListFooterComponent={
-            older === null ? null : (
+            older === null ? undefined : (
               <Button
                 label={t("messaging.loadOlder")}
                 variant="tertiary"

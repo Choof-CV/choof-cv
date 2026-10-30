@@ -38,14 +38,15 @@ export interface AppTextProps extends TextProps {
 /** Texte typographié. L'alignement suit la direction de l'interface (FR : gauche, AR : droite). */
 export function AppText({ variant = "body", tone = "default", style, ...props }: AppTextProps) {
   const arabic = useArabicScript();
-  const flat = StyleSheet.flatten<TextStyle>([
+  // RN 0.88 : flatten n'a plus de paramètre de type et son résultat inclut les valeurs animées (absentes ici).
+  const flat = (StyleSheet.flatten([
     styles.base,
     typography[variant],
     { color: toneColors[tone], textAlign: I18nManager.isRTL ? "right" : "left" },
     style,
     // Écriture arabe liée : un interlettrage (même léger) sépare les lettres qui doivent se joindre.
     arabic ? styles.arabic : null,
-  ]);
+  ]) ?? {}) as TextStyle;
   return <Text style={withFont(flat, variant, arabic)} {...props} />;
 }
 

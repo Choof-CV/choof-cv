@@ -95,37 +95,39 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @expo-google-fonts/archivo | 0.4.2 | MIT AND OFL-1.1 | Autorisée pour ce seul paquet (exception nominative) |
 | @expo-google-fonts/ibm-plex-sans | 0.4.1 | MIT AND OFL-1.1 | Autorisée pour ce seul paquet (exception nominative) |
 | @expo-google-fonts/ibm-plex-sans-arabic | 0.4.2 | MIT AND OFL-1.1 | Autorisée pour ce seul paquet (exception nominative) |
-| @expo/cli | 57.0.27 | MIT | Autorisée |
-| @expo/code-signing-certificates | 0.0.6 | MIT | Autorisée |
-| @expo/config | 57.0.9 | MIT | Autorisée |
-| @expo/config-plugins | 57.0.9 | MIT | Autorisée |
-| @expo/config-types | 57.0.2 | MIT | Autorisée |
-| @expo/devcert | 1.2.1 | MIT | Autorisée |
-| @expo/devtools | 57.0.1 | MIT | Autorisée |
-| @expo/dom-webview | 57.0.1 | MIT | Autorisée |
-| @expo/env | 2.4.3 | MIT | Autorisée |
-| @expo/expo-modules-macros-plugin | 0.6.1 | MIT | Autorisée |
-| @expo/fingerprint | 0.20.13 | MIT | Autorisée |
-| @expo/image-utils | 0.11.5 | MIT | Autorisée |
-| @expo/inline-modules | 0.1.7 | MIT | Autorisée |
-| @expo/json-file | 11.0.1 | MIT | Autorisée |
-| @expo/local-build-cache-provider | 57.0.8 | MIT | Autorisée |
-| @expo/log-box | 57.0.4 | MIT | Autorisée |
-| @expo/metro | 56.0.2 | MIT | Autorisée |
-| @expo/metro-config | 57.0.12 | MIT | Autorisée |
-| @expo/metro-file-map | 57.0.3 | MIT | Autorisée |
-| @expo/osascript | 2.7.1 | MIT | Autorisée |
-| @expo/package-manager | 1.13.1 | MIT | Autorisée |
-| @expo/plist | 0.8.1 | MIT | Autorisée |
-| @expo/prebuild-config | 57.0.16 | MIT | Autorisée |
-| @expo/require-utils | 57.0.5 | MIT | Autorisée |
-| @expo/router-server | 57.0.11 | MIT | Autorisée |
-| @expo/schema-utils | 57.0.2 | MIT | Autorisée |
-| @expo/sdk-runtime-versions | 1.0.0 | MIT | Autorisée |
+| @expo/* (binaire de plateforme) | 0.27.1 | MIT | Autorisée |
+| @expo/cli | 58.1.17 | MIT | Autorisée |
+| @expo/code-signing-certificates | 0.0.7 | MIT | Autorisée |
+| @expo/config | 58.0.9 | MIT | Autorisée |
+| @expo/config-plugins | 58.0.11 | MIT | Autorisée |
+| @expo/config-types | 58.0.3 | MIT | Autorisée |
+| @expo/devcert | 1.2.2 | MIT | Autorisée |
+| @expo/devtools | 58.0.2 | MIT | Autorisée |
+| @expo/dom-webview | 58.0.2 | MIT | Autorisée |
+| @expo/env | 2.5.3 | MIT | Autorisée |
+| @expo/fingerprint | 0.21.7 | MIT | Autorisée |
+| @expo/image-utils | 0.12.6 | MIT | Autorisée |
+| @expo/inline-modules | 0.2.8 | MIT | Autorisée |
+| @expo/json-file | 11.2.1 | MIT | Autorisée |
+| @expo/local-build-cache-provider | 58.0.9 | MIT | Autorisée |
+| @expo/log-box | 58.0.13 | MIT | Autorisée |
+| @expo/log-box-utils | 58.0.2 | MIT | Autorisée |
+| @expo/metro | 58.0.0 | MIT | Autorisée |
+| @expo/metro-config | 58.0.19 | MIT | Autorisée |
+| @expo/metro-file-map | 58.0.5 | MIT | Autorisée |
+| @expo/osascript | 2.8.1 | MIT | Autorisée |
+| @expo/package-manager | 1.14.2 | MIT | Autorisée |
+| @expo/platforms | 58.0.1 | MIT | Autorisée |
+| @expo/plist | 0.10.1 | MIT | Autorisée |
+| @expo/prebuild-config | 58.0.17 | MIT | Autorisée |
+| @expo/require-utils | 58.0.5 | MIT | Autorisée |
+| @expo/router-server | 58.0.19 | MIT | Autorisée |
+| @expo/schema-utils | 58.0.2 | MIT | Autorisée |
+| @expo/sdk-runtime-versions | 1.0.1 | MIT | Autorisée |
 | @expo/spawn-async | 1.8.0 | MIT | Autorisée |
 | @expo/sudo-prompt | 9.3.2 | MIT | Autorisée |
-| @expo/ws-tunnel | 2.0.0 | MIT | Autorisée |
-| @expo/xcpretty | 4.4.5 | BSD-3-Clause | Autorisée |
+| @expo/ws-tunnel | 2.0.1 | MIT | Autorisée |
+| @expo/xcpretty | 4.4.7 | MIT | Autorisée |
 | @floating-ui/core | 1.8.0 | MIT | Autorisée |
 | @floating-ui/dom | 1.7.6 | MIT | Autorisée |
 | @floating-ui/utils | 0.2.12 | MIT | Autorisée |
@@ -166,7 +168,8 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @nestjs/swagger | 12.0.2 | MIT | Autorisée |
 | @nestjs/testing | 12.1.0 | MIT | Autorisée |
 | @noble/hashes | 1.8.0 | MIT | Autorisée |
-| @oxc-project/types | 0.151.0 | MIT | Autorisée |
+| @noxcturnal/* (binaire de plateforme) | 0.1.11 | MIT | Autorisée |
+| @oxc-project/types | 0.151.0, 0.154.0 | MIT | Autorisée |
 | @paralleldrive/cuid2 | 2.3.1 | MIT | Autorisée |
 | @pinojs/redact | 0.4.0 | MIT | Autorisée |
 | @pkgjs/parseargs | 0.11.0 | MIT | Autorisée |
@@ -180,17 +183,17 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @protobufjs/pool | 1.1.0 | BSD-3-Clause | Autorisée |
 | @protobufjs/utf8 | 1.1.2 | BSD-3-Clause | Autorisée |
 | @react-native-async-storage/async-storage | 2.2.0 | MIT | Autorisée |
-| @react-native/assets-registry | 0.86.3 | MIT | Autorisée |
-| @react-native/babel-plugin-codegen | 0.86.3 | MIT | Autorisée |
-| @react-native/codegen | 0.86.3 | MIT | Autorisée |
-| @react-native/community-cli-plugin | 0.86.3 | MIT | Autorisée |
-| @react-native/debugger-frontend | 0.86.3 | BSD-3-Clause | Autorisée |
-| @react-native/debugger-shell | 0.86.3 | MIT | Autorisée |
-| @react-native/dev-middleware | 0.86.3 | MIT | Autorisée |
-| @react-native/gradle-plugin | 0.86.3 | MIT | Autorisée |
-| @react-native/js-polyfills | 0.86.3 | MIT | Autorisée |
-| @react-native/normalize-colors | 0.86.3 | MIT | Autorisée |
-| @react-native/virtualized-lists | 0.86.3 | MIT | Autorisée |
+| @react-native/asset-utils | 0.88.1 | MIT | Autorisée |
+| @react-native/babel-plugin-codegen | 0.88.1 | MIT | Autorisée |
+| @react-native/codegen | 0.88.1 | MIT | Autorisée |
+| @react-native/community-cli-plugin | 0.88.1 | MIT | Autorisée |
+| @react-native/debugger-frontend | 0.88.1 | BSD-3-Clause | Autorisée |
+| @react-native/debugger-shell | 0.88.1 | MIT | Autorisée |
+| @react-native/dev-middleware | 0.88.1 | MIT | Autorisée |
+| @react-native/gradle-plugin | 0.88.1 | MIT | Autorisée |
+| @react-native/js-polyfills | 0.88.1 | MIT | Autorisée |
+| @react-native/normalize-colors | 0.88.1 | MIT | Autorisée |
+| @react-native/virtualized-lists | 0.88.1 | MIT | Autorisée |
 | @react-navigation/bottom-tabs | 7.19.2 | MIT | Autorisée |
 | @react-navigation/core | 7.22.1 | MIT | Autorisée |
 | @react-navigation/elements | 2.9.43 | MIT | Autorisée |
@@ -228,7 +231,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @types/pg | 8.23.1 | MIT | Autorisée |
 | @types/qs | 6.15.1 | MIT | Autorisée |
 | @types/range-parser | 1.2.7 | MIT | Autorisée |
-| @types/react | 19.2.18 | MIT | Autorisée |
+| @types/react | 19.2.18, 19.3.0 | MIT | Autorisée |
 | @types/react-dom | 19.2.3 | MIT | Autorisée |
 | @types/send | 1.2.1 | MIT | Autorisée |
 | @types/serve-static | 2.2.0 | MIT | Autorisée |
@@ -252,6 +255,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | @vitest/mocker | 5.0.1 | MIT | Autorisée |
 | @vitest/spy | 5.0.1 | MIT | Autorisée |
 | @xmldom/xmldom | 0.8.15, 0.9.12 | MIT | Autorisée |
+| 2g | 1.0.1 | MIT | Autorisée |
 | abort-controller | 3.0.0 | MIT | Autorisée |
 | accepts | 1.3.8, 2.0.0 | MIT | Autorisée |
 | acorn | 8.18.0 | MIT | Autorisée |
@@ -286,10 +290,10 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | babel-plugin-polyfill-corejs3 | 0.13.0 | MIT | Autorisée |
 | babel-plugin-polyfill-regenerator | 0.6.8 | MIT | Autorisée |
 | babel-plugin-react-compiler | 1.0.0 | MIT | Autorisée |
-| babel-plugin-react-native-web | 0.21.3 | MIT | Autorisée |
-| babel-plugin-syntax-hermes-parser | 0.36.0, 0.36.1 | MIT | Autorisée |
+| babel-plugin-react-native-web | 0.21.4 | MIT | Autorisée |
+| babel-plugin-syntax-hermes-parser | 0.36.1 | MIT | Autorisée |
 | babel-plugin-transform-flow-enums | 0.0.2 | MIT | Autorisée |
-| babel-preset-expo | 57.0.13 | MIT | Autorisée |
+| babel-preset-expo | 58.0.22 | MIT | Autorisée |
 | badgin | 1.2.3 | MIT | Autorisée |
 | balanced-match | 1.0.2, 4.0.4 | MIT | Autorisée |
 | bare-events | 2.9.2 | Apache-2.0 | Autorisée |
@@ -326,9 +330,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | chai | 6.2.2 | MIT | Autorisée |
 | chalk | 2.4.2, 4.1.2 | MIT | Autorisée |
 | chownr | 1.1.4 | ISC | Autorisée |
-| chrome-launcher | 0.15.2 | Apache-2.0 | Autorisée |
-| chromium-edge-launcher | 0.3.0 | Apache-2.0 | Autorisée |
-| ci-info | 2.0.0, 3.9.0 | MIT | Autorisée |
+| ci-info | 3.9.0 | MIT | Autorisée |
 | cli-cursor | 2.1.0 | MIT | Autorisée |
 | cli-spinners | 2.9.2 | MIT | Autorisée |
 | cliui | 8.0.1, 9.0.1 | ISC | Autorisée |
@@ -370,6 +372,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | deepmerge | 4.3.1 | MIT | Autorisée |
 | defaults | 1.0.4 | MIT | Autorisée |
 | define-data-property | 1.1.4 | MIT | Autorisée |
+| define-lazy-prop | 2.0.0 | MIT | Autorisée |
 | define-properties | 1.2.1 | MIT | Autorisée |
 | delayed-stream | 1.0.0 | MIT | Autorisée |
 | depd | 2.0.0 | MIT | Autorisée |
@@ -422,26 +425,28 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | events | 3.3.0 | MIT | Autorisée |
 | events-universal | 1.0.1 | Apache-2.0 | Autorisée |
 | expect-type | 1.4.0 | Apache-2.0 | Autorisée |
-| expo | 57.0.25 | MIT | Autorisée |
-| expo-application | 57.0.3 | MIT | Autorisée |
-| expo-asset | 57.0.18 | MIT | Autorisée |
-| expo-constants | 57.0.20 | MIT | Autorisée |
-| expo-document-picker | 57.0.2 | MIT | Autorisée |
-| expo-file-system | 57.0.7 | MIT | Autorisée |
-| expo-font | 57.0.4 | MIT | Autorisée |
-| expo-haptics | 57.0.3 | MIT | Autorisée |
-| expo-image-loader | 57.0.1 | MIT | Autorisée |
-| expo-image-picker | 57.0.20 | MIT | Autorisée |
-| expo-keep-awake | 57.0.2 | MIT | Autorisée |
-| expo-modules-autolinking | 57.0.13 | MIT | Autorisée |
-| expo-modules-core | 57.0.19 | MIT | Autorisée |
-| expo-modules-jsi | 57.1.1 | MIT | Autorisée |
-| expo-notifications | 57.0.21 | MIT | Autorisée |
-| expo-secure-store | 57.0.4 | MIT | Autorisée |
-| expo-server | 57.0.3 | MIT | Autorisée |
-| expo-sharing | 57.0.22 | MIT | Autorisée |
-| expo-video | 57.0.5 | MIT | Autorisée |
-| expo-video-thumbnails | 57.0.2 | MIT | Autorisée |
+| expo | 58.0.21 | MIT | Autorisée |
+| expo-application | 58.1.2 | MIT | Autorisée |
+| expo-asset | 58.0.19 | MIT | Autorisée |
+| expo-constants | 58.0.14 | MIT | Autorisée |
+| expo-document-picker | 58.0.4 | MIT | Autorisée |
+| expo-file-system | 58.0.13 | MIT | Autorisée |
+| expo-font | 58.0.11 | MIT | Autorisée |
+| expo-haptics | 58.0.7 | MIT | Autorisée |
+| expo-image-loader | 58.0.3 | MIT | Autorisée |
+| expo-image-picker | 58.0.10 | MIT | Autorisée |
+| expo-keep-awake | 58.0.3 | MIT | Autorisée |
+| expo-modules-autolinking | 58.0.16 | MIT | Autorisée |
+| expo-modules-cli | 0.4.0 | MIT | Autorisée |
+| expo-modules-core | 58.0.28 | MIT | Autorisée |
+| expo-modules-jsi | 58.0.21 | MIT | Autorisée |
+| expo-modules-macros | 0.27.1 | MIT | Autorisée |
+| expo-notifications | 58.1.7 | MIT | Autorisée |
+| expo-secure-store | 58.0.2 | MIT | Autorisée |
+| expo-server | 58.0.6 | MIT | Autorisée |
+| expo-sharing | 58.0.21 | MIT | Autorisée |
+| expo-video | 58.0.13 | MIT | Autorisée |
+| expo-video-thumbnails | 58.0.2 | MIT | Autorisée |
 | exponential-backoff | 3.1.3 | Apache-2.0 | Autorisée |
 | express | 5.2.1 | MIT | Autorisée |
 | fast-deep-equal | 3.1.3 | MIT | Autorisée |
@@ -461,7 +466,8 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | flat-cache | 6.1.23 | MIT | Autorisée |
 | flatted | 3.4.4 | ISC | Autorisée |
 | flow-enums-runtime | 0.0.6 | MIT | Autorisée |
-| fontfaceobserver | 2.3.0 | BSD-2-Clause | Autorisée |
+| flow-estree | 0.327.0, 0.331.0, 0.336.0 | MIT | Autorisée |
+| flow-parser | 0.327.0, 0.331.0, 0.336.0 | MIT | Autorisée |
 | for-each | 0.3.5 | MIT | Autorisée |
 | foreground-child | 3.3.1 | ISC | Autorisée |
 | form-data | 4.0.6 | MIT | Autorisée |
@@ -497,9 +503,9 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | hashery | 1.5.1 | MIT | Autorisée |
 | hasown | 2.0.4 | MIT | Autorisée |
 | helmet | 8.3.0 | MIT | Autorisée |
-| hermes-compiler | 250829098.0.17 | MIT | Autorisée |
-| hermes-estree | 0.35.0, 0.36.0, 0.36.1 | MIT | Autorisée |
-| hermes-parser | 0.35.0, 0.36.0, 0.36.1 | MIT | Autorisée |
+| hermes-compiler | 260318099.0.5 | MIT | Autorisée |
+| hermes-estree | 0.36.1 | MIT | Autorisée |
+| hermes-parser | 0.36.1 | MIT | Autorisée |
 | hookified | 1.15.1, 2.2.0 | MIT | Autorisée |
 | hosted-git-info | 7.0.2 | ISC | Autorisée |
 | html-parse-stringify | 4.0.1 | MIT | Autorisée |
@@ -574,7 +580,6 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | lazystream | 1.0.1 | MIT | Autorisée |
 | leven | 3.1.0 | MIT | Autorisée |
 | levn | 0.4.1 | MIT | Autorisée |
-| lighthouse-logger | 1.4.2 | Apache-2.0 | Autorisée |
 | lightningcss | 1.33.0 | MPL-2.0 | Autorisée (outillage de développement uniquement) |
 | lightningcss-* (binaire de plateforme) | 1.33.0 | MPL-2.0 | Autorisée (outillage de développement uniquement) |
 | livekit-client | 2.22.4 | Apache-2.0 | Autorisée |
@@ -593,7 +598,6 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | machina | 7.0.1 | MIT | Autorisée |
 | magic-string | 1.4.2 | MIT | Autorisée |
 | makeerror | 1.0.12 | BSD-3-Clause | Autorisée |
-| marky | 1.3.0 | Apache-2.0 | Autorisée |
 | math-intrinsics | 1.1.0 | MIT | Autorisée |
 | mdn-data | 2.0.14 | CC0-1.0 | Autorisée pour ce seul paquet (exception nominative) |
 | media-typer | 0.3.0, 1.1.1 | MIT | Autorisée |
@@ -602,20 +606,20 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | merge-options | 3.0.4 | MIT | Autorisée |
 | merge-stream | 2.0.0 | MIT | Autorisée |
 | methods | 1.1.2 | MIT | Autorisée |
-| metro | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-babel-transformer | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-cache | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-cache-key | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-config | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-core | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-file-map | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-minify-terser | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-resolver | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-runtime | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-source-map | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-symbolicate | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-transform-plugins | 0.84.5, 0.84.6 | MIT | Autorisée |
-| metro-transform-worker | 0.84.5, 0.84.6 | MIT | Autorisée |
+| metro | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-babel-transformer | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-cache | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-cache-key | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-config | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-core | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-file-map | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-minify-terser | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-resolver | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-runtime | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-source-map | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-symbolicate | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-transform-plugins | 0.87.1, 0.87.2 | MIT | Autorisée |
+| metro-transform-worker | 0.87.1, 0.87.2 | MIT | Autorisée |
 | micromatch | 4.0.8 | MIT | Autorisée |
 | mime | 1.6.0, 2.6.0 | MIT | Autorisée |
 | mime-db | 1.52.0, 1.54.0 | MIT | Autorisée |
@@ -624,7 +628,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | minimatch | 10.2.6 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
 | minimatch | 5.1.9, 9.0.9 | ISC | Autorisée |
 | minipass | 7.1.3 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
-| mkdirp | 1.0.4, 3.0.1 | MIT | Autorisée |
+| mkdirp | 3.0.1 | MIT | Autorisée |
 | mkdirp-classic | 0.5.3 | MIT | Autorisée |
 | ms | 2.0.0, 2.1.2, 2.1.3 | MIT | Autorisée |
 | multer | 2.4.0 | MIT | Autorisée |
@@ -640,10 +644,11 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | node-releases | 2.0.57 | MIT | Autorisée |
 | nodemailer | 10.0.16 | MIT-0 | Autorisée pour ce seul paquet (exception nominative) |
 | normalize-path | 3.0.0 | MIT | Autorisée |
+| noxcturnal | 0.1.11 | MIT | Autorisée |
 | npm-package-arg | 11.0.3 | ISC | Autorisée |
 | nth-check | 2.1.1 | BSD-2-Clause | Autorisée |
 | nullthrows | 1.1.1 | MIT | Autorisée |
-| ob1 | 0.84.5, 0.84.6 | MIT | Autorisée |
+| ob1 | 0.87.1, 0.87.2 | MIT | Autorisée |
 | object-assign | 4.1.1 | MIT | Autorisée |
 | object-inspect | 1.13.4 | MIT | Autorisée |
 | object-keys | 1.1.1 | MIT | Autorisée |
@@ -654,7 +659,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | on-headers | 1.1.0 | MIT | Autorisée |
 | once | 1.4.0 | ISC | Autorisée |
 | onetime | 2.0.1 | MIT | Autorisée |
-| open | 7.4.2 | MIT | Autorisée |
+| open | 8.4.2 | MIT | Autorisée |
 | optionator | 0.9.4 | MIT | Autorisée |
 | ora | 3.4.0 | MIT | Autorisée |
 | own-keys | 1.0.2 | MIT | Autorisée |
@@ -713,16 +718,16 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | quick-format-unescaped | 4.0.4 | MIT | Autorisée |
 | range-parser | 1.2.1, 1.3.0 | MIT | Autorisée |
 | raw-body | 3.0.2 | MIT | Autorisée |
-| react | 19.2.3 | MIT | Autorisée |
+| react | 19.2.3, 19.3.0 | MIT | Autorisée |
 | react-devtools-core | 6.1.5 | MIT | Autorisée |
 | react-dom | 19.2.3 | MIT | Autorisée |
 | react-freeze | 1.0.4 | MIT | Autorisée |
 | react-i18next | 17.0.15 | MIT | Autorisée |
 | react-is | 18.3.1, 19.3.0 | MIT | Autorisée |
-| react-native | 0.86.3 | MIT | Autorisée |
-| react-native-safe-area-context | 5.7.0 | MIT | Autorisée |
-| react-native-screens | 4.26.2 | MIT | Autorisée |
-| react-native-svg | 15.15.4 | MIT | Autorisée |
+| react-native | 0.88.1 | MIT | Autorisée |
+| react-native-safe-area-context | 5.10.1 | MIT | Autorisée |
+| react-native-screens | 4.30.1 | MIT | Autorisée |
+| react-native-svg | 15.16.0 | MIT | Autorisée |
 | react-native-url-polyfill | 3.0.0 | MIT | Autorisée |
 | react-refresh | 0.14.2 | MIT | Autorisée |
 | readable-stream | 2.3.8, 3.6.2, 4.7.0 | MIT | Autorisée |
@@ -754,7 +759,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | safer-buffer | 2.1.2 | MIT | Autorisée |
 | sandbox-cli-detector | 0.2.0 | MIT | Autorisée |
 | sax | 1.6.1 | BlueOak-1.0.0 | Autorisée (outillage de développement uniquement) |
-| scheduler | 0.27.0 | MIT | Autorisée |
+| scheduler | 0.27.0, 0.28.0 | MIT | Autorisée |
 | sdp | 3.2.2 | MIT | Autorisée |
 | sdp-transform | 2.15.0 | MIT | Autorisée |
 | semver | 6.3.1, 7.8.5 | ISC | Autorisée |
@@ -860,7 +865,6 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | usehooks-ts | 3.1.1 | MIT | Autorisée |
 | util-deprecate | 1.0.2 | MIT | Autorisée |
 | utils-merge | 1.0.1 | MIT | Autorisée |
-| uuid | 7.0.3 | MIT | Autorisée |
 | validate-npm-package-name | 5.0.1 | ISC | Autorisée |
 | vary | 1.1.2 | MIT | Autorisée |
 | vite | 8.3.1 | MIT | Autorisée |
@@ -874,7 +878,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | webrtc-adapter | 9.0.6 | BSD-3-Clause | Autorisée |
 | well-known-symbols | 4.1.0 | MIT | Autorisée |
 | whatwg-fetch | 3.6.20 | MIT | Autorisée |
-| whatwg-url-minimum | 0.1.2 | MIT | Autorisée |
+| whatwg-url-minimum | 0.2.0 | MIT | Autorisée |
 | whatwg-url-without-unicode | 8.0.0-3 | MIT | Autorisée |
 | which | 2.0.2 | ISC | Autorisée |
 | which-boxed-primitive | 1.1.1 | MIT | Autorisée |
@@ -886,7 +890,7 @@ Racines d'outillage (D-050), contrôlées elles-mêmes comme dépendances d'exé
 | wrap-ansi | 7.0.0, 8.1.0, 9.0.2 | MIT | Autorisée |
 | wrappy | 1.0.2 | ISC | Autorisée |
 | ws | 7.5.13, 8.22.0 | MIT | Autorisée |
-| xcode | 3.0.1 | Apache-2.0 | Autorisée |
+| xcode | 4.0.0 | Apache-2.0 | Autorisée |
 | xml2js | 0.6.0 | MIT | Autorisée |
 | xmlbuilder | 11.0.1, 15.1.1 | MIT | Autorisée |
 | xtend | 4.0.2 | MIT | Autorisée |

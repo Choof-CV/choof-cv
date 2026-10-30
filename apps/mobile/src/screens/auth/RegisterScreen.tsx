@@ -3,7 +3,7 @@ import { createSingleFlight } from "../../services/singleFlight.ts";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View, type ScrollView } from "react-native";
+import { Pressable, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import {
   AppText,
   BottomSheet,
@@ -87,7 +87,7 @@ export function RegisterScreen({ navigation, route }: Props) {
   const [selectedDocument, setSelectedDocument] = useState<ConsentSnapshot>();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<AuthErrorView | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   // Retour natif (bouton ou geste) : revenir à l’étape précédente sans retirer l’écran.
   usePreventRemove(step > 1, () => {
     setStep((current) => (current > 1 ? ((current - 1) as Step) : current));

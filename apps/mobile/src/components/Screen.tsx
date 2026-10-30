@@ -1,5 +1,12 @@
 import type { ReactNode, RefObject } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
 import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import { colors, spacing } from "../theme/tokens.ts";
 
@@ -11,7 +18,7 @@ export interface ScreenProps {
   footer?: ReactNode;
   /** Contenu collé aux bords (en-tête à grand titre, listes pleine largeur). */
   flush?: boolean;
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 }
 
 /** Conteneur d'écran : zone sûre, fond, marges, défilement vertical et clavier. */

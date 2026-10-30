@@ -8,8 +8,8 @@ Choof CV**.
 
 | Système | Minimum | Cible de compilation | Origine |
 | --- | --- | --- | --- |
-| **iOS** | **iOS 16.4** | SDK iOS actuel d'Xcode | Modules Expo SDK 57 (`:ios => '16.4'`) ; React Native 0.86 accepte 15.1 mais Expo impose 16.4 |
-| **Android** | **Android 7.0 (API 24)** | Android 16 (API 36) | React Native 0.86 (`minSdk = 24`, `targetSdk = 36`) |
+| **iOS** | **iOS 16.4** | SDK iOS actuel d'Xcode | Modules Expo SDK 58 (`:ios => '16.4'`) ; React Native 0.88 accepte 15.1 mais Expo impose 16.4 |
+| **Android** | **Android 7.0 (API 24)** | Android 16 (API 36) | React Native 0.88 (`minSdk = 24`, `targetSdk = 36`) |
 
 Appareils concernés :
 

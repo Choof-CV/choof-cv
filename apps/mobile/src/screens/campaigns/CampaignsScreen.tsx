@@ -5,7 +5,7 @@ import type {
 } from "@react-navigation/native-stack";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, RefreshControl, View, type ViewToken } from "react-native";
+import { FlatList, RefreshControl, View, type ListViewToken } from "react-native";
 import { AppText, Avatar, Badge, Button, Card, useToast } from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
 import {
@@ -222,10 +222,11 @@ function CampaignList({ recruiter, companyId }: { recruiter: boolean; companyId?
   );
   const visibility = useMemo(
     () => ({
-      onViewableItemsChanged: ({ viewableItems }: { viewableItems: ViewToken<Campaign>[] }) => {
+      onViewableItemsChanged: ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
         if (recruiter) return;
         for (const row of viewableItems)
-          if (row.isViewable) void campaignsApi.event(token, row.item.id, "IMPRESSION");
+          if (row.isViewable)
+            void campaignsApi.event(token, (row.item as Campaign).id, "IMPRESSION");
       },
       viewabilityConfig: { itemVisiblePercentThreshold: 60, minimumViewTime: 500 },
     }),

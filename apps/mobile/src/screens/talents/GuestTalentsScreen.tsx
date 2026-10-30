@@ -10,7 +10,7 @@ import {
   StatusBar,
   StyleSheet,
   View,
-  type ViewToken,
+  type ListViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -99,7 +99,7 @@ export function GuestTalentsScreen({ navigation }: Props) {
     setActiveIndex(0);
   }, [height]);
   const viewability = useRef({ itemVisiblePercentThreshold: 60 }).current;
-  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+  const onViewable = useRef(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     const visible = viewableItems.find((item) => item.isViewable && item.index !== null);
     if (visible?.index !== null && visible?.index !== undefined) setActiveIndex(visible.index);
   }).current;

@@ -2,7 +2,14 @@ import { createSingleFlight } from "../../services/singleFlight.ts";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { AppText, Button, Icon, Screen, TextLink } from "../../components/index.ts";
 import type { RootStackParamList } from "../../navigation/types.ts";
 import { authApi, describeAuthError, type AuthErrorView } from "../../services/auth/index.ts";
@@ -38,7 +45,7 @@ export function VerifyScreen({ navigation, route }: Props) {
   const [error, setError] = useState<AuthErrorView | null>(null);
   const countdown = useCountdown(verification?.resendAvailableInSeconds ?? 0);
   const [focused, setFocused] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const submit = async (value: string = code) =>
     mutation.current.run(async () => {

@@ -10,7 +10,7 @@ import {
   StatusBar,
   StyleSheet,
   View,
-  type ViewToken,
+  type ListViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -274,7 +274,7 @@ export function DiscoveryFeedScreen() {
     progress.reset();
   }, [activeIndex, progress]);
 
-  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+  const onViewable = useRef(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     const first = viewableItems.find((item) => item.isViewable);
     if (first?.index !== undefined && first.index !== null) setActiveIndex(first.index);
   }).current;
