@@ -603,6 +603,8 @@ export const fr = {
     availableNow: "Disponible tout de suite",
     report: "Signaler cette vidéo",
     reportNeedsAccount: "Connectez-vous pour signaler une vidéo.",
+    actionNeedsAccount:
+      "Connectez-vous à un espace recruteur pour voir le profil, enregistrer, inviter, rechercher ou filtrer.",
   },
   videoCv: {
     publicListing: {

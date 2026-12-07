@@ -590,6 +590,7 @@ export const ar = {
     availableNow: "متاح فوراً",
     report: "الإبلاغ عن هذا الفيديو",
     reportNeedsAccount: "سجّل الدخول للإبلاغ عن فيديو.",
+    actionNeedsAccount: "سجّل الدخول إلى فضاء المُشغّل لعرض الملف والحفظ والدعوة والبحث والتصفية.",
   },
   videoCv: {
     publicListing: {

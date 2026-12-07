@@ -116,6 +116,15 @@ export function GuestTalentsScreen({ navigation }: Props) {
     showToast(t("guestTalents.reportNeedsAccount"), { icon: "flag" });
     navigation.navigate("Login");
   };
+  // Mêmes icônes que le fil recruteur ; profil, enregistrer, inviter, rechercher et filtrer demandent un compte.
+  const signInForAction = () => {
+    showToast(t("guestTalents.actionNeedsAccount"), { icon: "lock" });
+    navigation.navigate("Login");
+  };
+  // « Masquer » sans compte : passe simplement à la vidéo suivante.
+  const skip = (index: number) => {
+    if (index + 1 < items.length) list.current?.scrollToIndex({ index: index + 1, animated: true });
+  };
 
   return (
     <View style={styles.screen} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
@@ -241,12 +250,42 @@ export function GuestTalentsScreen({ navigation }: Props) {
                 </View>
                 <View style={[styles.side, { bottom: insets.bottom + 72 }]}>
                   <IconButton
+                    size={48}
+                    icon="user"
+                    variant="glass"
+                    label={t("discovery.profileShort")}
+                    onPress={signInForAction}
+                  />
+                  <IconButton
+                    size={48}
+                    icon="bookmark"
+                    variant="glass"
+                    label={t("discovery.saveShort")}
+                    onPress={signInForAction}
+                  />
+                  <IconButton
+                    size={48}
+                    icon="send"
+                    variant="light"
+                    label={t("discovery.inviteShort")}
+                    onPress={signInForAction}
+                  />
+                  <IconButton
+                    size={48}
+                    icon="eyeOff"
+                    variant="glass"
+                    label={t("discovery.dismiss", { name: item.candidate.firstName })}
+                    onPress={() => skip(index)}
+                  />
+                  <IconButton
+                    size={48}
                     icon={muted ? "volumeX" : "volume"}
                     variant="glass"
                     label={muted ? t("discovery.unmute") : t("discovery.mute")}
                     onPress={() => setMuted((current) => !current)}
                   />
                   <IconButton
+                    size={48}
                     icon="flag"
                     variant="glass"
                     label={t("guestTalents.report")}
@@ -268,17 +307,25 @@ export function GuestTalentsScreen({ navigation }: Props) {
         pointerEvents="box-none"
       >
         <View style={styles.brand}>
-          <Logo size={36} />
+          <Logo size={30} />
           <AppText variant="h1" tone="inverse" accessibilityRole="header">
             {t("guestTalents.title")}
           </AppText>
         </View>
         <View style={styles.headerActions}>
-          <Button
-            label={LANGUAGE_ENDONYMS[otherLanguage]}
+          <IconButton
+            size={36}
+            icon="search"
             variant="glass"
-            size="sm"
-            onPress={() => void setLanguage(otherLanguage)}
+            label={t("discovery.searchLabel")}
+            onPress={signInForAction}
+          />
+          <IconButton
+            size={36}
+            icon="sliders"
+            variant="glass"
+            label={t("jobs.filters.toggle")}
+            onPress={signInForAction}
           />
           <Button
             label={t("welcome.signIn")}
@@ -295,6 +342,12 @@ export function GuestTalentsScreen({ navigation }: Props) {
         <AppText variant="caption" tone="inverse" style={styles.hint}>
           {t("guestTalents.swipe")}
         </AppText>
+        <Button
+          label={LANGUAGE_ENDONYMS[otherLanguage]}
+          variant="glass"
+          size="sm"
+          onPress={() => void setLanguage(otherLanguage)}
+        />
         <Button
           label={t("guestTalents.join")}
           variant="glass"
@@ -330,7 +383,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   brand: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  headerActions: { flexDirection: "row", gap: spacing.xs },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   caption: { position: "absolute", bottom: 0, start: spacing.md, end: 70, gap: spacing.xs },
   side: { position: "absolute", end: spacing.md, gap: spacing.sm },
   bottom: {
