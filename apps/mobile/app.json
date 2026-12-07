@@ -7,7 +7,10 @@
     "platforms": ["ios", "android", "web"],
     "userInterfaceStyle": "light",
     "extra": {
-      "supportsRTL": true
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "a7e521fe-9280-4b8e-9e27-1140ae5e42ad"
+      }
     },
     "plugins": [
       [
@@ -27,6 +30,7 @@
           "microphonePermission": "CHOOF CV utilise votre micro lorsque vous l'activez pendant un entretien."
         }
       ]
-    ]
+    ],
+    "owner": "choofcv-app"
   }
 }

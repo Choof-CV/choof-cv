@@ -5,7 +5,7 @@ import type {
 } from "@react-navigation/native-stack";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, RefreshControl, View, type ViewToken } from "react-native";
+import { FlatList, RefreshControl, View, type ListViewToken } from "react-native";
 import {
   AppText,
   Avatar,
@@ -260,7 +260,7 @@ function CampaignList({
   );
   const viewability = useRef({ itemVisiblePercentThreshold: 60, minimumViewTime: 500 }).current;
   const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken<Campaign>[] }) =>
+    ({ viewableItems }: { viewableItems: (ListViewToken & { item: Campaign })[] }) =>
       setVisibleIds(
         new Set(viewableItems.filter((item) => item.isViewable).map((item) => item.item.id)),
       ),
